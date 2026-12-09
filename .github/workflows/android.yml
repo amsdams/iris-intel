@@ -9,9 +9,6 @@ on:
       ref:
         type: string
         default: ''
-      release-tag:
-        type: string
-        default: ''
     secrets:
       ANDROID_SIGNING_KEYSTORE_BASE64:
         required: false
@@ -28,8 +25,10 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-24.04
+    env:
+      ANDROID_PROJECT_DIR: apps/android
     steps:
-      - name: Restrict release signing to main and version-tag workflows
+      - name: Restrict release signing to main
         if: ${{ inputs.signed }}
         env:
           TRIGGER_EVENT: ${{ github.event_name }}
@@ -37,8 +36,8 @@ jobs:
         shell: bash
         run: |
           case "$TRIGGER_EVENT:$TRIGGER_REF" in
-            push:refs/heads/main|workflow_dispatch:refs/heads/main|push:refs/tags/v*|workflow_dispatch:refs/tags/v*) ;;
-            *) echo '::error::Release signing is restricted to main and version-tag push/manual workflows.'; exit 1 ;;
+            push:refs/heads/main|workflow_dispatch:refs/heads/main) ;;
+            *) echo '::error::Release signing is restricted to main push and manual workflows.'; exit 1 ;;
           esac
 
       - name: Checkout
@@ -48,32 +47,18 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 0
 
-      - name: Locate Android project in the checked-out revision
+      - name: Read the Android JDK version
         run: |
-          project=apps/android
-          # Manual releases can check out tags created before the directory rename.
-          if [ ! -f "$project/settings.gradle" ]; then
-            project=apps/android-intel-spike
-          fi
-          test -f "$project/settings.gradle"
-          echo "ANDROID_PROJECT_DIR=$project" >> "$GITHUB_ENV"
-          java_version=21
-          if [ -f "$project/.java-version" ]; then
-            java_version=$(cat "$project/.java-version")
-          fi
+          java_version=$(cat "$ANDROID_PROJECT_DIR/.java-version")
           echo "ANDROID_JAVA_VERSION=$java_version" >> "$GITHUB_ENV"
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          # Older release tags may predate .nvmrc.
-          node-version: ${{ hashFiles('.nvmrc') == '' && '24' || '' }}
           node-version-file: .nvmrc
           cache: npm
 
       - name: Verify source versions before restoring signing material
-        env:
-          RELEASE_TAG: ${{ inputs.release-tag }}
         run: node scripts/verify-release.mjs
 
       - name: Setup Java

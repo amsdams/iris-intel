@@ -47,7 +47,7 @@ Codes use `1005 + git rev-list --count HEAD`; complete Git history and preserved
 `IRIS_ANDROID_VERSION_CODE` overrides this when necessary. The final local UI controls test APK uses **1906**,
 above the previous UI test APK's **1905**. The next signed build must exceed **1906**.
 Record overrides here before the next integration.
-Names include source commit; mark uncommitted builds `-dirty`. Follow the [version procedure](../../CONTRIBUTING.md#versioning-and-releases).
+Names include source commit. Mark uncommitted builds `-dirty`. Follow the [version procedure](../../CONTRIBUTING.md#pull-requests-versions-and-releases).
 CI derives `iitc-iris-android-update.properties` from APK `output-metadata.json`; the manual checker compares codes,
 using the explicit `latest` tag (including prereleases). Tagged releases also carry update metadata.
 
