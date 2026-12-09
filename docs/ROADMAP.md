@@ -1,7 +1,9 @@
 # Project state and roadmap
 
 **State:** friends alpha, 0.6.1 on main. User accepted general APK/XPI use on 2026-11-18.
-Published builds are identified by GitHub Releases; targeted device checks remain relevant when affected behavior changes.
+System → Customize now supports pinning in all secondary menus, with More tools at the end of each menu when needed.
+Successful app builds from `main` publish to the rolling [latest release](https://github.com/amsdams/iris-intel/releases/tag/latest).
+Device checks remain relevant when affected behavior changes.
 Done/release history lives in [CHANGELOG](../CHANGELOG.md); goals and completion criteria live in [README](../README.md).
 
 ## In progress
@@ -23,14 +25,17 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 
 | Area | Remaining options / constraints |
 | --- | --- |
+| Machina AP | Include the 1,331 AP reclaim bonus in Portal Details, Portals List, and its totals. Verify that other factions keep their existing AP values. [IITC-CE #1012](https://github.com/IITC-CE/ingress-intel-total-conversion/pull/1012) |
+| Mobile keyboard | Show Search and Go on the software keyboard for Search and Passcode, respectively. Verify the existing Enter actions on Android. [IITC-CE change](https://github.com/IITC-CE/ingress-intel-total-conversion/commit/9c0b7e8869a58aca3b3e202b3e5f933d3975f068) |
 | Request recovery | Probe Missions close-during-loading/reopen, then Passcode/geocoder cancellation as relevant. Inventory/Scores already have recovery regressions. Verify session expiry/logout/subscription transitions; retain preferences and pause automatic work during auth recovery. |
 | Test gaps | Cover malformed/blocked saved views, overwrite/delete/eight-view limits and filtered-message reload; expand CI browser coverage when needed. Add visual baselines/workbench compositions only for a concrete benefit. |
-| Menus / tracker | [Pinning presets and separate tracker activation](iitc-iris/plans/optional-features-plan.md). Individual pins and More tools are available in System → Customize. Nearby marker overlaps and player-level inference remain optional. |
-| Saved data | Persistent bookmarks/views and richer key search/management; basic inventory/key counts exist. |
+| Menus / tracker | [Pinning presets and separate tracker activation](iitc-iris/plans/optional-features-plan.md). Nearby marker overlaps and player-level inference remain optional. |
+| Saved data | Persistent bookmarks/views. Consider local export and import of pins, layers, and appearance as part of the release audit, with a summary of applied and skipped settings. [IITC options](https://github.com/IITC-CE/ingress-intel-total-conversion/pull/980) |
+| Inventory keys | Search all portals with keys in loaded inventory and jump to a matching portal. Consider distance sorting and a loose versus capsule count breakdown after the basic search. [KuKuInventory](https://github.com/elkuku/iitc-kuku-inventory) |
 | Missions | Personal completion/waypoint checklist, distance-to-start, uniques/history and consistent First/waypoint focus. |
 | Draw Tools | Polygon/circle UI, edit events/handles, Snap import cleanup, palette/options, stock `pls` and dependent APIs. |
 | COMM | Live send/history comparison, measured catch-up/retention, grouped events, agent emphasis/watchlists. Existing loaded filters/views/activity are not missing features. |
-| Map / planning | Distance, minimap/scale/zoom controls, privacy/KML, richer search/context actions; link direction/linked portals/tidy/fly/done workflows. |
+| Map / planning | Distance, minimap/scale/zoom controls, privacy/KML, richer search/context actions, and link direction/linked portals/tidy/fly/done workflows. If testers want multi-stop planning, consider a reorderable list of selected portals that builds on the existing directions handoff. [Portal Route](https://github.com/mdiehn/iitc-plugin-portal-route) |
 | Analysis / styles | Additional columns/export; missing-resonator, high-level, ornament, ownership/weakness, inactive/moved, bookmark/uniques highlighters. |
 | Extensibility | Public plugin/hooks/toolbox/layer/highlighter/Leaflet.draw APIs only for a concrete consumer; compare core/plugins and guard consequential bridge payloads. |
 
@@ -45,6 +50,8 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 - Events: obtain sanitized non-empty artifact/shard samples; fixtures do not establish live event parity.
 - Performance: check dense key/image overlays on device; measure bridge copies, analysis publication, marker replacement,
   drawings/crossings and tracker traces before optimizing. Faction subgroup nesting previously worsened paint timing.
+- Portal labels on dense maps. Compare pan-to-label timing and label placement on the same viewport before changing
+  IRIS's existing canvas and collision lookup. [IITC-CE #1015](https://github.com/IITC-CE/ingress-intel-total-conversion/pull/1015)
 - Coverage/accessibility: tracker zoom-9 override and COMM coverage feedback remain deferred. Check focus, contrast,
   long content, gestures/reduced motion and Firefox native controls opportunistically; UI polish is not exhaustive acceptance.
 - Cache policy audit, if selected: keys, TTLs, invalidation, persistence and stale policy across feature owners.

@@ -7,13 +7,16 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 
 ## Unreleased
 
-- Pin favorite shortcuts in System → Customize. Unpinned shortcuts appear under More tools at the end of their menu.
+- Pin shortcuts in any secondary menu through System → Customize. Unpinned shortcuts appear under More tools,
+  which stays visible while the shortcut row scrolls. Existing hidden-panel preferences carry over.
 - Use Node 26 LTS for local development and CI builds.
 - Update the Android build toolchain to JDK 25 LTS, Gradle 9.6.1 and Android Gradle Plugin 9.5.2, and compile the Android app at Java 21.
 
-## 2026-12-09 — Website
+## 2026-12-09 — Website and maintenance
 
-- Added a screenshot gallery with Android app captures and mobile browser previews of the map and tools.
+- Published matching Android and mobile-browser screenshot galleries, added README previews, and added the `npm run screenshots` refresh command.
+- Retired tagged-release automation. Successful app builds from `main` publish to the rolling alpha release, and version bumps are batched in release PRs.
+- Updated development dependencies, including `cross-spawn` and the `minimatch` override for security fixes.
 
 ## 0.6.1 — 2026-11-21
 
