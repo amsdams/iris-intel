@@ -53,7 +53,7 @@
 }
 
 .iitc-iris-sheet-tabbar-primary,
-.iitc-iris-sheet-tabbar-secondary {
+.iitc-iris-menu-scroll {
     display: grid;
     gap: 4px;
 }
@@ -63,20 +63,28 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
-.iitc-iris-sheet-tabbar-secondary-wrap {
-    position: relative;
+.iitc-iris-sheet-tabbar-secondary {
+    display: flex;
     grid-row: 1;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+    border-bottom: 1px solid rgb(var(--iitc-iris-border-rgb) / 16%);
+}
+
+.iitc-iris-menu-strip {
+    position: relative;
+    flex: 1;
     min-width: 0;
 }
 
-.iitc-iris-sheet-tabbar-secondary {
+.iitc-iris-menu-scroll {
     grid-auto-columns: minmax(72px, max-content);
     grid-auto-flow: column;
     grid-template-columns: none;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     padding-bottom: 5px;
-    border-bottom: 1px solid rgb(var(--iitc-iris-border-rgb) / 16%);
     scrollbar-width: thin;
     white-space: nowrap;
 }
@@ -104,7 +112,7 @@
     background: linear-gradient(to left, rgb(var(--iitc-iris-panel-rgb) / 98%) 30%, transparent);
 }
 
-.iitc-iris-sheet-tabbar-secondary::-webkit-scrollbar {
+.iitc-iris-menu-scroll::-webkit-scrollbar {
     height: 3px;
 }
 
@@ -127,6 +135,13 @@
     background: rgb(var(--iitc-iris-button-subtle-rgb) / 74%);
     color: var(--iitc-iris-color-secondary);
     font-size: var(--iitc-iris-text-sm);
+}
+
+.iitc-iris-more-tools {
+    flex-shrink: 0;
+    min-width: 72px;
+    padding-inline: 5px;
+    white-space: nowrap;
 }
 
 .iitc-iris-sheet-tab.is-active {

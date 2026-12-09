@@ -41,6 +41,7 @@ extend the row when changing its contract. Validation methods describe what to c
 | Reference → IRIS | Reason | Validation method |
 | --- | --- | --- |
 | Sidebar/dialog/toolbox → one Selected/Map/Agent/COMM/System sheet; tap selects without forcing details, with a separate orange ring. | Phone hierarchy and preserving faction/highlighter appearance. | Selection/context/pending-link flows, narrow layout, Back/focus and marker styling. |
+| IITC toolbox actions → configurable secondary shortcuts with a trailing More tools chooser. | Keep common tools reachable on phones and give users control over shortcut placement. | Legacy preference migration, direct and overflow entry points, keyboard/Back focus, and Missions source selection. |
 | Plugin presentation → compact Counts/List/Viewport scores; RES/ENL/MAC order, no List row numbers, left-aligned names. | Consistent dense tables; viewport scores remain separate from server Regional scores. | Compare filtered viewport totals/AP, neutral L0/chart proportions and ordering. |
 | Reference history modes → six explicit positive/negative choices, yellow/red; one active highlighter. | Explicit choices; unknown history matches neither. | Known/unknown history and level/health at multiple zooms; separate layer visibility. |
 | Manual `plugin.keys` values → authenticated inventory-backed key counts. | Use available live inventory, not duplicate manual data. | Unknown versus loaded-zero, no details-triggered fetch, retained counts after failed/empty refresh. |

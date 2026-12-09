@@ -7,6 +7,7 @@ interface HostBackOptions {
   activeSheet: IitcIrisSheetId;
   hasSelectedObject: boolean;
   closePortalImage: () => void;
+  closeToolMenu: () => boolean;
   closeSheets: () => void;
   clearSelection: () => void;
 }
@@ -15,7 +16,10 @@ interface HostBackOptions {
 export function installIitcIrisHostBack(options: HostBackOptions): () => void {
   const onBack = (event: Event): void => {
     if (options.portalImageOpen) options.closePortalImage();
-    else if (options.activeSheet !== 'map') options.closeSheets();
+    else if (options.closeToolMenu()) {
+      event.preventDefault();
+      return;
+    } else if (options.activeSheet !== 'map') options.closeSheets();
     else if (options.hasSelectedObject) options.clearSelection();
     else return;
     event.preventDefault();

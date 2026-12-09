@@ -36,7 +36,7 @@ for (const viewport of [{width: 780, height: 360}, {width: 780, height: 280}, {w
       ['Map', 'Missions'], ['Map', 'Links'], ['Map', 'Markers'], ['Agent', 'Profile'], ['Agent', 'Inventory'],
       ['Map', 'Layers'], ['Map', 'Controls'], ['Map', 'Regional scores'], ['Map', 'Counts'], ['Map', 'List'],
       ['Map', 'Viewport scores'], ['Map', 'Search'], ['Agent', 'Passcode'], ['COMM', null],
-      ['System', 'Appearance'], ['System', 'Panels'], ['System', 'Diagnostics'], ['System', 'Shortcuts'], ['System', 'About'],
+      ['System', 'Appearance'], ['System', 'Customize'], ['System', 'Diagnostics'], ['System', 'Shortcuts'], ['System', 'About'],
     ]) {
       await test.step(name ?? menu, async () => {
         const panel = await openPanel(page, menu, name);

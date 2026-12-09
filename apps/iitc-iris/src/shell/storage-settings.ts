@@ -2,7 +2,6 @@ import {readLocalStorage, writeLocalStorage} from '../platform/storage';
 import {BASE_LAYER_STORAGE_KEY, DEFAULT_BASE_LAYER_ID, normalizeBaseLayerId} from '../map/layers/base-layer-settings';
 export {isBaseLayerId} from '../map/layers/base-layer-settings';
 import {getExtensionUrl} from '../platform/assets';
-import {isPanelVisible, loadHiddenPanels} from './panel-visibility';
 import { DEFAULT_LAYER_SETTINGS } from '../map/layers/layer-registry';
 import { normalizePortalHighlighterId } from '../map/layers/highlighter-registry';
 import {
@@ -256,7 +255,7 @@ export function loadStoredSidePanelId(): SidePanelId | null {
 export function loadStoredActiveSheet(): SheetId {
   return readLocalStorage(storage => {
     const value = storage?.getItem(ACTIVE_SHEET_STORAGE_KEY);
-    if (isSheetId(value)) return isPanelVisible(value, loadHiddenPanels()) ? value : 'map';
+    if (isSheetId(value)) return value;
     return loadStoredSidePanelId() ?? 'map';
   }, () => loadStoredSidePanelId() ?? 'map');
 }

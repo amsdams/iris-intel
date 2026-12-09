@@ -17,14 +17,12 @@ interface ShellNavigation {
   closeSheetToMap: () => void;
   closeSheets: () => void;
   openSearch: () => void;
-  isPanelVisible: (sheet: IitcIrisSheetId) => boolean;
   cancelSearchFocus: () => void;
 }
 
 /** Page-owned navigation state; feature-specific requests remain with their workflows. */
 export function useShellNavigation(
   postMessage: (message: IitcIrisMessage) => void,
-  isPanelVisible: (sheet: IitcIrisSheetId) => boolean,
 ): ShellNavigation {
   const [portalImageOpen, setPortalImageOpen] = useState(false);
   const [activeSheet, updateActiveSheet] = useState<IitcIrisSheetId>(() => loadStoredActiveSheet());
@@ -46,15 +44,13 @@ export function useShellNavigation(
       {setActiveSheet, setActiveSidePanel, storeActiveSheet, storeSidePanelId});
   }, [activeSheet, activeSidePanel, postMessage, setActiveSheet]);
   const openSheet = useCallback((sheet: IitcIrisSheetId): void => {
-    if (!isPanelVisible(sheet)) return;
     openSheetCommand(sheet, activeSheet, activeSidePanel, postMessage,
       {setActiveSheet, setActiveSidePanel, storeActiveSheet, storeSidePanelId});
-  }, [activeSheet, activeSidePanel, postMessage, isPanelVisible, setActiveSheet]);
+  }, [activeSheet, activeSidePanel, postMessage, setActiveSheet]);
   const toggleSheet = useCallback((sheet: IitcIrisSheetId): void => {
-    if (!isPanelVisible(sheet)) return;
     toggleSheetCommand(sheet, activeSheet, activeSidePanel, postMessage,
       {setActiveSheet, setActiveSidePanel, storeActiveSheet, storeSidePanelId});
-  }, [activeSheet, activeSidePanel, postMessage, isPanelVisible, setActiveSheet]);
+  }, [activeSheet, activeSidePanel, postMessage, setActiveSheet]);
   const closeSheets = useCallback((): void => {
     setPortalImageOpen(false);
     openSheet('map');
@@ -69,14 +65,11 @@ export function useShellNavigation(
   }, [openSheet]);
 
   return {activeSheet, activeSidePanel, portalImageOpen, setActiveSheet, setActiveSidePanel, setPortalImageOpen,
-    openSheet, toggleSheet, closeSheetToMap, closeSheets, openSearch, isPanelVisible, cancelSearchFocus};
+    openSheet, toggleSheet, closeSheetToMap, closeSheets, openSearch, cancelSearchFocus};
 }
 
-/** Keep registration at the former App effect position. Menu visibility does not control feature activation. */
+/** Register cleanup at the App effect position so mount effects preserve pending search focus. */
 export function useShellNavigationEffects(navigation: ShellNavigation): void {
-  const {activeSheet, isPanelVisible, closeSheetToMap, cancelSearchFocus} = navigation;
-  useEffect(() => {
-    if (!isPanelVisible(activeSheet)) closeSheetToMap();
-  }, [activeSheet, isPanelVisible, closeSheetToMap]);
+  const {cancelSearchFocus} = navigation;
   useEffect(() => cancelSearchFocus, [cancelSearchFocus]);
 }
