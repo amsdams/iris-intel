@@ -2,23 +2,13 @@
 
 set -euo pipefail
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
-  echo "Usage: $0 <version> [--no-tag]"
+# Continue accepting the old --no-tag argument for existing callers.
+if [[ $# -lt 1 || $# -gt 2 || ( $# -eq 2 && "$2" != "--no-tag" ) ]]; then
+  echo "Usage: $0 <version>"
   exit 1
 fi
 
 VERSION="$1"
-CREATE_TAG="yes"
-
-if [[ $# -eq 2 ]]; then
-  if [[ "$2" == "--no-tag" ]]; then
-    CREATE_TAG="no"
-  else
-    echo "Unknown option: $2"
-    echo "Usage: $0 <version> [--no-tag]"
-    exit 1
-  fi
-fi
 
 if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "Version must be semver-like: X.Y.Z"
@@ -28,46 +18,29 @@ fi
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
-node - "$VERSION" <<'EOF'
-const fs = require('fs');
+node --input-type=module - "$VERSION" <<'EOF'
+import {readFileSync, writeFileSync} from 'node:fs';
+import {androidVersionName} from './scripts/verify-release.mjs';
 
 const version = process.argv[2];
-
-function updateJson(file) {
-  const raw = fs.readFileSync(file, 'utf8');
-  const json = JSON.parse(raw);
-
+const files = [
+  'package.json', 'apps/iitc-iris/package.json', 'apps/iitc-iris/manifest.json', 'package-lock.json',
+];
+const updated = files.map(file => {
+  const json = JSON.parse(readFileSync(file, 'utf8'));
   json.version = version;
-
-  if (file.endsWith('package-lock.json')) {
-    if (json.packages && json.packages['']) {
-      json.packages[''].version = version;
-    }
-    if (json.packages?.['apps/iitc-iris']) {
-      json.packages['apps/iitc-iris'].version = version;
-    }
+  if (file === 'package-lock.json') {
+    json.packages[''].version = version;
+    json.packages['apps/iitc-iris'].version = version;
   }
+  return [file, `${JSON.stringify(json, null, 2)}\n`];
+});
 
-  fs.writeFileSync(file, `${JSON.stringify(json, null, 2)}\n`);
-}
-
-updateJson('package.json');
-updateJson('apps/iitc-iris/package.json');
-updateJson('apps/iitc-iris/manifest.json');
-
-if (fs.existsSync('package-lock.json')) {
-  updateJson('package-lock.json');
-}
+const gradle = 'apps/android/app/build.gradle';
+const android = readFileSync(gradle, 'utf8');
+if (!androidVersionName.test(android)) throw new Error(`Could not find versionName in ${gradle}.`);
+updated.push([gradle, android.replace(androidVersionName, (_, before, oldVersion, after) => `${before}${version}${after}`)]);
+for (const [file, contents] of updated) writeFileSync(file, contents);
 EOF
 
 echo "Updated version to $VERSION"
-
-if [[ "$CREATE_TAG" == "yes" ]]; then
-  TAG="v$VERSION"
-  if git rev-parse "$TAG" >/dev/null 2>&1; then
-    echo "Tag $TAG already exists"
-    exit 1
-  fi
-  git tag "$TAG"
-  echo "Created tag $TAG"
-fi

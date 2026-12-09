@@ -64,27 +64,32 @@ Test-only edits do not invalidate production assets. Refresh with `npm run build
 Package/sign once after final validation. An artifact rebuild from validated, unchanged inputs needs freshness/archive
 checks rather than another complete test round. Check the requested archive/APK exists and matches the intended version.
 
-## Versioning and releases
+## Pull requests, versions, and releases
 
-Use patch versions for fixes and minor versions for feature batches. Bump on the feature branch before final testing:
+Start each change on a branch from current `main` and open a pull request. Merge through the PR after the applicable
+checks pass and the change is accepted. Use this workflow for small fixes and repository maintenance too.
+
+Record user-visible app changes under Unreleased as their PRs merge. Several PRs can ship through the rolling alpha
+under the current app version. Each published build records its source commit, and Android also gets an increasing
+build code.
+
+When a batch warrants a new numbered alpha, bump the version once in a release PR before final testing. Use a patch
+bump for a batch of fixes and a minor bump for a feature batch:
 
 ```sh
-npm run version:bump -- X.Y.Z --no-tag
+npm run version:bump -- X.Y.Z
 ```
 
-The helper updates root/app versions, manifest and lockfile. Also synchronize Android's version-name base in
-`app/build.gradle`, keeping its alpha/source suffix. Always use `--no-tag` during preparation: otherwise the helper
-tags the old HEAD. Update Unreleased in CHANGELOG with the version/date when preparing the release.
-Compare APK codes with previously shared builds and record overrides in the Android guide; label uncommitted builds
-`-dirty`. Preserve app ID, signing key and increasing codes so updates retain data.
+The helper updates the root and app package versions, extension manifest, lockfile, and Android version base. It preserves
+the Android alpha and source suffix. Move the release entries into a dated version section in the changelog in the same PR.
+Compare APK codes with previously shared builds and record overrides in the Android guide. Label uncommitted builds
+`-dirty`. Preserve the app ID, signing key, and increasing codes so updates retain data.
 
-After user acceptance, merge the tested version to main; tag the accepted main commit when releasing. Do not commit,
-merge, tag, push or publish without authorization. CI checks/packages on main pushes update the existing `latest`
-GitHub release; version tags trigger tagged releases. Both publish signed APK plus XPI/ZIP; ordinary Firefox permanent
-installation still requires Mozilla signing. Main APKs use `iitc-iris-android.apk`; tagged APKs include the version.
-Manual releases require an existing `vX.Y.Z` tag containing Android and build that tag. CI runs browser smoke before
-packaging and caches Gradle dependencies; known docs-only changes run validation without artifact/signing jobs.
-CI does not publish AABs; see [Play readiness](docs/iitc-iris/plans/play-store-readiness.md) before resuming store work.
+After merging, CI publishes successful app builds to the rolling [latest release](https://github.com/amsdams/iris-intel/releases/tag/latest).
+It publishes the signed `iitc-iris-android.apk`, `iitc-iris-firefox.xpi`, and `iitc-iris-chrome.zip`. Permanent Firefox
+installation requires Mozilla signing. CI runs browser smoke before packaging and caches Gradle dependencies.
+Known docs-only changes run validation and skip artifact and signing jobs. Build Play AABs locally using the
+[Play readiness guide](docs/iitc-iris/plans/play-store-readiness.md).
 
 ## Dependency maintenance
 

@@ -8,7 +8,7 @@ Google sign-in uses an experimental embedded-browser workaround; saved-password 
 ## Install And Try
 
 Download **iitc-iris-android.apk**, the signed APK from the maintainer. Published versions are available from
-[GitHub Releases](https://github.com/amsdams/iris-intel/releases/latest); a local test build may be newer.
+[the rolling GitHub release](https://github.com/amsdams/iris-intel/releases/tag/latest). A local test build may be newer.
 Updates with the same application ID and signing key retain your session/settings. Android 8 or newer is required.
 
 On 2026-10-29 the permanent package changed to `io.github.amsdams.iris`. Users of the old `org.iris.intelspike` alpha

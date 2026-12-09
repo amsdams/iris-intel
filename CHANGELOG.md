@@ -1,8 +1,8 @@
 # Changelog
 
 Notable changes, newest first. App changes use versions; website and maintenance work use dated entries.
-Unreleased is reserved for changes awaiting publication. Alpha app builds are shared through the rolling
-[latest release](https://github.com/amsdams/iris-intel/releases/tag/latest); these are not stable releases.
+Unreleased tracks changes for the next numbered alpha. The rolling
+[latest release](https://github.com/amsdams/iris-intel/releases/tag/latest) can already include some of those changes.
 Earlier prototype entries record development/testing milestones; 0.5.0 aligns Android and browser versions.
 
 ## Unreleased
