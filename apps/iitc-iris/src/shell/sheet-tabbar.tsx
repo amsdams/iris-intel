@@ -1,20 +1,19 @@
-import {h} from 'preact';
+import {h, type RefObject} from 'preact';
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'preact/hooks';
-import {IITC_IRIS_HOST_BACK} from './host-navigation';
 import {
-  AGENT_MENU_SHEET_REGISTRY,
-  MAP_MENU_SHEET_REGISTRY,
+  PINNABLE_TOOL_REGISTRY,
   PRIMARY_MENU_REGISTRY,
   SELECTED_MENU_SHEET_REGISTRY,
-  SYSTEM_MENU_SHEET_REGISTRY,
+  type IitcIrisMenuTool,
   type IitcIrisPrimaryMenuId,
   type IitcIrisSheetId,
+  type IitcIrisToolId,
 } from './menu-registry';
-import {IITC_IRIS_COMM_TABS} from '../comm/tabs';
 import type {IitcIrisCommState, IitcIrisCommTab, IitcIrisMissionsState} from '../messages';
 
 interface IitcIrisSheetTabBarProps {
-  isPanelVisible: (sheet: IitcIrisSheetId) => boolean;
+  pinnedTools: readonly IitcIrisToolId[];
+  closeToolMenuRef: RefObject<(() => boolean) | null>;
   activePrimaryMenu: IitcIrisPrimaryMenuId;
   togglePrimaryMenu: (id: IitcIrisPrimaryMenuId) => void;
   selectedPrimaryLabel: string;
@@ -31,7 +30,8 @@ interface IitcIrisSheetTabBarProps {
 }
 
 export function IitcIrisSheetTabBar({
-  isPanelVisible,
+  pinnedTools,
+  closeToolMenuRef,
   activePrimaryMenu,
   togglePrimaryMenu,
   selectedPrimaryLabel,
@@ -46,31 +46,51 @@ export function IitcIrisSheetTabBar({
   selectCommTab,
   locate,
 }: IitcIrisSheetTabBarProps): h.JSX.Element {
-  const [group, setGroup] = useState<'analysis' | 'draw' | null>(null);
+  const [group, setGroup] = useState<IitcIrisPrimaryMenuId | null>(null);
   const choicesRef = useRef<HTMLDivElement>(null);
   const secondaryRef = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState({start: false, end: false});
   const groupButtonRef = useRef<HTMLButtonElement | null>(null);
-  const closeGroup = useCallback((): void => {setGroup(null); groupButtonRef.current?.focus();}, []);
-  // Closing a sheet may restore the selected-portal menu; an open chooser still belongs to Map.
-  const displayedPrimaryMenu = group && activeSheet === 'map' ? 'map' : activePrimaryMenu;
-  useEffect(() => {if (activeSheet !== 'map') setGroup(null);}, [activeSheet]);
-  useEffect(() => {if (group) choicesRef.current?.querySelector('button')?.focus();}, [group]);
+  const restoreGroupFocus = useRef(false);
+  const activeMenuLabel = activePrimaryMenu === 'selected' ? selectedPrimaryLabel
+    : PRIMARY_MENU_REGISTRY.find(menu => menu.id === activePrimaryMenu)?.label;
+  const selectedDetails = SELECTED_MENU_SHEET_REGISTRY.find(entry => entry.selectedKind === selectedKind)?.id;
+  const tools = PINNABLE_TOOL_REGISTRY.filter(entry => entry.primaryMenu === activePrimaryMenu
+    && (entry.id !== 'selectedDetails' || selectedDetails)
+    && (entry.id !== 'portalMissions' || selectedKind === 'portal'));
+  const pinned = tools.filter(entry => pinnedTools.includes(entry.id));
+  const unpinned = tools.filter(entry => !pinnedTools.includes(entry.id));
+  const showToolMenu = group === activePrimaryMenu && unpinned.length > 0;
+  const closeGroup = useCallback((): void => {
+    restoreGroupFocus.current = true;
+    setGroup(null);
+  }, []);
+  useEffect(() => {setGroup(null);}, [activePrimaryMenu, activeSheet]);
   useLayoutEffect(() => {
-    if (!group) return undefined;
-    const close = (event: Event): void => {
+    if (!showToolMenu) {
+      if (restoreGroupFocus.current) {
+        restoreGroupFocus.current = false;
+        groupButtonRef.current?.focus();
+      }
+      return undefined;
+    }
+    choicesRef.current?.querySelector('button')?.focus();
+    closeToolMenuRef.current = (): boolean => {
+      closeGroup();
+      return true;
+    };
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopImmediatePropagation();
       closeGroup();
     };
-    const onKeyDown = (event: KeyboardEvent): void => {if (event.key === 'Escape') close(event);};
-    window.addEventListener(IITC_IRIS_HOST_BACK, close, true);
     window.addEventListener('keydown', onKeyDown, true);
     return (): void => {
-      window.removeEventListener(IITC_IRIS_HOST_BACK, close, true);
+      closeToolMenuRef.current = null;
       window.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [group, closeGroup]);
+  }, [showToolMenu, closeGroup, closeToolMenuRef]);
   useEffect(() => {
     const row = secondaryRef.current;
     if (!row) return undefined;
@@ -85,43 +105,41 @@ export function IitcIrisSheetTabBar({
     for (const child of row.children) observer.observe(child);
     row.addEventListener('scroll', update, {passive: true});
     return (): void => {observer.disconnect(); row.removeEventListener('scroll', update);};
-  }, [displayedPrimaryMenu, selectedKind, isPanelVisible]);
-  const groups = {
-    analysis: {label: 'Analysis', sheets: ['portalCounts', 'portalsList', 'scoreboard']},
-    draw: {label: 'Draw tools', sheets: ['drawLinks', 'drawMarkers']},
-  } as const;
-  const renderSheetTab = (
-    sheet: IitcIrisSheetId,
+  }, [activePrimaryMenu, selectedKind, pinnedTools]);
+  const renderToolButton = (
+    id: IitcIrisToolId,
     label: string,
-    onClick?: () => void,
-    overrideActive?: boolean
-  ): h.JSX.Element => {
-    const active = overrideActive ?? activeSheet === sheet;
-    return (
-      <button
-        className={`iitc-iris-sheet-tab iitc-iris-sheet-subtab ${active ? 'is-active' : ''}`}
-        type="button"
-        onClick={() => {setGroup(null); (onClick ?? ((): void => toggleSheet(sheet)))();}}
-        aria-pressed={active}
-        key={sheet}
-      >
-        {label}
-      </button>
-    );
-  };
+    onClick: () => void,
+    active?: boolean,
+    disabled = false,
+  ): h.JSX.Element => (
+    <button
+      className={`iitc-iris-sheet-tab iitc-iris-sheet-subtab ${active ? 'is-active' : ''}`}
+      type="button"
+      onClick={() => {
+        if (showToolMenu) closeGroup();
+        onClick();
+      }}
+      aria-pressed={active}
+      disabled={disabled}
+      key={id}
+    >
+      {label}
+    </button>
+  );
 
   const renderPrimaryMenuTab = (menu: typeof PRIMARY_MENU_REGISTRY[number]): h.JSX.Element => {
     const label = menu.id === 'selected' ? selectedPrimaryLabel : menu.label;
     return (
       <button
-        className={`iitc-iris-sheet-tab ${displayedPrimaryMenu === menu.id ? 'is-active' : ''}`}
+        className={`iitc-iris-sheet-tab ${activePrimaryMenu === menu.id ? 'is-active' : ''}`}
         type="button"
         onClick={() => {
-          if (menu.id === 'map' && group) closeGroup();
+          if (menu.id === group && showToolMenu) closeGroup();
           else {setGroup(null); togglePrimaryMenu(menu.id);}
         }}
         disabled={menu.id === 'selected' && !hasSelectedObject}
-        aria-pressed={displayedPrimaryMenu === menu.id}
+        aria-pressed={activePrimaryMenu === menu.id}
         title={`${label} menu (${menu.shortcut})`}
         key={menu.id}
       >
@@ -130,94 +148,65 @@ export function IitcIrisSheetTabBar({
     );
   };
 
-  const renderSelectedSheetTab = (
-    entry: typeof SELECTED_MENU_SHEET_REGISTRY[number]
-  ): h.JSX.Element | null => {
-    if (!entry.selectedKind || selectedKind !== entry.selectedKind) return null;
-    const openSelectedSheet =
-      entry.id === 'selectedLink' || entry.id === 'selectedField'
-        ? (): void => openSheet(entry.id)
-        : undefined;
-    return renderSheetTab(entry.id, entry.label, openSelectedSheet);
+  const isToolActive = (entry: IitcIrisMenuTool): boolean => {
+    if ('commTab' in entry) return activeSheet === 'comm' && commState.tab === entry.commTab;
+    if (entry.id === 'portalMissions') return activeSheet === 'missions' && missionsState.source === 'portal';
+    if (entry.id === 'selectedDetails') return activeSheet === selectedDetails;
+    if (entry.id === 'missions') return activeSheet === 'missions' && missionsState.source !== 'portal';
+    return 'sheet' in entry && activeSheet === entry.sheet;
+  };
+
+  const renderTool = (entry: IitcIrisMenuTool): h.JSX.Element | null => {
+    const {id, label} = entry;
+    const active = isToolActive(entry);
+    if ('commTab' in entry) {
+      return renderToolButton(id, label, () => selectCommTab(entry.commTab), active, active && commState.status === 'loading');
+    }
+    if (entry.id === 'locate') {
+      return renderToolButton(id, label, () => {openSheet('map'); locate();});
+    }
+    if (id === 'selectedDetails') {
+      if (!selectedDetails) return null;
+      return renderToolButton(id, label, () => {
+        if (selectedDetails === 'portal') toggleSheet(selectedDetails);
+        else openSheet(selectedDetails);
+      }, active);
+    }
+    if (id === 'missions' || id === 'portalMissions') {
+      return renderToolButton(id, label, () => toggleMissionsSheet(id === 'portalMissions' ? 'portal' : 'view'), active);
+    }
+    return 'sheet' in entry ? renderToolButton(id, label, () => toggleSheet(entry.sheet), active) : null;
   };
 
   return (
     <nav className="iitc-iris-sheet-tabbar" aria-label="Panels">
-      {displayedPrimaryMenu === 'map' && group && <div ref={choicesRef} className="iitc-iris-menu-choices" role="group" aria-label={groups[group].label}>
-        <button className="iitc-iris-sheet-tab" type="button" onClick={closeGroup}>Back to Map menu</button>
-        {MAP_MENU_SHEET_REGISTRY.filter(entry => (groups[group].sheets as readonly string[]).includes(entry.id) && isPanelVisible(entry.id))
-          .map(entry => renderSheetTab(entry.id, entry.label, () => {setGroup(null); toggleSheet(entry.id);} ))}
+      {showToolMenu && <div id="iitc-iris-more-tools" ref={choicesRef} className="iitc-iris-menu-choices"
+        role="group" aria-label={`More ${activeMenuLabel} tools`}>
+        <button className="iitc-iris-sheet-tab" type="button" onClick={closeGroup}>
+          Back to {activeMenuLabel} menu
+        </button>
+        {unpinned.map(renderTool)}
       </div>}
       <div className="iitc-iris-sheet-tabbar-primary">
         {PRIMARY_MENU_REGISTRY.map(renderPrimaryMenuTab)}
       </div>
-      <div className="iitc-iris-sheet-tabbar-secondary-wrap">
-      {overflow.start && <span className="iitc-iris-menu-scroll-hint is-start" aria-hidden="true">‹</span>}
-      <div className="iitc-iris-sheet-tabbar-secondary" ref={secondaryRef}>
-        {displayedPrimaryMenu === 'map' && (
-          <>
-            {renderSheetTab('search', 'Search')}
-            {renderSheetTab('missions', 'Missions', () => toggleMissionsSheet('view'), activeSheet === 'missions' && missionsState.source !== 'portal')}
-            {renderSheetTab('scores', 'Regional scores')}
-            {renderSheetTab('layers', 'Layers')}
-            <button className="iitc-iris-sheet-tab iitc-iris-sheet-subtab" type="button" onClick={() => {setGroup(null); openSheet('map'); locate();}}>Locate</button>
-            {(['analysis', 'draw'] as const).filter(id => groups[id].sheets.some(sheet => isPanelVisible(sheet))).map(id =>
-              <button key={id} className={`iitc-iris-sheet-tab iitc-iris-sheet-subtab ${(groups[id].sheets as readonly string[]).includes(activeSheet) ? 'is-active' : ''}`}
-                type="button" aria-expanded={group === id} onClick={event => {
-                  groupButtonRef.current = event.currentTarget;
-                  if (group === id) closeGroup();
-                  else {openSheet('map'); setGroup(id);}
-                }}>{groups[id].label}</button>)}
-            {renderSheetTab('view', 'Controls')}
-          </>
+      <div className="iitc-iris-sheet-tabbar-secondary">
+        <div className="iitc-iris-menu-strip">
+          {overflow.start && <span className="iitc-iris-menu-scroll-hint is-start" aria-hidden="true">‹</span>}
+          <div className="iitc-iris-menu-scroll" ref={secondaryRef}>
+            {activePrimaryMenu === 'system' && renderToolButton('panelSettings', 'Customize', () => toggleSheet('panelSettings'), activeSheet === 'panelSettings')}
+            {pinned.map(renderTool)}
+          </div>
+          {overflow.end && <span className="iitc-iris-menu-scroll-hint is-end" aria-hidden="true">›</span>}
+        </div>
+        {unpinned.length > 0 && (
+          <button ref={groupButtonRef}
+            className={`iitc-iris-sheet-tab iitc-iris-sheet-subtab iitc-iris-more-tools ${unpinned.some(isToolActive) ? 'is-active' : ''}`}
+            type="button" aria-expanded={showToolMenu} aria-controls={showToolMenu ? 'iitc-iris-more-tools' : undefined}
+            onClick={() => {if (showToolMenu) closeGroup(); else setGroup(activePrimaryMenu);}}>
+            More tools
+          </button>
         )}
-        {displayedPrimaryMenu === 'selected' && (
-          <>
-            {SELECTED_MENU_SHEET_REGISTRY.map(renderSelectedSheetTab)}
-            {selectedKind === 'portal' && (
-              <button
-                className={`iitc-iris-sheet-tab iitc-iris-sheet-subtab ${
-                  activeSheet === 'missions' && missionsState.source === 'portal' ? 'is-active' : ''
-                }`}
-                type="button"
-                onClick={() => toggleMissionsSheet('portal')}
-                aria-pressed={activeSheet === 'missions' && missionsState.source === 'portal'}
-              >
-                Missions
-              </button>
-            )}
-          </>
-        )}
-        {displayedPrimaryMenu === 'agent' && (
-          <>
-            {AGENT_MENU_SHEET_REGISTRY.map((entry) => renderSheetTab(entry.id, entry.label))}
-          </>
-        )}
-        {displayedPrimaryMenu === 'comm' && (
-          <>
-            {IITC_IRIS_COMM_TABS.map((tab) => (
-              <button
-                className={`iitc-iris-sheet-tab iitc-iris-sheet-subtab ${
-                  activeSheet === 'comm' && commState.tab === tab.id ? 'is-active' : ''
-                }`}
-                type="button"
-                onClick={() => selectCommTab(tab.id)}
-                disabled={commState.status === 'loading' && commState.tab === tab.id}
-                aria-pressed={activeSheet === 'comm' && commState.tab === tab.id}
-                key={tab.id}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </>
-        )}
-        {displayedPrimaryMenu === 'system' && (
-          <>
-            {SYSTEM_MENU_SHEET_REGISTRY.map((entry) => renderSheetTab(entry.id, entry.label))}
-          </>
-        )}
-      </div>
-      {overflow.end && <span className="iitc-iris-menu-scroll-hint is-end" aria-hidden="true">›</span>}
       </div>
     </nav>
   );

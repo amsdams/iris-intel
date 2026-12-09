@@ -25,7 +25,7 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 | --- | --- |
 | Request recovery | Probe Missions close-during-loading/reopen, then Passcode/geocoder cancellation as relevant. Inventory/Scores already have recovery regressions. Verify session expiry/logout/subscription transitions; retain preferences and pause automatic work during auth recovery. |
 | Test gaps | Cover malformed/blocked saved views, overwrite/delete/eight-view limits and filtered-message reload; expand CI browser coverage when needed. Add visual baselines/workbench compositions only for a concrete benefit. |
-| Menus / tracker | [Pinning/presets and separate tracker activation](iitc-iris/plans/optional-features-plan.md); independent of visibility and shared COMM polling. Nearby marker overlaps/player-level inference remain optional. |
+| Menus / tracker | [Pinning presets and separate tracker activation](iitc-iris/plans/optional-features-plan.md). Individual pins and More tools are available in System → Customize. Nearby marker overlaps and player-level inference remain optional. |
 | Saved data | Persistent bookmarks/views and richer key search/management; basic inventory/key counts exist. |
 | Missions | Personal completion/waypoint checklist, distance-to-start, uniques/history and consistent First/waypoint focus. |
 | Draw Tools | Polygon/circle UI, edit events/handles, Snap import cleanup, palette/options, stock `pls` and dependent APIs. |

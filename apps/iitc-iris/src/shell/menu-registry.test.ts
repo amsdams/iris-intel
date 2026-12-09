@@ -31,15 +31,15 @@ describe('IITC IRIS menu registry', () => {
     const expectedSheetIds: IitcIrisSheetId[] = [
       'map',
       'search',
-      'layers',
-      'view',
       'missions',
       'scores',
+      'layers',
       'portalCounts',
       'portalsList',
       'scoreboard',
       'drawLinks',
       'drawMarkers',
+      'view',
       'portal',
       'selectedLink',
       'selectedField',
@@ -66,15 +66,15 @@ describe('IITC IRIS menu registry', () => {
 
     expect(MAP_MENU_SHEET_REGISTRY.map((entry) => entry.id)).toEqual([
       'search',
-      'layers',
-      'view',
       'missions',
       'scores',
+      'layers',
       'portalCounts',
       'portalsList',
       'scoreboard',
       'drawLinks',
       'drawMarkers',
+      'view',
     ]);
     expect(SELECTED_MENU_SHEET_REGISTRY.map((entry) => entry.id)).toEqual(['portal', 'selectedLink', 'selectedField']);
     expect(AGENT_MENU_SHEET_REGISTRY.map((entry) => entry.id)).toEqual(['agent', 'inventory', 'passcode']);

@@ -1,6 +1,10 @@
 import {test, expect, entities, render, counts} from './entity-fixture.mjs';
 
 test('portal details promote shared entities, reuse cached state and reject a cancelled late response', async ({page}) => {
+  // Keep the portal in fixture refreshes triggered by the first zoom.
+  await page.route('**/entity-fixture.json', route => route.fulfill({json: {result: {map: {fixture: {
+    gameEntities: [['res', 1000, ['p', 'R', 52000000, 4000000, 8, 100, 8, '', 'Res', [], false, false, null, 1000]]],
+  }}}}}));
   await page.evaluate(() => {
     const original = window.fetch;
     window.entityFixture.detailRequests = [];

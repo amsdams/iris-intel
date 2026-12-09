@@ -1,10 +1,10 @@
 import {useShellViewport} from './shell/use-shell-viewport';
 import {useUiTextSize} from './shell/ui-text-size';
 import {AppearancePanel} from './system/appearance-panel/appearance-panel';
-import {PanelsPanel} from './system/panels-panel/panels-panel';
+import {CustomizePanel} from './system/panels-panel/panels-panel';
 import {AboutPanel} from './system/about-panel/about-panel';
 import {useShellNavigation, useShellNavigationEffects} from './shell/use-shell-navigation';
-import {usePanelVisibility} from './shell/panel-visibility';
+import {useMenuPreferences} from './shell/menu-preferences';
 import {BaseLayerNotice} from './map/layers/base-layer-notice';
 import {ActiveMapFilters} from './map/layers/active-map-filters';
 import {useUiTheme} from './shell/ui-theme';
@@ -13,7 +13,7 @@ import {installIitcIrisHostBack} from './shell/host-navigation';
 import {Button} from './ui/button';
 import {h} from 'preact';
 import './auth/auth.css';
-import {useCallback, useEffect, useLayoutEffect, useMemo, useState} from 'preact/hooks';
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'preact/hooks';
 import './iitc-iris.css';
 import {PORTAL_HIGHLIGHTER_REGISTRY} from './map/layers/highlighter-registry';
 import {
@@ -155,7 +155,8 @@ function App(): h.JSX.Element {
   useShellViewport();
   const {textSize, setTextSize} = useUiTextSize();
   const {uiTheme, setUiTheme} = useUiTheme();
-  const {isPanelVisible, togglePanel, restoreDefaults: restorePanelDefaults} = usePanelVisibility();
+  const {pinnedTools, togglePin, restoreDefaults, hasDefaultPins} = useMenuPreferences();
+  const closeToolMenuRef = useRef<(() => boolean) | null>(null);
   const postIitcMessage = useCallback((message: IitcIrisMessage): void => {
     window.postMessage(message, '*');
   }, []);
@@ -164,7 +165,7 @@ function App(): h.JSX.Element {
   const [systemCopyStatus, setSystemCopyStatus] = useCopyFeedbackStatus();
   const [contextCopyStatus, setContextCopyStatus] = useCopyFeedbackStatus();
   const [portalCopyStatus, setPortalCopyStatus] = useCopyFeedbackStatus();
-  const navigation = useShellNavigation(postIitcMessage, isPanelVisible);
+  const navigation = useShellNavigation(postIitcMessage);
   const {activeSheet, activeSidePanel, portalImageOpen, setActiveSheet, setActiveSidePanel, setPortalImageOpen,
     openSheet, toggleSheet, closeSheetToMap, closeSheets, openSearch} = navigation;
   const closeSidePanel = closeSheetToMap;
@@ -703,6 +704,7 @@ function App(): h.JSX.Element {
 
   useLayoutEffect(() => installIitcIrisHostBack({
     portalImageOpen, activeSheet, hasSelectedObject,
+    closeToolMenu: () => closeToolMenuRef.current?.() ?? false,
     closePortalImage: () => setPortalImageOpen(false), closeSheets,
     clearSelection: () => {
       setMapContext(null);
@@ -802,10 +804,11 @@ function App(): h.JSX.Element {
         toggleLayerSetting={toggleLayerSetting}
       />
       {activeSheet === 'about' && <AboutPanel closeAbout={closeSheetToMap} />}
-      {activeSheet === 'panelSettings' && <PanelsPanel
-        isPanelVisible={isPanelVisible}
-        togglePanel={togglePanel}
-        restoreDefaults={restorePanelDefaults}
+      {activeSheet === 'panelSettings' && <CustomizePanel
+        pinnedTools={pinnedTools}
+        togglePin={togglePin}
+        restoreDefaults={restoreDefaults}
+        hasDefaultPins={hasDefaultPins}
         closePanels={closeSheets}
       />}
       {activeSheet === 'appearance' && <AppearancePanel
@@ -854,7 +857,8 @@ function App(): h.JSX.Element {
         />
       )}
       <IitcIrisSheetTabBar
-        isPanelVisible={isPanelVisible}
+        pinnedTools={pinnedTools}
+        closeToolMenuRef={closeToolMenuRef}
         activePrimaryMenu={activePrimaryMenu}
         togglePrimaryMenu={togglePrimaryMenu}
         selectedPrimaryLabel={selectedPrimaryLabel}

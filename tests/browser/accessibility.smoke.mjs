@@ -144,6 +144,8 @@ test('freshness uses the existing region timestamp and profile prioritizes progr
   });
   let panel = await openPanel(page, 'Map', 'Regional scores');
   await expect(panel).toContainText('Region updated just now');
+  // Let the post-render effect start the display timer before jumping the clock.
+  await page.clock.runFor(100);
   const calls = await page.evaluate(() => window.__irisRpcCalls.filter(name => ['getGameScore', 'getRegionScoreDetails'].includes(name)).length);
   await page.clock.fastForward(120_000);
   await expect(panel).toContainText('Region updated 2 min ago');

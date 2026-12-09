@@ -1,5 +1,5 @@
 import {test, expect, portal, entities, render, levelLabels, counts, settings} from './entity-fixture.mjs';
-import {openMapGroupFor} from './navigation-fixture.mjs';
+import {openPanel} from './navigation-fixture.mjs';
 
 test('incremental generations retain unchanged layers and replace or remove changed entities', {tag: '@smoke'}, async ({page}) => {
   await render(page, {...entities, generation: 901,
@@ -51,12 +51,7 @@ test('overlay, faction and level filters restore layers; highlighters restyle ex
 });
 
 test('wide views explain missing map data and style only known portal details without changing enabled settings', async ({page}) => {
-  const open = async name => {
-    const primary = page.locator('.iitc-iris-sheet-tabbar-primary').getByRole('button', {name: 'Map', exact: true});
-    if (await primary.getAttribute('aria-pressed') !== 'true') await primary.click();
-    await openMapGroupFor(page, name);
-    await page.locator('.iitc-iris-sheet-tabbar').getByRole('button', {name, exact: true}).click();
-  };
+  const open = name => openPanel(page, 'Map', name);
   const notice = page.getByLabel('Map data availability', {exact: true});
   await open('Layers');
   await expect(notice).toHaveCount(0);

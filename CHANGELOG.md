@@ -7,6 +7,7 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 
 ## Unreleased
 
+- Pin favorite shortcuts in System → Customize. Unpinned shortcuts appear under More tools at the end of their menu.
 - Use Node 26 LTS for local development and CI builds.
 - Update the Android build toolchain to JDK 25 LTS, Gradle 9.6.1 and Android Gradle Plugin 9.5.2, and compile the Android app at Java 21.
 
