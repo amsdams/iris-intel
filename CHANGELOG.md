@@ -10,6 +10,10 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 - Use Node 26 LTS for local development and CI builds.
 - Update the Android build toolchain to JDK 25 LTS, Gradle 9.6.1 and Android Gradle Plugin 9.5.2, and compile the Android app at Java 21.
 
+## 2026-12-09 — Website
+
+- Added a screenshot gallery with Android app captures and mobile browser previews of the map and tools.
+
 ## 0.6.1 — 2026-11-21
 
 - Keep headers above scrolling content in map tools, Diagnostics and the portal image preview.

@@ -25,6 +25,7 @@
     "test:browser:smoke:reuse": "node scripts/run-browser-tests.mjs --grep @smoke",
     "test:browser:watch": "playwright test --headed",
     "test:browser:report": "playwright show-report",
+    "screenshots": "node scripts/screenshots.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "package": "npm run package -w apps/iitc-iris",
     "package:iitc-iris": "npm run package",

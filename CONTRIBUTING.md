@@ -97,6 +97,29 @@ compatibility and wrapper checksum, and refresh affected notices. Node/JDK major
 Gradle version PRs do not provide security alerts without dependency submission; this project has no submission job.
 Use `npm audit` / `npm audit --omit=dev` to distinguish tooling from shipped dependencies; avoid forced fixes/downgrades.
 
+## Refreshing the website screenshots
+
+Install Google Chrome, `curl` and the WebP encoder `cwebp`, then run from the repository root:
+
+```sh
+npm run screenshots
+npm run screenshots -- --android emulator-5554
+npm run screenshots -- --shot inventory --out /tmp/iris-screenshot-preview
+```
+
+The first command builds the browser app and refreshes its gallery. The second also builds, installs and captures the
+debug APK on the specified emulator. Use a dedicated English-language emulator with no Intel account and a
+1080 × 2160 display at 440 dpi. Find its serial with `adb devices`; set the display with
+`adb -s emulator-5554 shell wm size 1080x2160` and `adb -s emulator-5554 shell wm density 440` if needed.
+The emulator can stay offline because the script fetches public OpenFreeMap tiles on the host.
+Pass `--apk /path/to/app-debug.apk` with `--android` to capture an existing debug build.
+
+Both hosts render the sample Intel responses in [the screenshot fixture](scripts/screenshot-fixture.mjs).
+The Westerkerk photo is by [A,Ocram (CC0)](https://commons.wikimedia.org/wiki/File:Westerkerk_(Amsterdam).jpg).
+Pass `--help` to list screen names, or repeat `--shot` to recapture a subset. Successful captures replace the matching
+WebP files in [site/screenshots](site/screenshots/) unless you pass `--out`. Review the images and their captions and
+alternative text in [the homepage](site/index.html) before committing or publishing.
+
 ## Documentation maintenance
 
 Done belongs in CHANGELOG, active/future work in the roadmap, lasting rules in their owning guide. Replace stale

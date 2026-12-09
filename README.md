@@ -20,6 +20,13 @@ Open `https://intel.ingress.com/` after loading the extension. IRIS provides por
 missions, inventory, regional scores, COMM, player activity, drawn links/markers and viewport analysis.
 It uses live Intel with OSM/OpenFreeMap base maps; UI theme and text size are independent preferences.
 
+### Screenshots
+
+<img src="site/screenshots/android-map.webp" alt="IRIS on Android showing portals, links, and control fields on a dark map" width="260" height="520">
+
+[See the Android and browser screenshot galleries](https://amsdams.github.io/iris-intel/#android-screenshots-heading).
+The screenshots use sample Intel data.
+
 [Project website](https://amsdams.github.io/iris-intel/) · [Privacy policy](https://amsdams.github.io/iris-intel/privacy/) ·
 [Feedback](https://github.com/amsdams/iris-intel/issues) · [Support/privacy email](mailto:1sos.2play@gmail.com)
 

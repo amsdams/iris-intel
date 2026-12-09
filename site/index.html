@@ -42,6 +42,21 @@
     .button:hover { background: #1b485a; }
     .note, footer { color: var(--muted); font-size: .9rem; }
     .note { max-width: 64ch; }
+    .screenshots { margin: 0 0 2.5rem; }
+    .screenshots .note { margin: 0 0 1rem; }
+    .screenshot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    .screenshot-grid figure { min-width: 0; margin: 0; }
+    .screenshot-grid a { display: block; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); }
+    .screenshot-grid img { display: block; width: 100%; height: auto; border-radius: inherit; }
+    .screenshot-grid figcaption { margin: .55rem 0 0; font-size: .9rem; font-weight: 650; }
+    .screenshots details { margin-top: 1.25rem; }
+    .screenshots summary { color: var(--link); cursor: pointer; font-weight: 650; }
+    .screenshots summary:focus-visible { outline: 3px solid var(--link); outline-offset: 5px; }
+    .screenshots details .screenshot-grid { margin-top: 1rem; row-gap: 1.5rem; }
+    .screenshots .screenshot-credit { margin: .75rem 0 0; font-size: .8rem; }
+    @media (max-width: 38rem) {
+      .screenshot-grid { grid-template-columns: minmax(0, 19rem); justify-content: center; gap: 1.5rem; }
+    }
     .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
       gap: 1rem; margin-bottom: 2.5rem; }
     .features section { padding: 1.4rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); }
@@ -82,6 +97,193 @@
         <section><h2>Keep activity in view</h2><p>Read and send COMM, filter loaded messages, and follow player activity
           derived from Intel events. Interface theme and text size are independent of the base map.</p></section>
       </div>
+      <section class="screenshots" aria-labelledby="android-screenshots-heading">
+        <h2 id="android-screenshots-heading">IRIS on Android</h2>
+        <p class="note">Captured in the IRIS Android app on an emulator using sample Intel data.</p>
+        <div class="screenshot-grid">
+          <figure>
+            <a href="screenshots/android-map.webp">
+              <img src="screenshots/android-map.webp" width="828" height="1656"
+                alt="Android app showing the dark Intel map with the native IRIS app bar">
+            </a>
+            <figcaption>Intel map</figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/android-portal-details.webp">
+              <img src="screenshots/android-portal-details.webp" width="828" height="1656" loading="lazy"
+                alt="Westerkerk portal details in the light theme, with navigation, sharing, health, keys, and mods">
+            </a>
+            <figcaption>Portal details</figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/android-comm-activity.webp">
+              <img src="screenshots/android-comm-activity.webp" width="828" height="1656" loading="lazy"
+                alt="Dark COMM panel with faction-colored agents and messages about portal activity">
+            </a>
+            <figcaption>COMM activity</figcaption>
+          </figure>
+        </div>
+        <details>
+          <summary>More Android screenshots</summary>
+          <div class="screenshot-grid">
+            <figure>
+              <a href="screenshots/android-inventory.webp">
+                <img src="screenshots/android-inventory.webp" width="828" height="1656" loading="lazy"
+                  alt="Inventory totals, selected Westerkerk keys, and counts for gear by level">
+              </a>
+              <figcaption>Inventory</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/android-missions.webp">
+                <img src="screenshots/android-missions.webp" width="828" height="1656" loading="lazy"
+                  alt="Nearby missions including the Jordaan canal walk, with ratings and estimated durations">
+              </a>
+              <figcaption>Missions</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/android-regional-scores.webp">
+                <img src="screenshots/android-regional-scores.webp" width="828" height="1656" loading="lazy"
+                  alt="Regional scoreboard with scores by faction and a checkpoint history chart">
+              </a>
+              <figcaption>Regional scores</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/android-layers.webp">
+                <img src="screenshots/android-layers.webp" width="828" height="1656" loading="lazy"
+                  alt="Layers panel with toggles for faction, map entities, and portal levels">
+              </a>
+              <figcaption>Layers</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/android-agent-profile.webp">
+                <img src="screenshots/android-agent-profile.webp" width="828" height="1656" loading="lazy"
+                  alt="Sample Resistance agent profile with level, AP progress, and XM capacity">
+              </a>
+              <figcaption>Agent profile</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/android-passcode.webp">
+                <img src="screenshots/android-passcode.webp" width="828" height="1656" loading="lazy"
+                  alt="Passcode redemption panel with an empty passcode field">
+              </a>
+              <figcaption>Passcode</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/android-appearance.webp">
+                <img src="screenshots/android-appearance.webp" width="828" height="1656" loading="lazy"
+                  alt="Android app showing Appearance settings above a light map">
+              </a>
+              <figcaption>System · Appearance</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/android-system-diagnostics.webp">
+                <img src="screenshots/android-system-diagnostics.webp" width="828" height="1656" loading="lazy"
+                  alt="Diagnostics status and a list of panels with technical details">
+              </a>
+              <figcaption>System · Diagnostics</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/android-app-menu.webp">
+                <img src="screenshots/android-app-menu.webp" width="828" height="1656" loading="lazy"
+                  alt="Native Android App menu with update, reload, recovery, and diagnostics options">
+              </a>
+              <figcaption>Android App menu</figcaption>
+            </figure>
+          </div>
+        </details>
+      </section>
+      <section class="screenshots" aria-labelledby="screenshots-heading">
+        <h2 id="screenshots-heading">IRIS in a mobile browser</h2>
+        <p class="note">These previews use sample Intel data. Open an image for a closer look.</p>
+        <div class="screenshot-grid">
+          <figure>
+            <a href="screenshots/intel-map.webp">
+              <img src="screenshots/intel-map.webp" width="828" height="1688" loading="lazy"
+                alt="Dark Intel map of Amsterdam with blue and green portals, links, and control fields">
+            </a>
+            <figcaption>Intel map</figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-details.webp">
+              <img src="screenshots/portal-details.webp" width="828" height="1688" loading="lazy"
+                alt="Westerkerk portal details in the light theme, with navigation, sharing, health, keys, and mods">
+            </a>
+            <figcaption>Portal details</figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/comm-activity.webp">
+              <img src="screenshots/comm-activity.webp" width="828" height="1688" loading="lazy"
+                alt="Dark COMM panel with faction-colored agents and messages about portal activity">
+            </a>
+            <figcaption>COMM activity</figcaption>
+          </figure>
+        </div>
+        <details>
+          <summary>More browser screenshots</summary>
+          <div class="screenshot-grid">
+            <figure>
+              <a href="screenshots/inventory.webp">
+                <img src="screenshots/inventory.webp" width="828" height="1688" loading="lazy"
+                  alt="Inventory totals, selected Westerkerk keys, and counts for gear by level">
+              </a>
+              <figcaption>Inventory</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/missions.webp">
+                <img src="screenshots/missions.webp" width="828" height="1688" loading="lazy"
+                  alt="Jordaan canal walk mission with route length, duration, and waypoint count">
+              </a>
+              <figcaption>Missions</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/regional-scores.webp">
+                <img src="screenshots/regional-scores.webp" width="828" height="1688" loading="lazy"
+                  alt="Regional scoreboard with scores by faction and a checkpoint history chart">
+              </a>
+              <figcaption>Regional scores</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/layers.webp">
+                <img src="screenshots/layers.webp" width="828" height="1688" loading="lazy"
+                  alt="Layers panel with toggles for faction, map entities, and portal levels">
+              </a>
+              <figcaption>Layers</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/agent-profile.webp">
+                <img src="screenshots/agent-profile.webp" width="828" height="1688" loading="lazy"
+                  alt="Sample Resistance agent profile with level, AP progress, and XM capacity">
+              </a>
+              <figcaption>Agent profile</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/passcode.webp">
+                <img src="screenshots/passcode.webp" width="828" height="1688" loading="lazy"
+                  alt="Passcode redemption panel with an empty passcode field">
+              </a>
+              <figcaption>Passcode</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/system-appearance.webp">
+                <img src="screenshots/system-appearance.webp" width="828" height="1688" loading="lazy"
+                  alt="Appearance settings for interface theme, text size, and the base map">
+              </a>
+              <figcaption>System · Appearance</figcaption>
+            </figure>
+            <figure>
+              <a href="screenshots/system-diagnostics.webp">
+                <img src="screenshots/system-diagnostics.webp" width="828" height="1688" loading="lazy"
+                  alt="Diagnostics status and a list of panels with technical details">
+              </a>
+              <figcaption>System · Diagnostics</figcaption>
+            </figure>
+          </div>
+        </details>
+        <p class="note screenshot-credit">Maps by <a href="https://openfreemap.org/">OpenFreeMap</a> ©
+          <a href="https://www.openmaptiles.org/">OpenMapTiles</a> · Data ©
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
+          <a href="https://commons.wikimedia.org/wiki/File:Westerkerk_(Amsterdam).jpg">Westerkerk photo by A,Ocram (CC0)</a>.</p>
+      </section>
       <p class="note">IRIS reuses fresh cached map data, shares public COMM requests with player tracking, and
         pauses automatic map and COMM refreshes while hidden.</p>
       <p class="note">IRIS means Ingress Reconnaissance &amp; Intelligence System. It uses IITC-CE core and relevant
