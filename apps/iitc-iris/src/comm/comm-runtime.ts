@@ -40,6 +40,7 @@ interface CommRuntime {
   setPanelVisibility: (visible: boolean) => void;
   scheduleRefresh: (delayMs?: number) => void;
   mapMoved: () => void;
+  authRecoveryChanged: (active: boolean) => void;
   dispose: () => void;
   getPortalActivity: (portal: {guid: string; latE6: number; lngE6: number}) => {recent: NonNullable<IitcIrisCommState['recent']>; total: number};
 }
@@ -227,6 +228,17 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
     return channels;
   }
 
+  function authRecoveryChanged(active: boolean): void {
+    if (active) {
+      for (const request of requests.values()) request.controller.abort();
+      requests.clear();
+      if (latestCommState.status === 'loading') publishChannel(latestCommState.tab, false);
+    } else {
+      authBlocked = false;
+    }
+    scheduleRefresh(250);
+  }
+
   function scheduleRefresh(delayMs = getIitcCommRefreshDelayMs(getMap()?.getZoom?.() ?? 16)): void {
     const lifetime = getLifetime();
     lifetime?.cancelScheduled(refreshTimer);
@@ -333,7 +345,7 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
     await requestChannel(tab, getOlderMsgs, true);
   }
 
-  return {getState: () => ({...latestCommState, ...sendStates[latestCommState.tab]}), refreshComm, sendComm, cancelActiveCommFetch, scheduleRefresh,
+  return {getState: () => ({...latestCommState, ...sendStates[latestCommState.tab]}), refreshComm, sendComm, cancelActiveCommFetch, scheduleRefresh, authRecoveryChanged,
     getPortalActivity: (portal): ReturnType<CommRuntime['getPortalActivity']> => {
       const messages = getIitcCommChannelMessages(commChannelsData.all).filter(message => message.public && !message.secure && message.auto)
         .map(toCommMessagePreview).filter(message => matchesIitcCommPortal(message, portal)).sort((a, b) => a.time - b.time || a.id.localeCompare(b.id));

@@ -501,11 +501,10 @@ function handleMessage(event: MessageEvent<IitcIrisMessage>): void {
 }
 
 function setAuthRecoveryActive(active: boolean): void {
+  if (authRecoveryActive === active) return;
   authRecoveryActive = active;
-  if (active) {
-    mapRequests.cancelScheduledRefresh();
-    comm.dispose();
-  }
+  if (active) mapRequests.cancelScheduledRefresh();
+  comm.authRecoveryChanged(active);
 }
 
 function getMapCenterE6(): {latE6: number; lngE6: number} | undefined {

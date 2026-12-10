@@ -280,6 +280,29 @@ describe('COMM runtime ownership', () => {
     expect(fetchText).toHaveBeenCalledTimes(2);
   });
 
+  it('pauses pending reads on auth recovery and resumes the already-open channel', async () => {
+    let recovering = false;
+    options.isAuthRecoveryActive = (): boolean => recovering;
+    runtime = createCommRuntime(options);
+    await runtime.refreshComm('faction');
+    const before = runtime.getState().recent;
+    let finish!: (value: Awaited<ReturnType<Options['fetchIitcEndpointText']>>) => void;
+    fetchText.mockReturnValueOnce(new Promise(resolve => {finish = resolve;}));
+    const pending = runtime.refreshComm('faction');
+    recovering = true;
+    runtime.authRecoveryChanged(true);
+    finish(reply({result: [message('obsolete')]}));
+    await pending;
+    expect(runtime.getState().recent).toEqual(before);
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(fetchText).toHaveBeenCalledTimes(2);
+    recovering = false;
+    runtime.authRecoveryChanged(false);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fetchText).toHaveBeenCalledTimes(3);
+    expect(runtime.getState().tab).toBe('faction');
+  });
+
   it('ignores superseded responses and cancels panel fetching', async () => {
     let finish!: (value: Awaited<ReturnType<Options['fetchIitcEndpointText']>>) => void;
     fetchText.mockReturnValueOnce(new Promise(resolve => {finish = resolve;}));

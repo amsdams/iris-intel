@@ -20,6 +20,7 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 - Save named map views and bookmark selected portals under Map → Controls → Saved places.
 - Pause player tracking in Layers while keeping the faction settings and previously collected activity.
 - Highlight loaded COMM messages from agents on a local watchlist.
+- Resume polling the open COMM channel after Intel authentication recovers.
 - Apply Compact or Planning pin presets and copy or restore a local settings backup in System → Customize.
 
 ## 2026-12-10 — CI and dependency maintenance
