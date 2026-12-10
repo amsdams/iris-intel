@@ -37,7 +37,7 @@ export function createPasscodeRuntime(options: PasscodeRuntimeOptions): Passcode
       type: IITC_IRIS_MESSAGES.passcodeStatus,
       passcode: latestPasscodeState,
       requestDiagnostics: getIitcRequestDiagnostics(),
-    } satisfies IitcIrisMessage, '*');
+    } satisfies IitcIrisMessage, window.location.origin);
   }
 
   function sanitizePasscode(value: unknown): string {

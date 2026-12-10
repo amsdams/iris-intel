@@ -98,7 +98,7 @@ export function redeemPasscodeAction(
   passcodeState: IitcIrisPasscodeState,
   draft: string,
   setDraft: (draft: string) => void,
-  postMessageFn: (message: IitcIrisMessage) => void = (msg) => window.postMessage(msg, '*')
+  postMessageFn: (message: IitcIrisMessage) => void
 ): boolean {
   if (passcodeState.status === 'loading') return false;
   const res = buildPasscodeRedeemAction(draft);
