@@ -12,22 +12,34 @@ import {ActionButton} from '../../ui/action-button';
 
 const STORAGE_KEY = 'iitc-iris:comm-views:v1';
 interface SavedView {name: string; filters: IitcCommFilters}
-interface Preferences {filters: IitcCommFilters; saved: SavedView[]}
+interface Preferences {filters: IitcCommFilters; saved: SavedView[]; watchlist: string[]}
+
+function normalizeWatchlist(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const names = new Map<string, string>();
+  for (const item of value) {
+    if (typeof item !== 'string') continue;
+    const name = item.trim().replace(/^@/, '').trim().slice(0, 40);
+    if (name) names.set(name.toLowerCase(), name);
+  }
+  return [...names.values()];
+}
 function loadPreferences(): Preferences {
   try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as {filters?: unknown; saved?: unknown};
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as {filters?: unknown; saved?: unknown; watchlist?: unknown};
     const saved = Array.isArray(value.saved) ? value.saved.flatMap((item: unknown): SavedView[] => {
       if (!item || typeof item !== 'object') return [];
       const entry = item as {name?: unknown; filters?: unknown};
       return typeof entry.name === 'string' && entry.name.trim() ? [{name: entry.name.trim().slice(0, 40), filters: normalizeIitcCommFilters(entry.filters)}] : [];
     }).slice(0, 8) : [];
-    return {filters: normalizeIitcCommFilters(value.filters), saved};
-  } catch { return {filters: {...DEFAULT_IITC_COMM_FILTERS}, saved: []}; }
+    return {filters: normalizeIitcCommFilters(value.filters), saved, watchlist: normalizeWatchlist(value.watchlist)};
+  } catch { return {filters: {...DEFAULT_IITC_COMM_FILTERS}, saved: [], watchlist: []}; }
 }
 
 export function useCommFilters(): {
-  filters: IitcCommFilters; saved: SavedView[];
+  filters: IitcCommFilters; saved: SavedView[]; watchlist: string[];
   change: (next: IitcCommFilters) => void; save: (name: string) => void; remove: (name: string) => void;
+  watch: (name: string) => void; unwatch: (name: string) => void;
 } {
   const [preferences, setPreferences] = useState(loadPreferences);
   const updatePreferences = (update: (current: Preferences) => Preferences): void => setPreferences(current => {
@@ -43,13 +55,16 @@ export function useCommFilters(): {
         {name: clean, filters: {...current.filters}}].slice(-8)}));
     },
     remove: name => updatePreferences(current => ({...current, saved: current.saved.filter(view => view.name !== name)})),
+    watch: name => updatePreferences(current => ({...current, watchlist: normalizeWatchlist([...current.watchlist, name])})),
+    unwatch: name => updatePreferences(current => ({...current, watchlist: current.watchlist.filter(agent => agent !== name)})),
   };
 }
 
-export function CommFilters({filters, saved, change, save, remove, shown, total}: ReturnType<typeof useCommFilters> & {shown: number; total: number}): h.JSX.Element {
+export function CommFilters({filters, saved, watchlist, change, save, remove, watch, unwatch, shown, total}: ReturnType<typeof useCommFilters> & {shown: number; total: number}): h.JSX.Element {
   const [name, setName] = useState('');
   const [selected, setSelected] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [watchedAgent, setWatchedAgent] = useState('');
   const active = Object.keys(DEFAULT_IITC_COMM_FILTERS).filter(key =>
     filters[key as keyof IitcCommFilters].trim() !== DEFAULT_IITC_COMM_FILTERS[key as keyof IitcCommFilters]).length;
   const advancedActive = Number(filters.action !== 'all') + Number(Boolean(filters.agent.trim())) + Number(Boolean(filters.portal.trim()));
@@ -114,6 +129,20 @@ export function CommFilters({filters, saved, change, save, remove, shown, total}
           }}>Delete view</ActionButton>
         </ControlRow>
         <StatusText>Up to 8 views; saving a ninth replaces the oldest.</StatusText>
+      </details>
+      <details>
+        <summary className="iitc-iris-section-summary">Watched agents <Badge>{watchlist.length}</Badge></summary>
+        <form onSubmit={event => {event.preventDefault(); watch(watchedAgent); setWatchedAgent('');}}>
+          <ControlRow>
+            <TextInput className="iitc-iris-input-surface" aria-label="Agent to watch" placeholder="Agent nickname"
+              value={watchedAgent} maxLength={40} onInput={event => setWatchedAgent(event.currentTarget.value)} />
+            <ActionButton type="submit" disabled={!watchedAgent.trim().replace(/^@/, '').trim()}>Watch agent</ActionButton>
+          </ControlRow>
+        </form>
+        {watchlist.map(agent => <ControlRow key={agent}>
+          <StatusText>{agent}</StatusText>
+          <ActionButton aria-label={`Stop watching ${agent}`} onClick={() => unwatch(agent)}>Remove</ActionButton>
+        </ControlRow>)}
       </details>
       {active === 0 && <ActionButton disabled onClick={reset}>Reset filters</ActionButton>}
       {feedback && <p><StatusText role="status">{feedback}</StatusText></p>}

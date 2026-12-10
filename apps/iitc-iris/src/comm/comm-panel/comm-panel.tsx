@@ -59,7 +59,8 @@ export function IitcIrisCommPanel(props: IitcIrisCommPanelProps): h.JSX.Element 
       <EmptyState>No COMM messages for this channel and map bounds.</EmptyState>
     )}
     {!visible.length && Boolean(commState.recent?.length) && <EmptyState>No loaded messages match these filters.</EmptyState>}
-    <IitcIrisCommMessageList addNickname={props.addNickname} commListRef={props.commListRef} commState={visibleState} onScroll={props.onScroll} selectPortal={props.selectPortal} ownNickname={props.ownNickname} />
+    <IitcIrisCommMessageList addNickname={props.addNickname} commListRef={props.commListRef} commState={visibleState} onScroll={props.onScroll}
+      selectPortal={props.selectPortal} ownNickname={props.ownNickname} watchedAgents={views.watchlist} />
     <IitcIrisCommPanelBody commDraft={props.commDraft} commState={commState} onDraftChange={props.onDraftChange} send={props.send}
       nicknames={[...new Set(visible.flatMap(message => [message.player ?? '', ...message.players]).filter(Boolean))]} />
     {(commState.sendStatus === 'sent' || commState.sendError) && (

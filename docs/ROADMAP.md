@@ -31,7 +31,7 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 | Saved data | Include copying, restoring, and cross-device portability of settings backups in the release audit. |
 | Missions | Personal completion/waypoint checklist, distance-to-start, uniques/history and consistent First/waypoint focus. |
 | Draw Tools | Polygon/circle UI, edit events/handles, Snap import cleanup, palette/options, stock `pls` and dependent APIs. |
-| COMM | Live send/history comparison, measured catch-up/retention, grouped events, agent emphasis/watchlists. Existing loaded filters/views/activity are not missing features. |
+| COMM | Compare live send and history, measure catch-up and retention, and consider grouped events. |
 | Map / planning | Distance, minimap/scale/zoom controls, privacy/KML, richer search/context actions, and link direction/linked portals/tidy/fly/done workflows. If testers want multi-stop planning, consider a reorderable list of selected portals that builds on the existing directions handoff. [Portal Route](https://github.com/mdiehn/iitc-plugin-portal-route) |
 | Analysis / styles | Additional columns/export; missing-resonator, high-level, ornament, ownership/weakness, inactive/moved, bookmark/uniques highlighters. |
 | Extensibility | Public plugin/hooks/toolbox/layer/highlighter/Leaflet.draw APIs only for a concrete consumer; compare core/plugins and guard consequential bridge payloads. |

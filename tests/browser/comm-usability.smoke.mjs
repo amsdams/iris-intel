@@ -193,6 +193,23 @@ test('saved filters search loaded messages, persist across reload, and do not re
   await expect(page.getByLabel('COMM action', {exact: true})).toHaveValue('capture');
 });
 
+test('watched agents are emphasized without hiding other rows and survive reload', async ({page}) => {
+  const panel = await openComm(page);
+  await expect(panel.locator('.iitc-iris-comm-row')).toHaveCount(3);
+  await panel.locator('.iitc-iris-comm-filters > summary').click();
+  await panel.locator('summary').filter({hasText: 'Watched agents'}).click();
+  const name = panel.getByRole('textbox', {name: 'Agent to watch', exact: true});
+  await name.fill('@agenta');
+  await name.press('Enter');
+  await expect(panel.locator('.iitc-iris-comm-row.is-watched')).toContainText('Fountain');
+  await expect(panel.locator('.iitc-iris-comm-row')).toHaveCount(3);
+  await page.reload();
+  await panel.locator('.iitc-iris-comm-filters > summary').click();
+  await panel.locator('summary').filter({hasText: 'Watched agents'}).click();
+  await panel.getByRole('button', {name: 'Stop watching agenta', exact: true}).click();
+  await expect(panel.getByRole('button', {name: 'Stop watching agenta', exact: true})).toHaveCount(0);
+});
+
 test('saved COMM views recover from malformed storage and support replacement, eviction and deletion', async ({page}) => {
   await page.evaluate(() => localStorage.setItem('iitc-iris:comm-views:v1', '{broken'));
   await page.reload();

@@ -147,6 +147,7 @@
 }
 
 .iitc-iris-comm-row.is-own { border-left-color: var(--iitc-iris-color-link); }
+.iitc-iris-comm-row.is-watched { border-left: 3px solid var(--iitc-iris-color-link); }
 .iitc-iris-comm-row.is-mention { border-left: 3px solid var(--iitc-iris-color-warning); }
 .iitc-iris-comm-text a { color: var(--iitc-iris-color-link); text-decoration: underline; }
 
