@@ -58,6 +58,7 @@ export interface IitcIrisRequestSidePanelContainerProps {
   zoomToMission: () => void;
 
   inventoryState: IitcIrisInventoryState;
+  inventoryMapCenter: {lat: number; lng: number};
   refreshInventory: () => void;
 
   passcodeState: IitcIrisPasscodeState;
@@ -162,6 +163,7 @@ export function IitcIrisRequestSidePanelContainer(props: IitcIrisRequestSidePane
       {activeSidePanel === 'inventory' && (
         <IitcIrisInventoryPanel
           inventoryState={inventoryState}
+          mapCenter={props.inventoryMapCenter}
           refresh={refreshInventory}
           zoomToAndShowPortal={zoomToAndShowPortal}
         />

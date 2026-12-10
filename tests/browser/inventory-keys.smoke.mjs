@@ -19,6 +19,11 @@ test('Inventory searches beyond the first page of keys and jumps to an unloaded 
   const search = keys.getByRole('searchbox', {name: 'Search portal keys'});
   await expect(keys.getByRole('status')).toHaveText('29 portals');
   await expect(keys.getByRole('button', {name: /West fixture/})).toHaveCount(0);
+  await keys.getByLabel('Sort keys').selectOption('distance');
+  await expect(keys.getByRole('button').first()).toContainText('West fixture');
+  await expect(keys.getByRole('button').first()).toContainText('1 loose · 0 in capsules');
+  await expect(keys.getByRole('button', {name: /City portal 0/})).toContainText('Distance unknown');
+  await keys.getByLabel('Sort keys').selectOption('count');
   await keys.getByRole('button', {name: 'Show more portals'}).click();
   await expect(keys.getByRole('button', {name: /West fixture/})).toBeVisible();
   await search.fill('absent');

@@ -956,6 +956,7 @@ function App(): h.JSX.Element {
           zoomToAndShowPortal={zoomToAndShowPortal}
           zoomToMission={zoomToMission}
           inventoryState={inventoryState}
+          inventoryMapCenter={camera}
           refreshInventory={refreshInventory}
           passcodeState={passcodeState}
           passcodeDraft={passcodeDraft}

@@ -15,6 +15,7 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 - Use Node 26 LTS for local development and CI builds.
 - Update the Android build toolchain to JDK 25 LTS and Android Gradle Plugin 9.5.2, and compile the Android app at Java 21.
 - Search all loaded portal keys in Inventory and jump to the matching portals.
+- Sort Inventory keys by distance from the map center and see loose and capsule quantities for each portal.
 - Apply Compact or Planning pin presets and copy or restore a local settings backup in System → Customize.
 
 ## 2026-12-10 — CI and dependency maintenance
