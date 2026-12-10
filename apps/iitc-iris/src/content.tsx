@@ -6,6 +6,7 @@ import type {SettingsBackup} from './system/panels-panel/settings-backup';
 import {AboutPanel} from './system/about-panel/about-panel';
 import {useShellNavigation, useShellNavigationEffects} from './shell/use-shell-navigation';
 import {useMenuPreferences} from './shell/menu-preferences';
+import {useSavedPlaces} from './map/controls-panel/saved-places';
 import {BaseLayerNotice} from './map/layers/base-layer-notice';
 import {ActiveMapFilters} from './map/layers/active-map-filters';
 import {useUiTheme} from './shell/ui-theme';
@@ -153,6 +154,7 @@ type PortalSectionId = IitcIrisPortalDetailSectionId;
 
 
 function App(): h.JSX.Element {
+  const savedPlaces = useSavedPlaces();
   useShellViewport();
   const {textSize, setTextSize} = useUiTextSize();
   const {uiTheme, setUiTheme} = useUiTheme();
@@ -757,6 +759,8 @@ function App(): h.JSX.Element {
       )}
       <IitcIrisMapControlsPanelContainer
         activeSheet={activeSheet}
+        savedPlaces={{...savedPlaces, camera, selectedPortal: entityFetch.selectedPortal,
+          moveToView: setMapView, moveToPortal: zoomToAndShowPortal}}
         closeSheets={closeSheets}
         canPan={canPan}
         geolocationStatus={geolocationStatus}

@@ -32,8 +32,10 @@ import {
 import {ClearButton} from '../../ui/clear-button';
 import {PanelBody, PanelFrame, PanelHeader, PanelTitle} from '../../ui/panel';
 import {MapDataNotice} from '../map-data-notice';
+import {SavedPlaces, type SavedPlacesProps} from './saved-places';
 
 export interface IitcIrisMapControlsPanelContainerProps {
+  savedPlaces: SavedPlacesProps;
   activeSheet: IitcIrisSheetId;
   closeSheets: () => void;
 
@@ -220,13 +222,13 @@ export function IitcIrisMapControlsPanelContainer(props: IitcIrisMapControlsPane
       )}
       <PanelBody>
         {activeSheet === 'view' && (
-          <IitcIrisMapNavigationPanel
+          <><IitcIrisMapNavigationPanel
             canPan={canPan}
             geolocationStatus={geolocationStatus}
             locateBrowserPosition={locateBrowserPosition}
             panMap={panMap}
             zoomMap={zoomMap}
-          />
+          /><SavedPlaces {...props.savedPlaces} /></>
         )}
         {mapContext && (
           (activeSheet === 'view' && mapContext.target === 'map') ||

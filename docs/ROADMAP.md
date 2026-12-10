@@ -28,7 +28,7 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 | Request recovery | Probe Missions close-during-loading/reopen. Verify session expiry/logout/subscription transitions, retaining preferences and pausing automatic work during auth recovery. |
 | Test gaps | Expand CI browser coverage when needed. Add visual baselines and workbench compositions for concrete gaps. |
 | Tracker | [Separate tracker activation](iitc-iris/plans/optional-features-plan.md#player-tracker-activation). Nearby marker overlaps and player-level inference remain optional. |
-| Saved data | Persistent bookmarks/views. Include copying, restoring, and cross-device portability of settings backups in the release audit. |
+| Saved data | Include copying, restoring, and cross-device portability of settings backups in the release audit. |
 | Missions | Personal completion/waypoint checklist, distance-to-start, uniques/history and consistent First/waypoint focus. |
 | Draw Tools | Polygon/circle UI, edit events/handles, Snap import cleanup, palette/options, stock `pls` and dependent APIs. |
 | COMM | Live send/history comparison, measured catch-up/retention, grouped events, agent emphasis/watchlists. Existing loaded filters/views/activity are not missing features. |
