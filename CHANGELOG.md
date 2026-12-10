@@ -13,9 +13,14 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
   which stays visible while the shortcut row scrolls. Existing hidden-panel preferences carry over.
 - Cancel interrupted passcode and address requests so their panels can be used again without stale results.
 - Use Node 26 LTS for local development and CI builds.
-- Update the Android build toolchain to JDK 25 LTS, Gradle 9.6.1 and Android Gradle Plugin 9.5.2, and compile the Android app at Java 21.
+- Update the Android build toolchain to JDK 25 LTS and Android Gradle Plugin 9.5.2, and compile the Android app at Java 21.
 - Search all loaded portal keys in Inventory and jump to the matching portals.
 - Apply Compact or Planning pin presets and copy or restore a local settings backup in System → Customize.
+
+## 2026-12-10 — CI and dependency maintenance
+
+- Protected `main` with required PRs and GitHub Actions checks for validation, the extension build, and the unsigned Android build.
+- Updated the Gradle wrapper to 9.9.3 and MapLibre GL to 6.20.0. The grouped npm update also includes Playwright, ESLint, `@types/chrome`, and `globals`.
 
 ## 2026-12-09 — Website and maintenance
 

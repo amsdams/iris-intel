@@ -1,9 +1,9 @@
 # Project state and roadmap
 
 **State:** friends alpha, 0.6.1 on main. User accepted general APK/XPI use on 2026-11-18.
-System → Customize now supports pinning in all secondary menus, with More tools at the end of each menu when needed.
+The current alpha includes searchable portal keys in Inventory and pin presets and local settings backups under
+System → Customize. The December 10 batch passed a user smoke check in Firefox Nightly.
 Successful app builds from `main` publish to the rolling [latest release](https://github.com/amsdams/iris-intel/releases/tag/latest).
-Device checks remain relevant when affected behavior changes.
 Done/release history lives in [CHANGELOG](../CHANGELOG.md); goals and completion criteria live in [README](../README.md).
 
 ## In progress

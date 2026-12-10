@@ -25,13 +25,14 @@ credentials, isolate signing secrets from unsigned/PR calls and validate syntax/
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Documentation only | `git diff --check`; local paths/anchors and incoming links to retired files. No app tests/builds.                                                        |
 | Application/core   | Focused tests and affected lint/type checks during editing; `npm run check` when the batch settles.                                                      |
-| UI/map behavior    | Use `npm run test:browser:smoke:reuse` or focused cases during iteration; also run the full `npm run test:browser` suite after the related edits settle. |
+| UI/map behavior    | Use `npm run test:browser:smoke:reuse` or focused cases during iteration. Run the full `npm run test:browser` suite on the combined batch before opening the PR. |
 | Native host        | Appropriate debug/release Android check below; device checks for auth, permissions and WebView behavior.                                                 |
 
 `npm run check` includes release/build/architecture gates, workspace lint/types/tests, browser-test/CSS lint and workbench build.
-Run `git diff --check` before handoff. Group cosmetic edits before broad checks. After failures, rerun affected cases
-first; repeat broad suites when shared changes or unresolved concerns justify them. Do not write tests that only
-repeat markup/style constants. See [browser testing](tests/browser/README.md) for fixture/assertion contracts.
+Run `git diff --check` before handoff. Use focused checks at each small checkpoint and run the applicable broad suites
+once on the combined batch. After failures, rerun affected cases first. Repeat broad suites when shared changes or
+unresolved concerns justify them. Do not write tests that only repeat markup/style constants.
+See [browser testing](tests/browser/README.md) for fixture/assertion contracts.
 Chrome fixtures do not prove live Intel, Firefox, native keyboard/auth, routing-app or device behavior. Use the
 [friends checklist](docs/iitc-iris/friends-testing.md) for device acceptance; compilation alone is not acceptance.
 
@@ -66,8 +67,10 @@ checks rather than another complete test round. Check the requested archive/APK 
 
 ## Pull requests, versions, and releases
 
-Start each change on a branch from current `main` and open a pull request. Merge through the PR after the applicable
-checks pass and the change is accepted. Use this workflow for small fixes and repository maintenance too.
+Start an agreed batch on one branch from current `main` and make one focused commit per change. Share a testable
+checkpoint after each change and continue on the same branch. The tester can check individual commits or test the
+combined branch in one go. Open one PR after the tester accepts the combined branch. Merge through the PR after the
+applicable CI checks pass. Use this workflow for small fixes and repository maintenance too.
 
 Record user-visible app changes under Unreleased as their PRs merge. Several PRs can ship through the rolling alpha
 under the current app version. Each published build records its source commit, and Android also gets an increasing
