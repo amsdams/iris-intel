@@ -176,10 +176,69 @@ test('saved filters search loaded messages, persist across reload, and do not re
   await page.reload();
   await page.locator('.iitc-iris-comm-filters > summary').click();
   await expect(page.getByLabel('Search loaded COMM', {exact: true})).toHaveValue('Fountain');
+  await page.evaluate(() => {
+    const time = Date.now();
+    window.__irisRpcHandlers.getPlexts = () => Response.json({result: ['Fountain', 'Statue'].map((name, index) => [
+      `reloaded-${index}`, time - index, {plext: {text: `AgentA captured ${name}`, categories: 1,
+        team: 'RESISTANCE', plextType: 'SYSTEM_BROADCAST', markup: [['PLAYER', {plain: 'AgentA', team: 'RESISTANCE'}],
+          ['TEXT', {plain: ' captured '}], ['PORTAL', {guid: name, name, latE6: 52000000, lngE6: 4000000}]]}},
+    ])});
+  });
+  await panel.getByRole('button', {name: 'Refresh', exact: true}).click();
+  await expect(panel.getByLabel('COMM summary')).toContainText('2 loaded messages · 1 shown');
+  await expect(panel.locator('.iitc-iris-comm-row')).toContainText('Fountain');
   await page.getByRole('button', {name: 'Reset filters', exact: true}).click();
   await page.locator('.iitc-iris-comm-saved-views > summary').click();
   await page.getByLabel('Saved COMM view', {exact: true}).selectOption('Captures');
   await expect(page.getByLabel('COMM action', {exact: true})).toHaveValue('capture');
+});
+
+test('saved COMM views recover from malformed storage and support replacement, eviction and deletion', async ({page}) => {
+  await page.evaluate(() => localStorage.setItem('iitc-iris:comm-views:v1', '{broken'));
+  await page.reload();
+  const panel = await openComm(page);
+  await panel.locator('.iitc-iris-comm-filters > summary').click();
+  await panel.locator('.iitc-iris-comm-saved-views > summary').click();
+  const selector = panel.getByLabel('Saved COMM view', {exact: true});
+  const query = panel.getByLabel('Search loaded COMM', {exact: true});
+  const save = async name => {
+    await panel.getByLabel('COMM view name', {exact: true}).fill(name);
+    await panel.getByRole('button', {name: 'Save view', exact: true}).click();
+  };
+  await expect(selector.locator('option')).toHaveCount(1);
+  for (let index = 1; index <= 9; index += 1) await save(`View ${index}`);
+  await expect(selector.locator('option')).toHaveCount(9);
+  await expect(selector.getByRole('option', {name: 'View 1', exact: true})).toHaveCount(0);
+  await query.fill('Statue');
+  await save('View 2');
+  await expect(selector.locator('option')).toHaveCount(9);
+  await query.fill('Fountain');
+  await selector.selectOption('View 2');
+  await expect(query).toHaveValue('Statue');
+  await panel.getByRole('button', {name: 'Delete view', exact: true}).click();
+  await expect(selector.getByRole('option', {name: 'View 2', exact: true})).toHaveCount(0);
+});
+
+test('COMM filters and saved views work with storage blocked', async ({page}) => {
+  await page.addInitScript(() => {
+    const {getItem, setItem} = Storage.prototype;
+    Storage.prototype.getItem = function (key) {
+      if (key === 'iitc-iris:comm-views:v1') throw new DOMException('Blocked', 'SecurityError');
+      return getItem.call(this, key);
+    };
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'iitc-iris:comm-views:v1') throw new DOMException('Blocked', 'SecurityError');
+      return setItem.call(this, key, value);
+    };
+  });
+  await page.reload();
+  const panel = await openComm(page);
+  await panel.locator('.iitc-iris-comm-filters > summary').click();
+  await panel.getByLabel('Search loaded COMM', {exact: true}).fill('Statue');
+  await panel.locator('.iitc-iris-comm-saved-views > summary').click();
+  await panel.getByLabel('COMM view name', {exact: true}).fill('Temporary');
+  await panel.getByRole('button', {name: 'Save view', exact: true}).click();
+  await expect(panel.getByLabel('Saved COMM view', {exact: true})).toHaveValue('Temporary');
 });
 
 test('malformed refresh preserves loaded messages and portal timeline excludes unrelated portals and faction history', async ({page}, testInfo) => {

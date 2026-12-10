@@ -106,7 +106,7 @@ import {
 } from './map/map-status';
 
 
-import {type IitcIrisAgentState, type IitcIrisCommState, type IitcIrisCommTab, type IitcIrisDrawToolsItem, type IitcIrisInventoryState, type IitcIrisLifecycleSettings, type IitcIrisMapContextPortalAnchor, type IitcIrisMessage, type IitcIrisMissionSource, type IitcIrisPasscodeState, type IitcIrisRequestDiagnostics, type IitcIrisRenderPolicy, type IitcIrisScoresState} from './messages';
+import {IITC_IRIS_MESSAGES, type IitcIrisAgentState, type IitcIrisCommState, type IitcIrisCommTab, type IitcIrisDrawToolsItem, type IitcIrisInventoryState, type IitcIrisLifecycleSettings, type IitcIrisMapContextPortalAnchor, type IitcIrisMessage, type IitcIrisMissionSource, type IitcIrisPasscodeState, type IitcIrisRequestDiagnostics, type IitcIrisRenderPolicy, type IitcIrisScoresState} from './messages';
 import {
   type IitcMapDataPlan,
 } from '@iris/iitc-core';
@@ -680,6 +680,12 @@ function App(): h.JSX.Element {
   useMissionsEffects(missions, activeSidePanel, entityFetch.selectedPortal?.guid);
 
   useSearchEffects(search, activeSheet);
+
+  useLayoutEffect(() => {
+    if (activeSheet === 'passcode') return (): void => postIitcMessage({type: IITC_IRIS_MESSAGES.cancelPasscode});
+    if (activeSheet === 'search') return (): void => postIitcMessage({type: IITC_IRIS_MESSAGES.searchCancelOnline});
+    return undefined;
+  }, [activeSheet, postIitcMessage]);
 
   useCommScrollEffects(commUi, commState);
 

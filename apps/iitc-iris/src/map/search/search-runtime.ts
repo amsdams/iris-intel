@@ -26,6 +26,7 @@ interface SearchRuntime {
   bindMap: (map: LeafletMap) => void;
   runSearch: (term: string | undefined, confirmed?: boolean) => Promise<void>;
   clearSearch: () => void;
+  cancelOnlineSearch: () => void;
   previewSearchResult: (result: IitcIrisSearchResult | undefined) => void;
   selectSearchResult: (result: IitcIrisSearchResult | undefined) => void;
   invalidateSearch: () => void;
@@ -36,6 +37,7 @@ export function createSearchRuntime({
   getMap, getLifetime, getPortals, getPortalRadius, selectPortal, clearLayers, addLayer, pane,
 }: SearchRuntimeOptions): SearchRuntime {
   let latestSearchSequence = 0;
+  let onlineSearch: {term: string; controller: AbortController} | undefined;
   let navigationMap: LeafletMap | undefined;
   let zooming = false;
   let pendingSelection: IitcIrisSearchResult | undefined;
@@ -62,6 +64,7 @@ export function createSearchRuntime({
 
   function invalidateSearch(): void {
     latestSearchSequence += 1;
+    abortOnlineSearch();
     navigationMap?.off('zoomstart', onZoomStart);
     navigationMap?.off('zoomend', onZoomEnd);
     navigationMap = undefined;
@@ -84,7 +87,7 @@ export function createSearchRuntime({
     });
   }
 
-  async function fetchNominatimSearchResults(term: string): Promise<IitcIrisSearchResult[]> {
+  async function fetchNominatimSearchResults(term: string, signal: AbortSignal): Promise<IitcIrisSearchResult[]> {
     const map = getMap();
     if (!map) return [];
     const lifetime = getLifetime();
@@ -95,7 +98,8 @@ export function createSearchRuntime({
     const results: IitcIrisSearchResult[] = [];
 
     const fetchResults = async (bounded: boolean): Promise<boolean> => {
-      const {text} = await lifetime.fetchText(`${NOMINATIM_SEARCH_URL}${encodeURIComponent(term)}${viewbox}${bounded ? '&bounded=1' : ''}`);
+      const {text} = await lifetime.fetchText(`${NOMINATIM_SEARCH_URL}${encodeURIComponent(term)}${viewbox}${bounded ? '&bounded=1' : ''}`, {signal});
+      signal.throwIfAborted();
       const data = JSON.parse(text) as IitcNominatimResult[];
       if (bounded && data.length === 0) return false;
       results.push(...normalizeIitcNominatimResults(data, seen, 10 - results.length));
@@ -118,6 +122,7 @@ export function createSearchRuntime({
     const searchTerm = normalizeIitcSearchTerm(term);
     latestSearchSequence += 1;
     const sequence = latestSearchSequence;
+    abortOnlineSearch();
     clearLayers();
 
     if (!searchTerm) {
@@ -131,9 +136,11 @@ export function createSearchRuntime({
 
     if (!confirmed) return;
 
+    const controller = new AbortController();
+    onlineSearch = {term: searchTerm, controller};
     const startedAt = performance.now();
     try {
-      const onlineResults = await fetchNominatimSearchResults(searchTerm);
+      const onlineResults = await fetchNominatimSearchResults(searchTerm, controller.signal);
       if (sequence !== latestSearchSequence) return;
       postSearchState(createIitcSearchSuccessState({
         term: searchTerm,
@@ -151,11 +158,28 @@ export function createSearchRuntime({
         elapsedMs: performance.now() - startedAt,
         error: error instanceof Error ? error.message : String(error),
       }));
+    } finally {
+      if (onlineSearch?.controller === controller) onlineSearch = undefined;
     }
+  }
+
+  function abortOnlineSearch(): void {
+    onlineSearch?.controller.abort();
+    onlineSearch = undefined;
+  }
+
+  function cancelOnlineSearch(): void {
+    if (!onlineSearch) return;
+    const {term} = onlineSearch;
+    abortOnlineSearch();
+    latestSearchSequence += 1;
+    const localResults = [...getLocalSearchResults(term), ...parseIitcSearchCoordinateResults(term)];
+    postSearchState(createIitcSearchLocalState({term, confirmed: false, localResults}));
   }
 
   function clearSearch(): void {
     latestSearchSequence += 1;
+    abortOnlineSearch();
     pendingSelection = undefined;
     clearLayers();
     postSearchState(createIitcSearchIdleState());
@@ -274,5 +298,5 @@ export function createSearchRuntime({
     });
   }
 
-  return {bindMap, runSearch, clearSearch, previewSearchResult, selectSearchResult, invalidateSearch};
+  return {bindMap, runSearch, clearSearch, cancelOnlineSearch, previewSearchResult, selectSearchResult, invalidateSearch};
 }

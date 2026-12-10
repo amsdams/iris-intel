@@ -64,11 +64,26 @@ describe('Search runtime request ownership', () => {
     fetchText.mockReturnValueOnce(old.promise).mockResolvedValueOnce(response('Rotterdam'));
     const previous = runtime.runSearch('Amsterdam', true);
     await runtime.runSearch('Rotterdam', true);
+    expect(fetchText.mock.calls[0][1]?.signal?.aborted).toBe(true);
     const count = postMessage.mock.calls.length;
     old.resolve(response('Amsterdam'));
     await previous;
     expect(postMessage).toHaveBeenCalledTimes(count);
     expect(postMessage.mock.lastCall?.[0].search?.term).toBe('Rotterdam');
+  });
+
+  it('closing Search aborts the geocoder and prevents an obsolete unbounded fallback', async () => {
+    const bounded = deferred<Awaited<ReturnType<IitcIrisMapLifetime['fetchText']>>>();
+    fetchText.mockReturnValueOnce(bounded.promise);
+    const pending = runtime.runSearch('Amsterdam', true);
+    runtime.cancelOnlineSearch();
+    expect(fetchText.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    expect(postMessage.mock.lastCall?.[0].search).toMatchObject({term: 'Amsterdam', confirmed: false});
+    const count = postMessage.mock.calls.length;
+    bounded.resolve({response: new Response(), text: '[]'});
+    await pending;
+    expect(fetchText).toHaveBeenCalledTimes(1);
+    expect(postMessage).toHaveBeenCalledTimes(count);
   });
 
   for (const finish of ['resolve', 'reject'] as const) {

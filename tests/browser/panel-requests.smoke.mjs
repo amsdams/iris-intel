@@ -74,6 +74,30 @@ test('Scores, Inventory/Profile and Passcode panels use their real request workf
   expect(requests.every(request => request.csrf === 'smoke-test' && request.payload.v === 'smoke-test')).toBe(true);
 });
 
+test('switching from Passcode to Profile cancels redemption and allows a deliberate retry', async ({page}) => {
+  await page.evaluate(() => {
+    window.panelFixture.redemptions = [];
+    window.__irisRpcHandlers.redeemReward = init => new Promise(resolve => {
+      window.panelFixture.redemptions.push({signal: init.signal, finish: ap => resolve(Response.json({rewards: {ap}}))});
+    });
+  });
+  let panel = await openPanel(page, 'Agent', 'Passcode');
+  await panel.getByRole('textbox', {name: 'Passcode', exact: true}).fill('example');
+  await panel.getByRole('button', {name: 'Redeem', exact: true}).click();
+  await expect.poll(() => page.evaluate(() => window.panelFixture.redemptions.length)).toBe(1);
+  await openPanel(page, 'Agent', 'Profile');
+  await expect.poll(() => page.evaluate(() => window.panelFixture.redemptions[0].signal.aborted)).toBe(true);
+  await page.evaluate(() => window.panelFixture.redemptions[0].finish(9999));
+  panel = await openPanel(page, 'Agent', 'Passcode');
+  await expect(panel.getByRole('alert')).toContainText('Intel may have accepted');
+  await expect(panel.getByRole('textbox', {name: 'Passcode', exact: true})).toHaveValue('example');
+  expect(await page.evaluate(() => window.panelFixture.redemptions.length)).toBe(1);
+  await panel.getByRole('button', {name: 'Redeem', exact: true}).click();
+  await expect.poll(() => page.evaluate(() => window.panelFixture.redemptions.length)).toBe(2);
+  await page.evaluate(() => window.panelFixture.redemptions[1].finish(42));
+  await expect(panel.getByLabel('Passcode rewards')).toContainText('42');
+});
+
 test('closing Inventory cancels its response while the shared subscription still updates Profile', async ({page}) => {
   await page.evaluate(() => {
     const original = window.fetch;

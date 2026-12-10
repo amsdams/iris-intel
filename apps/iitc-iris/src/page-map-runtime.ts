@@ -156,7 +156,7 @@ const {
   renderIitcDrawTools: () => renderIitcDrawTools(),
 });
 
-const {bindMap: bindSearchMap, runSearch, clearSearch, previewSearchResult, selectSearchResult, invalidateSearch} = createSearchRuntime({
+const {bindMap: bindSearchMap, runSearch, clearSearch, cancelOnlineSearch, previewSearchResult, selectSearchResult, invalidateSearch} = createSearchRuntime({
   getMap: () => window.__iitcIrisMap,
   getLifetime: () => mapLifetime,
   getPortals: () => latestEntities?.portals ?? [],
@@ -440,6 +440,9 @@ function handleMessage(event: MessageEvent<IitcIrisMessage>): void {
   if (event.data?.type === IITC_IRIS_MESSAGES.requestPasscode) {
     void redeemPasscode(event.data.passcodeText);
   }
+  if (event.data?.type === IITC_IRIS_MESSAGES.cancelPasscode) {
+    cancelActivePasscodeFetch();
+  }
   if (event.data?.type === IITC_IRIS_MESSAGES.requestInventory) {
     void refreshInventory();
   }
@@ -463,6 +466,9 @@ function handleMessage(event: MessageEvent<IitcIrisMessage>): void {
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.searchClear) {
     clearSearch();
+  }
+  if (event.data?.type === IITC_IRIS_MESSAGES.searchCancelOnline) {
+    cancelOnlineSearch();
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.drawTools) {
     applyIitcDrawToolsAction(event.data);
