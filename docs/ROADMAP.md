@@ -68,4 +68,4 @@ native file import/export need separate scope; no production backend is assumed.
 
 Retired plans and feature notes are recoverable at `38520c7`, e.g.
 `git show 38520c7:docs/iitc-iris/plans/index.md`. Earlier IRIS/Mini-IRIS code is available at the last pre-removal commit
-`aae62a6e896ab30aa4608562af05d4e16b0614bb`. Ignored local captures are outside the maintained document set.
+`aae62a6e896ab30aa4608562af05d4e16b0614bb`. Ignored local captures are outside the maintained document set..
