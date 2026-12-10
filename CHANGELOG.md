@@ -11,6 +11,7 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 - Show Search and Go on phone keyboards for Search and Passcode.
 - Pin shortcuts in any secondary menu through System → Customize. Unpinned shortcuts appear under More tools,
   which stays visible while the shortcut row scrolls. Existing hidden-panel preferences carry over.
+- Cancel interrupted passcode and address requests so their panels can be used again without stale results.
 - Use Node 26 LTS for local development and CI builds.
 - Update the Android build toolchain to JDK 25 LTS, Gradle 9.6.1 and Android Gradle Plugin 9.5.2, and compile the Android app at Java 21.
 

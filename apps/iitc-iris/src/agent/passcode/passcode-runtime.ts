@@ -24,8 +24,12 @@ export function createPasscodeRuntime(options: PasscodeRuntimeOptions): Passcode
   }
 
   function cancelActivePasscodeFetch(): void {
-    currentPasscodeAbortController?.abort();
+    if (!currentPasscodeAbortController) return;
+    currentPasscodeAbortController.abort();
     currentPasscodeAbortController = undefined;
+    latestPasscodeState = {status: 'error', requestState: 'error', passcode: latestPasscodeState.passcode,
+      error: 'Redemption was interrupted. Intel may have accepted the passcode.'};
+    postPasscodeState();
   }
 
   function postPasscodeState(): void {
@@ -86,7 +90,8 @@ export function createPasscodeRuntime(options: PasscodeRuntimeOptions): Passcode
 
   async function redeemPasscode(passcodeInput: unknown): Promise<void> {
     const passcode = sanitizePasscode(passcodeInput);
-    cancelActivePasscodeFetch();
+    currentPasscodeAbortController?.abort();
+    currentPasscodeAbortController = undefined;
     if (!passcode) {
       latestPasscodeState = {status: 'error', requestState: 'error', error: 'missing passcode'};
       postPasscodeState();
@@ -111,7 +116,7 @@ export function createPasscodeRuntime(options: PasscodeRuntimeOptions): Passcode
       latestPasscodeState = parsePasscodeRewards(response, passcode, performance.now() - startedAt);
       postPasscodeState();
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return;
+      if (abortController.signal.aborted) return;
       const status = isIitcAuthError(error) ? 'auth' : 'error';
       latestPasscodeState = {
         ...latestPasscodeState,

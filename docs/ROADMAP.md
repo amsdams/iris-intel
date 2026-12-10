@@ -25,8 +25,8 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 
 | Area | Remaining options / constraints |
 | --- | --- |
-| Request recovery | Probe Missions close-during-loading/reopen, then Passcode/geocoder cancellation as relevant. Inventory/Scores already have recovery regressions. Verify session expiry/logout/subscription transitions; retain preferences and pause automatic work during auth recovery. |
-| Test gaps | Cover malformed/blocked saved views, overwrite/delete/eight-view limits and filtered-message reload; expand CI browser coverage when needed. Add visual baselines/workbench compositions only for a concrete benefit. |
+| Request recovery | Probe Missions close-during-loading/reopen. Verify session expiry/logout/subscription transitions, retaining preferences and pausing automatic work during auth recovery. |
+| Test gaps | Expand CI browser coverage when needed. Add visual baselines and workbench compositions for concrete gaps. |
 | Menus / tracker | [Pinning presets and separate tracker activation](iitc-iris/plans/optional-features-plan.md). Nearby marker overlaps and player-level inference remain optional. |
 | Saved data | Persistent bookmarks/views. Consider local export and import of pins, layers, and appearance as part of the release audit, with a summary of applied and skipped settings. [IITC options](https://github.com/IITC-CE/ingress-intel-total-conversion/pull/980) |
 | Inventory keys | Search all portals with keys in loaded inventory and jump to a matching portal. Consider distance sorting and a loose versus capsule count breakdown after the basic search. [KuKuInventory](https://github.com/elkuku/iitc-kuku-inventory) |

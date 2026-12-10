@@ -51,8 +51,13 @@ describe('Passcode runtime requests', () => {
     runtime.cancelActivePasscodeFetch();
     finish({rewards: {ap: 123}});
     await pending;
-    expect(runtime.getState()).toMatchObject({status: 'loading', passcode: 'cancelled', ap: 1000});
+    expect(runtime.getState()).toMatchObject({status: 'error', passcode: 'cancelled'});
+    expect(runtime.getState().error).toContain('may have accepted');
+    expect(runtime.getState().ap).toBeUndefined();
     expect(post.mock.calls[2][2]?.aborted).toBe(true);
+    expect(post).toHaveBeenCalledTimes(3);
+    await runtime.redeemPasscode('manual-retry');
+    expect(runtime.getState()).toMatchObject({status: 'ready', passcode: 'manual-retry'});
   });
 
   it('preserves auth and server error feedback', async () => {

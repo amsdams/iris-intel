@@ -1,6 +1,33 @@
 import {test, expect, setFixtureSource} from './smoke-fixtures.mjs';
 
 const results = page => page.locator('.iitc-iris-search-result:not(:disabled)');
+
+test('closing Search cancels a pending address request and reopening can submit again', async ({page}) => {
+  await page.evaluate(() => {
+    const fetch = window.fetch;
+    window.heldGeocoder = [];
+    window.fetch = (url, init) => {
+      if (!String(url).startsWith('https://nominatim.openstreetmap.org/')) return fetch(url, init);
+      return new Promise(resolve => window.heldGeocoder.push({signal: init.signal, finish: label => resolve(Response.json([
+        {place_id: label, display_name: label, lat: '52.4', lon: '4.8'},
+      ]))}));
+    };
+  });
+  const input = page.locator('.iitc-iris-search-input');
+  await input.fill('Fixture address');
+  await input.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.heldGeocoder.length)).toBe(1);
+  await page.getByRole('button', {name: 'Close search', exact: true}).click();
+  await expect.poll(() => page.evaluate(() => window.heldGeocoder[0].signal.aborted)).toBe(true);
+  await page.evaluate(() => window.heldGeocoder[0].finish('Obsolete address'));
+  await page.keyboard.press('/');
+  await expect(input).toHaveValue('Fixture address');
+  await expect(results(page)).toHaveCount(0);
+  await input.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.heldGeocoder.length)).toBe(2);
+  await page.evaluate(() => window.heldGeocoder[1].finish('Current address'));
+  await expect(results(page)).toContainText('Current address');
+});
 const view = page => page.evaluate(() => {
   const map = window.__iitcIrisMap;
   const {lat, lng} = map.getCenter();

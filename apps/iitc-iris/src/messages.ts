@@ -77,6 +77,7 @@ export const IITC_IRIS_MESSAGES = {
   requestScores: 'IITC_IRIS_REQUEST_SCORES',
   scoresStatus: 'IITC_IRIS_SCORES_STATUS',
   requestPasscode: 'IITC_IRIS_REQUEST_PASSCODE',
+  cancelPasscode: 'IITC_IRIS_CANCEL_PASSCODE',
   passcodeStatus: 'IITC_IRIS_PASSCODE_STATUS',
   requestInventory: 'IITC_IRIS_REQUEST_INVENTORY',
   inventoryStatus: 'IITC_IRIS_INVENTORY_STATUS',
@@ -91,6 +92,7 @@ export const IITC_IRIS_MESSAGES = {
   searchSelect: 'IITC_IRIS_SEARCH_SELECT',
   searchPreview: 'IITC_IRIS_SEARCH_PREVIEW',
   searchClear: 'IITC_IRIS_SEARCH_CLEAR',
+  searchCancelOnline: 'IITC_IRIS_SEARCH_CANCEL_ONLINE',
   drawTools: 'IITC_IRIS_DRAW_TOOLS',
   drawToolsStatus: 'IITC_IRIS_DRAW_TOOLS_STATUS',
 } as const;
