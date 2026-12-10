@@ -20,6 +20,10 @@ Open `https://intel.ingress.com/` after loading the extension. IRIS provides por
 missions, inventory, regional scores, COMM, player activity, drawn links/markers and viewport analysis.
 It uses live Intel with OSM/OpenFreeMap base maps; UI theme and text size are independent preferences.
 
+- In **Agent → Inventory**, search loaded portal keys, sort by distance from the map center, and see loose and capsule counts.
+- In **Map → Controls → Saved places**, save named views and bookmark selected portals on this device.
+- In **COMM → Filters → Watched agents**, mark chat and activity rows in the current view. Use **Map → Layers → Detail overlays → Track players** to pause player tracking while keeping COMM available.
+
 ### Screenshots
 
 <img src="site/screenshots/android-map.webp" alt="IRIS on Android showing portals, links, and control fields on a dark map" width="260" height="520">

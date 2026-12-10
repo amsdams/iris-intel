@@ -81,4 +81,20 @@ describe('Player Tracker runtime ownership', () => {
     expect(runtime.getDiagnostics()).toMatchObject({players: 1, markers: 1, traces: 1});
   });
 
+  it('pauses collection and rendering without replaying paused GUIDs after resuming', () => {
+    const runtime = createPlayerTrackerRuntime(options);
+    const retained = message('Retained', 'retained');
+    const skipped = message('Paused', 'paused', -1000);
+    runtime.processPlayerTrackerCommMessages([retained]);
+    runtime.renderPlayerTracker();
+    settings = {...settings, playerTrackerActive: false};
+    runtime.processPlayerTrackerCommMessages([retained, skipped]);
+    runtime.renderPlayerTracker();
+    expect(runtime.getDiagnostics()).toMatchObject({players: 1, visible: false, markers: 0});
+    settings = {...settings, playerTrackerActive: true};
+    runtime.processPlayerTrackerCommMessages([retained, skipped, message('Late', 'new-guid', -2000)]);
+    runtime.renderPlayerTracker();
+    expect(runtime.getDiagnostics()).toMatchObject({players: 2, events: 2, visible: true});
+  });
+
 });

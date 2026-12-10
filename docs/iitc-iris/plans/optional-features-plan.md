@@ -26,13 +26,12 @@
 
 ## Player Tracker activation
 
-- Separate from pinning/visibility; proposed Track players defaults on with explicit storage migration. Existing faction/
+- Track players in Layers defaults on for existing and new installs. Existing faction/
   zoom eligibility remains. Off skips location parsing/history allocation, clears visible pins/traces, removes only
   tracker polling interest and preserves retained history. Shared COMM/manual/history/send/portal activity continue.
-- Reactivation means **no replay of already observed messages**, not an event-time cutoff. Keep bounded GUID delivery
-  exclusions while off and seed from the retained public buffer. Newly observed delayed/older messages remain eligible.
-  Use actual `guid`/`time` fields; no invented timestamp/client-clock filter. Define expiry/reset, repeated toggle,
-  map replacement and late-response behavior; full reload starts a normal delivery session.
+- COMM delivers newly added public rows to the tracker. While paused, the tracker remembers recent GUIDs so a later
+  area refresh cannot normally replay them. Newly observed messages remain eligible even if their timestamps are older.
+  Tracker history expires on its existing three-hour window, survives map replacement, and starts fresh on reload.
 - Guard tracker delivery, not the entire shared public-message callback. No duplicate listeners/pollers or COMM coupling
   to tracker internals. Tests must cover migration/corruption, contextual access, retained buffers and shared consumers.
 

@@ -47,6 +47,7 @@ export interface IitcPlayerTrackerDiagnostics {
 }
 
 export interface IitcPlayerTrackerLayerSettings {
+  playerTrackerActive?: boolean;
   playerTracker?: boolean;
   playerTrackerResistance?: boolean;
   playerTrackerEnlightened?: boolean;
@@ -100,10 +101,10 @@ export function getIitcPlayerTrackerLimit(now = Date.now(), maxAgeMs = IITC_PLAY
 }
 
 export function isIitcPlayerTrackerEnabled(settings: IitcPlayerTrackerLayerSettings): boolean {
-  return settings.playerTracker === true ||
+  return settings.playerTrackerActive !== false && (settings.playerTracker === true ||
     settings.playerTrackerResistance === true ||
     settings.playerTrackerEnlightened === true ||
-    settings.playerTrackerMachina === true;
+    settings.playerTrackerMachina === true);
 }
 
 export function isIitcPlayerTrackerVisibleForZoom(

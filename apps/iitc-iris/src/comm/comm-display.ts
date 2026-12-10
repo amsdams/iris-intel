@@ -48,3 +48,11 @@ export function getCommTeamClass(team?: string): string {
   if (team === 'M') return 'is-machina';
   return '';
 }
+
+export function getCommActorTeamClass(message: IitcIrisCommMessage): string {
+  const teamClass = getCommTeamClass(message.playerTeam || message.team);
+  if (teamClass || message.team !== 'N' || message.type !== 'SYSTEM_BROADCAST') return teamClass;
+  // Intel can tag Machina link broadcasts as neutral. Match the system nickname for display.
+  const name = message.player?.normalize('NFD').replace(/\p{M}/gu, '');
+  return name === '__MACHINA__' ? 'is-machina' : teamClass;
+}

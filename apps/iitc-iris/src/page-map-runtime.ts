@@ -449,6 +449,9 @@ function handleMessage(event: MessageEvent<IitcIrisMessage>): void {
   if (event.data?.type === IITC_IRIS_MESSAGES.requestMissions) {
     void refreshMissions(event.data.missionSource);
   }
+  if (event.data?.type === IITC_IRIS_MESSAGES.cancelMissions) {
+    missions.cancelRequests();
+  }
   if (event.data?.type === IITC_IRIS_MESSAGES.requestMissionDetails) {
     void refreshMissionDetails(event.data.missionGuid);
   }
@@ -498,11 +501,10 @@ function handleMessage(event: MessageEvent<IitcIrisMessage>): void {
 }
 
 function setAuthRecoveryActive(active: boolean): void {
+  if (authRecoveryActive === active) return;
   authRecoveryActive = active;
-  if (active) {
-    mapRequests.cancelScheduledRefresh();
-    comm.dispose();
-  }
+  if (active) mapRequests.cancelScheduledRefresh();
+  comm.authRecoveryChanged(active);
 }
 
 function getMapCenterE6(): {latE6: number; lngE6: number} | undefined {

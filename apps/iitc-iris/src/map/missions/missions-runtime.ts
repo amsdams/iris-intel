@@ -181,6 +181,7 @@ export function createMissionsRuntime(options: MissionsRuntimeOptions): Missions
       ? portalGuid ? {guid: portalGuid} : undefined
       : getCurrentMissionBoundsPayload();
     if (!payload) {
+      currentMissionsAbortController = undefined;
       latestMissionsState = {
         ...latestMissionsState,
         status: 'error',
@@ -213,7 +214,7 @@ export function createMissionsRuntime(options: MissionsRuntimeOptions): Missions
       postMissionsState();
       if (source === 'portal' && missions.length === 1) void refreshMissionDetails(missions[0].guid);
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return;
+      if (abortController.signal.aborted) return;
       const status = isIitcAuthError(error) ? 'auth' : 'error';
       latestMissionsState = {
         ...latestMissionsState,
@@ -277,7 +278,7 @@ export function createMissionsRuntime(options: MissionsRuntimeOptions): Missions
       panToMissionStart(selectedMission);
       postMissionsState();
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return;
+      if (abortController.signal.aborted) return;
       const status = isIitcAuthError(error) ? 'auth' : 'error';
       latestMissionsState = {
         ...latestMissionsState,
@@ -296,8 +297,16 @@ export function createMissionsRuntime(options: MissionsRuntimeOptions): Missions
     getState: () => latestMissionsState,
     refreshMissions, refreshMissionDetails,
     cancelRequests: (): void => {
+      const listPending = Boolean(currentMissionsAbortController);
+      const detailsPending = Boolean(currentMissionDetailsAbortController);
+      if (!listPending && !detailsPending) return;
       cancelActiveMissionsFetch();
       cancelActiveMissionDetailsFetch();
+      latestMissionsState = {...latestMissionsState, error: undefined,
+        status: listPending ? 'idle' : latestMissionsState.status,
+        requestState: listPending ? 'idle' : latestMissionsState.requestState,
+        detailsStatus: detailsPending ? (latestMissionsState.selectedMission ? 'ready' : 'idle') : latestMissionsState.detailsStatus};
+      postMissionsState();
     },
   };
 }

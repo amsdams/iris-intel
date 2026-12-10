@@ -24,6 +24,7 @@ const ENTITY_RENDER_LAYER_SETTING_KEYS = new Set<keyof IitcIrisLayerSettings>([
 const DRAW_TOOLS_LAYER_SETTING_KEYS = new Set<keyof IitcIrisLayerSettings>(['drawnLinks', 'drawnMarkers']);
 const PLAYER_TRACKER_LAYER_SETTING_KEYS = new Set<keyof IitcIrisLayerSettings>([
   'playerTracker',
+  'playerTrackerActive',
   'playerTrackerResistance',
   'playerTrackerEnlightened',
   'playerTrackerMachina',

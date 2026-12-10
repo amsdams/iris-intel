@@ -1,5 +1,7 @@
 import {h} from 'preact';
 import {useState} from 'preact/hooks';
+import {getIitcMapContextDistanceMeters} from '@iris/iitc-core';
+import {formatMapObjectDistance} from '../../../map/map-status';
 import '../../../ui/shared/section-summary.css';
 import '../../item-list.css';
 import './inventory-panel.css';
@@ -20,6 +22,7 @@ import {TextInput} from '../../../ui/text-input';
 import {formatInventoryItemLabel, formatInventoryRarity} from './inventory-item-display';
 
 export interface IitcIrisInventoryPanelProps {
+  mapCenter?: {lat: number; lng: number};
   inventoryState: IitcIrisInventoryState;
   refresh: () => void;
   zoomToAndShowPortal: (portalGuid?: string, latE6?: number, lngE6?: number, zoom?: number) => void;
@@ -31,28 +34,39 @@ function formatInteger(value: number | undefined): string {
 
 const KEY_PAGE_SIZE = 24;
 
-function InventoryKeys({keys, zoomToAndShowPortal}: {
+function InventoryKeys({keys, mapCenter, zoomToAndShowPortal}: {
   keys: IitcIrisInventoryPortalKey[];
+  mapCenter: IitcIrisInventoryPanelProps['mapCenter'];
   zoomToAndShowPortal: IitcIrisInventoryPanelProps['zoomToAndShowPortal'];
 }): h.JSX.Element {
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(KEY_PAGE_SIZE);
+  const [byDistance, setByDistance] = useState(false);
   const term = query.trim().toLocaleLowerCase();
-  const matches = keys.filter(key => key.portalTitle?.toLocaleLowerCase().includes(term) || key.portalGuid.toLocaleLowerCase().includes(term));
+  const matches = keys.filter(key => key.portalTitle?.toLocaleLowerCase().includes(term) || key.portalGuid.toLocaleLowerCase().includes(term))
+    .map(key => ({key, distance: mapCenter && key.latE6 !== undefined && key.lngE6 !== undefined
+      ? getIitcMapContextDistanceMeters({latE6: mapCenter.lat * 1e6, lngE6: mapCenter.lng * 1e6}, {latE6: key.latE6, lngE6: key.lngE6})
+      : undefined}));
+  if (byDistance) matches.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
   return <section className="iitc-iris-inventory-section" aria-label="Portal keys">
     <TextInput type="search" enterKeyHint="search" className="iitc-iris-input-surface" aria-label="Search portal keys"
       placeholder="Search portal keys" value={query} onInput={event => {
         setQuery(event.currentTarget.value);
         setLimit(KEY_PAGE_SIZE);
       }} />
+    <label>Sort keys <select className="iitc-iris-input-surface" value={byDistance ? 'distance' : 'count'} onChange={event => {
+      setByDistance(event.currentTarget.value === 'distance');
+      setLimit(KEY_PAGE_SIZE);
+    }}><option value="count">Key count</option><option value="distance">Distance from map center</option></select></label>
     <StatusText role="status">{matches.length === 0 ? 'No matching portals' : `${formatInteger(matches.length)} ${matches.length === 1 ? 'portal' : 'portals'}`}</StatusText>
     <div className="iitc-iris-agent-item-list">
-      {matches.slice(0, limit).map(key => (
+      {matches.slice(0, limit).map(({key, distance}) => (
         <button className="iitc-iris-list-item iitc-iris-agent-item-row iitc-iris-inventory-key-row" type="button"
           key={key.portalGuid} title={key.portalGuid} onClick={() => zoomToAndShowPortal(key.portalGuid, key.latE6, key.lngE6)}>
           <span>{key.portalTitle || key.portalGuid}</span>
           <b>{key.count}</b>
-          {key.capsule > 0 && <small>{key.capsule} capsule</small>}
+          <small>{formatInteger(key.count - key.capsule)} loose · {formatInteger(key.capsule)} in capsules
+            {byDistance && ` · ${distance === undefined ? 'Distance unknown' : formatMapObjectDistance(distance)}`}</small>
         </button>
       ))}
     </div>
@@ -60,7 +74,7 @@ function InventoryKeys({keys, zoomToAndShowPortal}: {
   </section>;
 }
 
-export function IitcIrisInventoryPanel({inventoryState, refresh, zoomToAndShowPortal}: IitcIrisInventoryPanelProps): h.JSX.Element {
+export function IitcIrisInventoryPanel({inventoryState, mapCenter, refresh, zoomToAndShowPortal}: IitcIrisInventoryPanelProps): h.JSX.Element {
   const hasInventory = inventoryState.rawItems !== undefined || inventoryState.status === 'ready' || inventoryState.status === 'empty';
   const selectedKeys = inventoryState.portalKeysForSelectedPortal ?? (hasInventory
     ? {total: 0, loose: 0, capsule: 0, capsules: {}}
@@ -140,7 +154,7 @@ export function IitcIrisInventoryPanel({inventoryState, refresh, zoomToAndShowPo
           </div>
         </div>
       )}
-      {portalKeys.length > 0 && <InventoryKeys keys={portalKeys} zoomToAndShowPortal={zoomToAndShowPortal} />}
+      {portalKeys.length > 0 && <InventoryKeys keys={portalKeys} mapCenter={mapCenter} zoomToAndShowPortal={zoomToAndShowPortal} />}
     </div>
   </PanelBody>;
 }

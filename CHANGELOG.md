@@ -12,10 +12,23 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 - Pin shortcuts in any secondary menu through System → Customize. Unpinned shortcuts appear under More tools,
   which stays visible while the shortcut row scrolls. Existing hidden-panel preferences carry over.
 - Cancel interrupted passcode and address requests so their panels can be used again without stale results.
+- Cancel interrupted Missions requests when leaving the panel so reopening starts a fresh request.
 - Use Node 26 LTS for local development and CI builds.
-- Update the Android build toolchain to JDK 25 LTS, Gradle 9.6.1 and Android Gradle Plugin 9.5.2, and compile the Android app at Java 21.
+- Update the Android build toolchain to JDK 25 LTS and Android Gradle Plugin 9.5.2, and compile the Android app at Java 21.
 - Search all loaded portal keys in Inventory and jump to the matching portals.
+- Sort Inventory keys by distance from the map center and see loose and capsule quantities for each portal.
+- Save named map views and bookmark selected portals under Map → Controls → Saved places.
+- Pause player tracking under Map → Layers → Detail overlays while keeping faction settings and previously collected activity.
+- Highlight loaded COMM messages from agents on a local watchlist and show the match count for the current view.
+- Render the Machina nickname in red on neutral-tagged COMM system broadcasts, including link events.
+- Pause automatic COMM polling during Intel authentication recovery and resume on the open channel afterward.
+- Keep the selected and saved COMM tab when a delayed scroll requests history for the previous tab.
 - Apply Compact or Planning pin presets and copy or restore a local settings backup in System → Customize.
+
+## 2026-12-10 — CI and dependency maintenance
+
+- Protected `main` with required PRs and GitHub Actions checks for validation, the extension build, and the unsigned Android build.
+- Updated the Gradle wrapper to 9.9.3 and MapLibre GL to 6.20.0. The grouped npm update also includes Playwright, ESLint, `@types/chrome`, and `globals`.
 
 ## 2026-12-09 — Website and maintenance
 

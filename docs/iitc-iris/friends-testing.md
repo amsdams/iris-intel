@@ -27,6 +27,10 @@ new app work normally. Switching debug/release signing for the same ID requires 
 4. Close/reopen, try Android Back, and use the app during normal play over a few days.
    Check Back from an image, a panel and a selection; opening/closing an image should restore focus.
    If multiple tracked players share a last-seen location, try the count marker and each agent's history.
+5. Save a view and bookmark a portal under **Map → Controls → Saved places**. Reload and reopen both.
+   In **Agent → Inventory**, try sorting keys by distance after moving the map.
+   In **COMM → Filters → Watched agents**, check that a nickname present in the current view gets a **Watched** row badge.
+   Pause **Track players** under **Map → Layers → Detail overlays** and check that COMM still loads.
 
 ## Updates
 
@@ -58,7 +62,8 @@ resources; address searches send the query to OpenStreetMap Nominatim. Those ser
 including IP address and requested map areas. Portal/mission images use their supplied hosts.
 
 Locate requests foreground location when tapped; it centers the map, whose requests can reveal that area to the map
-provider. IRIS requests no background location permission. Preferences, map view, and drawn links/markers stay local;
+provider. IRIS requests no background location permission. Preferences, saved views, portal bookmarks, COMM watchlists,
+and drawn links/markers stay local;
 explicit Copy actions use the device clipboard. Clear Android app storage or uninstall to remove local app data;
 Intel logout preserves preferences. Contact [1sos.2play@gmail.com](mailto:1sos.2play@gmail.com) for support,
 privacy questions or requests about information you sent to the maintainer. GitHub issues may be public.

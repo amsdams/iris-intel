@@ -1,4 +1,4 @@
-import {waitForMapFrames} from './navigation-fixture.mjs';
+import {openPanel, waitForMapFrames} from './navigation-fixture.mjs';
 import {test, expect} from './smoke-fixtures.mjs';
 
 test.beforeEach(async ({page}) => {
@@ -62,6 +62,28 @@ test('live mission requests persist details and restore cached overlays on the r
   await expect(page.locator('.iitc-iris-mission-waypoint-label')).toHaveCount(1);
   expect(await page.evaluate(() => ({requests: window.featureFixture.detailsRequests,
     cached: window.featureFixture.missions.detailsCached}))).toEqual({requests: 1, cached: true});
+});
+
+test('leaving Missions for another side panel aborts the list, and reopening fetches it again', async ({page}) => {
+  await page.evaluate(() => {
+    window.featureFixture.missionRequests = [];
+    window.__irisRpcHandlers = {
+      getTopMissionsInBounds: init => new Promise(resolve => {
+        window.featureFixture.missionRequests.push({signal: init.signal, finish: name => resolve(Response.json({result: [[name, name]]}))});
+      }),
+    };
+  });
+  await openPanel(page, 'Map', 'Missions');
+  await expect.poll(() => page.evaluate(() => window.featureFixture.missionRequests.length)).toBe(1);
+  await openPanel(page, 'Agent', 'Profile');
+  await expect.poll(() => page.evaluate(() => window.featureFixture.missionRequests[0].signal.aborted)).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.featureFixture.missions?.status)).toBe('idle');
+  await page.evaluate(() => window.featureFixture.missionRequests[0].finish('Obsolete mission'));
+  const panel = await openPanel(page, 'Map', 'Missions');
+  await expect.poll(() => page.evaluate(() => window.featureFixture.missionRequests.length)).toBe(2);
+  await page.evaluate(() => window.featureFixture.missionRequests[1].finish('Current mission'));
+  await expect(panel).toContainText('Current mission');
+  await expect(panel).not.toContainText('Obsolete mission');
 });
 
 test('COMM-driven grouped player markers retain history, popup navigation and faction filtering after replacement', async ({page}) => {

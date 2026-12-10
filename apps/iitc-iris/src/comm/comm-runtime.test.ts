@@ -71,6 +71,7 @@ describe('COMM runtime ownership', () => {
     await runtime.refreshComm('all');
     expect(JSON.parse(String(fetchText.mock.lastCall?.[1].body)) as unknown).toMatchObject({minTimestampMs: 2000});
     expect(runtime.getState()).toMatchObject({status: 'ready', messages: 1});
+    expect(options.onPublicMessages).toHaveBeenLastCalledWith([]);
   });
 
   it('retains failed send metadata in its channel across polling and channel switches', async () => {
@@ -276,6 +277,39 @@ describe('COMM runtime ownership', () => {
     fetchText.mockResolvedValueOnce({response: new Response('<html>login'), text: '<html>login'});
     await runtime.refreshComm('all');
     await vi.advanceTimersByTimeAsync(80_000);
+    expect(fetchText).toHaveBeenCalledTimes(2);
+  });
+
+  it('pauses pending reads on auth recovery and resumes the already-open channel', async () => {
+    let recovering = false;
+    options.isAuthRecoveryActive = (): boolean => recovering;
+    runtime = createCommRuntime(options);
+    await runtime.refreshComm('faction');
+    const before = runtime.getState().recent;
+    let finish!: (value: Awaited<ReturnType<Options['fetchIitcEndpointText']>>) => void;
+    fetchText.mockReturnValueOnce(new Promise(resolve => {finish = resolve;}));
+    const pending = runtime.refreshComm('faction');
+    recovering = true;
+    runtime.authRecoveryChanged(true);
+    finish(reply({result: [message('obsolete')]}));
+    await pending;
+    expect(runtime.getState().recent).toEqual(before);
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(fetchText).toHaveBeenCalledTimes(2);
+    recovering = false;
+    runtime.authRecoveryChanged(false);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(fetchText).toHaveBeenCalledTimes(3);
+    expect(runtime.getState().tab).toBe('faction');
+  });
+
+  it('ignores a queued history request for a channel the user has left', async () => {
+    await runtime.refreshComm('all');
+    await runtime.refreshComm('faction');
+    await runtime.refreshComm('all', true);
+    expect(runtime.getState().tab).toBe('faction');
+    runtime.setPanelVisibility(false);
+    await runtime.refreshComm('faction', true);
     expect(fetchText).toHaveBeenCalledTimes(2);
   });
 

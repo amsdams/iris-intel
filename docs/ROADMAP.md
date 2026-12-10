@@ -1,14 +1,16 @@
 # Project state and roadmap
 
 **State:** friends alpha, 0.6.1 on main. User accepted general APK/XPI use on 2026-11-18.
-System → Customize now supports pinning in all secondary menus, with More tools at the end of each menu when needed.
+The current main build includes searchable portal keys in Inventory and pin presets and local settings backups under
+System → Customize. The batch that added those features passed a user smoke check in Firefox Nightly.
 Successful app builds from `main` publish to the rolling [latest release](https://github.com/amsdams/iris-intel/releases/tag/latest).
-Device checks remain relevant when affected behavior changes.
 Done/release history lives in [CHANGELOG](../CHANGELOG.md); goals and completion criteria live in [README](../README.md).
 
 ## In progress
 
-None selected.
+The current batch is implemented on `docs/batch-workflow` and awaiting its PR. It covers Inventory key sorting and quantities,
+local saved views and bookmarks, independent tracker pause, Missions request cancellation, and COMM recovery and display.
+User feedback confirmed the watched-agent and Machina display changes. See [Unreleased](../CHANGELOG.md#unreleased).
 
 ## Next
 
@@ -25,14 +27,13 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 
 | Area | Remaining options / constraints |
 | --- | --- |
-| Request recovery | Probe Missions close-during-loading/reopen. Verify session expiry/logout/subscription transitions, retaining preferences and pausing automatic work during auth recovery. |
+| Request recovery | Verify live session expiry/logout/subscription transitions, retaining preferences and pausing automatic work during auth recovery. |
 | Test gaps | Expand CI browser coverage when needed. Add visual baselines and workbench compositions for concrete gaps. |
-| Tracker | [Separate tracker activation](iitc-iris/plans/optional-features-plan.md#player-tracker-activation). Nearby marker overlaps and player-level inference remain optional. |
-| Saved data | Persistent bookmarks/views. Include copying, restoring, and cross-device portability of settings backups in the release audit. |
-| Inventory keys | Consider distance sorting and a loose versus capsule count breakdown for searchable portal keys. [KuKuInventory](https://github.com/elkuku/iitc-kuku-inventory) |
+| Tracker | Nearby marker overlaps and player-level inference remain optional. |
+| Saved data | Verify cross-device copying and restoration for settings backups. Saved views and bookmarks are stored locally outside the settings backup. |
 | Missions | Personal completion/waypoint checklist, distance-to-start, uniques/history and consistent First/waypoint focus. |
 | Draw Tools | Polygon/circle UI, edit events/handles, Snap import cleanup, palette/options, stock `pls` and dependent APIs. |
-| COMM | Live send/history comparison, measured catch-up/retention, grouped events, agent emphasis/watchlists. Existing loaded filters/views/activity are not missing features. |
+| COMM | Compare live send and history, measure catch-up and retention, and consider grouped events. |
 | Map / planning | Distance, minimap/scale/zoom controls, privacy/KML, richer search/context actions, and link direction/linked portals/tidy/fly/done workflows. If testers want multi-stop planning, consider a reorderable list of selected portals that builds on the existing directions handoff. [Portal Route](https://github.com/mdiehn/iitc-plugin-portal-route) |
 | Analysis / styles | Additional columns/export; missing-resonator, high-level, ornament, ownership/weakness, inactive/moved, bookmark/uniques highlighters. |
 | Extensibility | Public plugin/hooks/toolbox/layer/highlighter/Leaflet.draw APIs only for a concrete consumer; compare core/plugins and guard consequential bridge payloads. |
@@ -67,4 +68,4 @@ native file import/export need separate scope; no production backend is assumed.
 
 Retired plans and feature notes are recoverable at `38520c7`, e.g.
 `git show 38520c7:docs/iitc-iris/plans/index.md`. Earlier IRIS/Mini-IRIS code is available at the last pre-removal commit
-`aae62a6e896ab30aa4608562af05d4e16b0614bb`. Ignored local captures are outside the maintained document set.
+`aae62a6e896ab30aa4608562af05d4e16b0614bb`. Ignored local captures are outside the maintained document set..

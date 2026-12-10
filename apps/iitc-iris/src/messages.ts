@@ -82,6 +82,7 @@ export const IITC_IRIS_MESSAGES = {
   requestInventory: 'IITC_IRIS_REQUEST_INVENTORY',
   inventoryStatus: 'IITC_IRIS_INVENTORY_STATUS',
   requestMissions: 'IITC_IRIS_REQUEST_MISSIONS',
+  cancelMissions: 'IITC_IRIS_CANCEL_MISSIONS',
   requestMissionDetails: 'IITC_IRIS_REQUEST_MISSION_DETAILS',
   missionZoom: 'IITC_IRIS_MISSION_ZOOM',
   missionsStatus: 'IITC_IRIS_MISSIONS_STATUS',
