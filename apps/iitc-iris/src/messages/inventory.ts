@@ -1,5 +1,14 @@
 import type {IitcIrisSubscriptionState} from './agent';
 
+export interface IitcIrisInventoryPortalKey {
+  portalGuid: string;
+  portalTitle?: string;
+  latE6?: number;
+  lngE6?: number;
+  count: number;
+  capsule: number;
+}
+
 export interface IitcIrisInventoryState {
   status: 'idle' | 'loading' | 'ready' | 'empty' | 'error' | 'auth';
   requestState: 'idle' | 'loading' | 'ready' | 'error' | 'auth';
@@ -24,12 +33,8 @@ export interface IitcIrisInventoryState {
     level?: number;
     rarity?: string;
   }[];
-  topKeys?: {
-    portalGuid: string;
-    portalTitle?: string;
-    count: number;
-    capsule: number;
-  }[];
+  topKeys?: IitcIrisInventoryPortalKey[];
+  portalKeys?: IitcIrisInventoryPortalKey[];
   elapsedMs?: number;
   error?: string;
 }
