@@ -79,7 +79,10 @@ export function splitIitcCommTextLinks(text: string): {text: string; href?: stri
   let position = 0;
   for (const match of text.matchAll(pattern)) {
     if (match.index > position) result.push({text: text.slice(position, match.index)});
-    const url = match[0].replace(/[.,;!?\])}]+$/, '');
+    const candidate = match[0];
+    let end = candidate.length;
+    while (end > 0 && '.,;!?])}'.includes(candidate.charAt(end - 1))) end -= 1;
+    const url = candidate.slice(0, end);
     let href: string | undefined;
     try { href = new URL(url).href; } catch { /* Keep malformed URLs as text. */ }
     result.push({text: url, href});
