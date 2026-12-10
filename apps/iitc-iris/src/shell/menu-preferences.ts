@@ -7,6 +7,12 @@ const V1_MENU_PREFERENCES_STORAGE_KEY = 'iitc-iris:menu-preferences:v1';
 const LEGACY_HIDDEN_PANELS_STORAGE_KEY = 'iitc-iris:hidden-panels';
 const V1_DEFAULT_PINS = new Set<IitcIrisToolId>(['missions', 'scores', 'passcode']);
 const DEFAULT_PINS = PINNABLE_TOOL_REGISTRY.filter(entry => entry.defaultPinned).map(entry => entry.id);
+const ALL_PINS = PINNABLE_TOOL_REGISTRY.map(entry => entry.id);
+
+export function normalizePinnedTools(tools: readonly unknown[]): IitcIrisToolId[] {
+  const selected = new Set(tools);
+  return ALL_PINS.filter(id => selected.has(id));
+}
 
 function readSavedPins(key: string): Set<unknown> | null {
   return readLocalStorage(storage => {
@@ -42,22 +48,29 @@ function storePinnedTools(pinnedTools: IitcIrisToolId[]): void {
 
 export function useMenuPreferences(): {
   pinnedTools: readonly IitcIrisToolId[];
+  setPinnedTools: (tools: readonly IitcIrisToolId[]) => void;
+  applyPinPreset: (preset: 'compact' | 'planning') => void;
   togglePin: (tool: IitcIrisToolId) => void;
   restoreDefaults: () => void;
   hasDefaultPins: boolean;
 } {
-  const [pinnedTools, setPinnedTools] = useState(loadPinnedTools);
+  const [pinnedTools, updatePinnedTools] = useState(loadPinnedTools);
+  const setPinnedTools = useCallback((tools: readonly IitcIrisToolId[]): void => {
+    const next = normalizePinnedTools(tools);
+    storePinnedTools(next);
+    updatePinnedTools(next);
+  }, []);
   const togglePin = useCallback((tool: IitcIrisToolId): void => {
-    setPinnedTools(current => {
+    updatePinnedTools(current => {
       const next = PINNABLE_TOOL_REGISTRY.filter(({id}) => current.includes(id) !== (id === tool)).map(({id}) => id);
       storePinnedTools(next);
       return next;
     });
   }, []);
-  const restoreDefaults = useCallback((): void => {
-    storePinnedTools(DEFAULT_PINS);
-    setPinnedTools(DEFAULT_PINS);
-  }, []);
+  const restoreDefaults = useCallback((): void => setPinnedTools(DEFAULT_PINS), [setPinnedTools]);
+  const applyPinPreset = useCallback((preset: 'compact' | 'planning'): void => {
+    setPinnedTools(preset === 'compact' ? [] : ALL_PINS);
+  }, [setPinnedTools]);
   const hasDefaultPins = pinnedTools.length === DEFAULT_PINS.length && pinnedTools.every((id, index) => id === DEFAULT_PINS[index]);
-  return {pinnedTools, togglePin, restoreDefaults, hasDefaultPins};
+  return {pinnedTools, setPinnedTools, togglePin, applyPinPreset, restoreDefaults, hasDefaultPins};
 }

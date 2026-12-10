@@ -27,6 +27,7 @@ interface LayerSettingsWorkflow {
   highlighterSettings: IitcIrisHighlighterSettings;
   setBaseLayerId: Dispatch<StateUpdater<IitcIrisBaseLayerId>>;
   toggleLayerSetting: (key: IitcIrisBooleanLayerSettingKey) => void;
+  restoreLayerSettings: (settings: Partial<Pick<IitcIrisLayerSettings, IitcIrisBooleanLayerSettingKey>>) => void;
   selectPortalHighlighter: (active: IitcIrisPortalHighlighterId) => void;
   syncLayerSettings: () => void;
   syncHighlighterSettings: () => void;
@@ -61,6 +62,11 @@ export function useLayerSettingsWorkflow(postMessage: (message: IitcIrisMessage)
     setLayerSettings((current) => calculateToggledLayerSettings(current, key));
   };
 
+  const restoreLayerSettings = (settings: Partial<Pick<IitcIrisLayerSettings, IitcIrisBooleanLayerSettingKey>>): void => {
+    layerSettingsIntentAtRef.current = performance.now();
+    setLayerSettings(current => ({...current, ...settings}));
+  };
+
   const selectPortalHighlighter = (active: IitcIrisPortalHighlighterId): void => {
     highlighterSettingsIntentAtRef.current = performance.now();
     setHighlighterSettings(buildHighlighterSettingsValue(active));
@@ -89,6 +95,7 @@ export function useLayerSettingsWorkflow(postMessage: (message: IitcIrisMessage)
     highlighterSettings,
     setBaseLayerId,
     toggleLayerSetting,
+    restoreLayerSettings,
     selectPortalHighlighter,
     syncLayerSettings,
     syncHighlighterSettings,
