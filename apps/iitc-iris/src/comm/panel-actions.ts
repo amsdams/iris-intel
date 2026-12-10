@@ -20,7 +20,7 @@ export function requestCommAction(
 ): void {
   const commTab: IitcIrisCommTab = typeof tab === 'string' ? (tab as IitcIrisCommTab) : 'all';
   const isOlder = typeof older === 'boolean' ? older : false;
-  storeCommTab(commTab);
+  if (!isOlder) storeCommTab(commTab);
   postMessageFn(createRequestCommMessage(commTab, isOlder));
 }
 

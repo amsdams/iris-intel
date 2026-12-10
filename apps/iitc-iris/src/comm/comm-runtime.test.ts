@@ -308,6 +308,8 @@ describe('COMM runtime ownership', () => {
     await runtime.refreshComm('faction');
     await runtime.refreshComm('all', true);
     expect(runtime.getState().tab).toBe('faction');
+    runtime.setPanelVisibility(false);
+    await runtime.refreshComm('faction', true);
     expect(fetchText).toHaveBeenCalledTimes(2);
   });
 

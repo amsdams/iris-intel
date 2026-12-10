@@ -11,7 +11,15 @@ import {
 describe('content-comm-panel-actions', () => {
   it('dispatches comm request message and updates storage', () => {
     const postMessageFn = vi.fn();
-    requestCommAction('all', true, postMessageFn);
+    const setItem = vi.fn();
+    vi.stubGlobal('window', {localStorage: {setItem}});
+    try {
+      requestCommAction('faction', false, postMessageFn);
+      requestCommAction('all', true, postMessageFn);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(setItem).toHaveBeenCalledExactlyOnceWith('iitc-chat-tab', 'faction');
     expect(postMessageFn).toHaveBeenCalledWith({
       type: 'IITC_IRIS_REQUEST_COMM',
       commTab: 'all',
