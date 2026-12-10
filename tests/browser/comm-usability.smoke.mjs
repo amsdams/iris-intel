@@ -65,8 +65,9 @@ test.beforeEach(async ({page}) => {
   });
 });
 
-test('Machina names in neutral-tagged TEXT and player markup render red in both themes', async ({page}) => {
-  await page.evaluate(() => {
+test('Machina names in TEXT and player markup, including neutral link events, render red in both themes', async ({page}) => {
+  const machina = '_̶̱̍_̴̳͉̆̈́M̷͔̤͒Ą̷̍C̴̼̕ͅH̶̹͕̼̾Ḭ̵̇̾̓N̵̺͕͒̀̍Ä̴̞̰́_̴̦̀͆̓_̷̣̈́';
+  await page.evaluate(machina => {
     const now = Date.now();
     window.commReviewFixture.rows.push(
       ['machina-text', now, {plext: {text: '__MACHINA__ destroyed a portal', categories: 1,
@@ -77,18 +78,26 @@ test('Machina names in neutral-tagged TEXT and player markup render red in both 
         team: 'MACHINA', plextType: 'SYSTEM_BROADCAST', markup: [
           ['PLAYER', {plain: 'MachinaSender', team: 'MACHINA'}], ['TEXT', {plain: ' captured a portal'}],
         ]}}],
+      ['machina-link', now + 2, {plext: {text: `${machina} linked Floating Playground to Prinsen-tropical-eiland`, categories: 1,
+        team: 'NEUTRAL', plextType: 'SYSTEM_BROADCAST', markup: [
+          ['PLAYER', {plain: machina, team: 'NEUTRAL'}], ['TEXT', {plain: ' linked '}],
+          ['PORTAL', {name: 'Floating Playground'}], ['TEXT', {plain: ' to '}], ['PORTAL', {name: 'Prinsen-tropical-eiland'}],
+        ]}}],
     );
-  });
+  }, machina);
   const panel = await openComm(page);
   await panel.getByRole('button', {name: 'Refresh', exact: true}).click();
   const textName = panel.getByText('__MACHINA__', {exact: true});
   const playerName = panel.getByRole('button', {name: 'MachinaSender', exact: true});
+  const linkActor = panel.getByRole('button', {name: machina, exact: true});
   await expect(textName).toHaveClass(/is-machina/);
   await expect(playerName).toHaveClass(/is-machina/);
+  await expect(linkActor).toHaveClass(/is-machina/);
   for (const [theme, red] of [['dark', 'rgb(255, 77, 87)'], ['light', 'rgb(185, 27, 50)']]) {
     await page.evaluate(theme => {document.documentElement.dataset.iitcIrisTheme = theme;}, theme);
     await expect(textName).toHaveCSS('color', red);
     await expect(playerName).toHaveCSS('color', red);
+    await expect(linkActor).toHaveCSS('color', red);
     const body = panel.getByText('destroyed a portal', {exact: true});
     const normalColor = await body.locator('..').evaluate(node => getComputedStyle(node).color);
     await expect(body).toHaveCSS('color', normalColor);
