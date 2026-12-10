@@ -303,6 +303,14 @@ describe('COMM runtime ownership', () => {
     expect(runtime.getState().tab).toBe('faction');
   });
 
+  it('ignores a queued history request for a channel the user has left', async () => {
+    await runtime.refreshComm('all');
+    await runtime.refreshComm('faction');
+    await runtime.refreshComm('all', true);
+    expect(runtime.getState().tab).toBe('faction');
+    expect(fetchText).toHaveBeenCalledTimes(2);
+  });
+
   it('ignores superseded responses and cancels panel fetching', async () => {
     let finish!: (value: Awaited<ReturnType<Options['fetchIitcEndpointText']>>) => void;
     fetchText.mockReturnValueOnce(new Promise(resolve => {finish = resolve;}));

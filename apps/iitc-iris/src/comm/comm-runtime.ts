@@ -334,6 +334,8 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
   }
 
   async function refreshComm(tab: IitcCommChannel = normalizeCommTab(latestCommState.tab), getOlderMsgs = false): Promise<void> {
+    // Scroll work queued by an old list cannot switch the user's newly selected channel.
+    if (getOlderMsgs && activeChannel && activeChannel !== tab) return;
     if (activeChannel !== tab) {
       cancelActiveCommFetch();
       activeChannel = tab;
