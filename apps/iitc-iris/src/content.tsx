@@ -161,7 +161,7 @@ function App(): h.JSX.Element {
   const {pinnedTools, setPinnedTools, togglePin, applyPinPreset, restoreDefaults, hasDefaultPins} = useMenuPreferences();
   const closeToolMenuRef = useRef<(() => boolean) | null>(null);
   const postIitcMessage = useCallback((message: IitcIrisMessage): void => {
-    window.postMessage(message, '*');
+    window.postMessage(message, window.location.origin);
   }, []);
 
   const [status, setStatus] = useState('booting');

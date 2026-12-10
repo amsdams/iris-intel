@@ -65,4 +65,10 @@ describe('COMM display views', () => {
     expect(parts.filter(part => part.href).map(part => part.href)).toEqual(['https://example.com/path', 'https://other.test/?x=1&y=2']);
     expect(splitIitcCommTextLinks('javascript:alert(1)').some(part => part.href)).toBe(false);
   });
+
+  it('keeps punctuation inside URLs and preserves trailing punctuation as plain text', () => {
+    const url = 'https://example.com/a.b?x=1';
+    const punctuation = '.,;!?])}';
+    expect(splitIitcCommTextLinks(url + punctuation)).toEqual([{text: url, href: url}, {text: punctuation}]);
+  });
 });

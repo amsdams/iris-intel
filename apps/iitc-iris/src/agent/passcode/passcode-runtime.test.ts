@@ -7,7 +7,7 @@ describe('Passcode runtime requests', () => {
   let post: ReturnType<typeof vi.fn<Options['postIntelEndpoint']>>;
   let runtime: ReturnType<typeof createPasscodeRuntime>;
   beforeEach(() => {
-    vi.stubGlobal('window', {postMessage: vi.fn()});
+    vi.stubGlobal('window', {postMessage: vi.fn(), location: {origin: 'https://intel.ingress.com'}});
     post = vi.fn<Options['postIntelEndpoint']>().mockResolvedValue({rewards: {ap: '1000', xm: '2000', other: ['Badge', 4],
       inventory: [{name: 'XMP Burster', awards: [{count: '3', level: '8'}, {}]}]}});
     runtime = createPasscodeRuntime({postIntelEndpoint: post,
@@ -20,6 +20,9 @@ describe('Passcode runtime requests', () => {
     expect(post).toHaveBeenCalledExactlyOnceWith('redeemReward', {passcode: 'code'}, expect.any(AbortSignal));
     expect(runtime.getState()).toMatchObject({status: 'ready', requestState: 'ready', passcode: 'code', ap: 1000, xm: 2000,
       other: ['Badge'], items: [{label: 'XMP Burster', count: 3, level: 8}, {label: 'XMP Burster', count: 1}]});
+    expect(window.postMessage).toHaveBeenLastCalledWith({
+      type: 'IITC_IRIS_PASSCODE_STATUS', passcode: runtime.getState(), requestDiagnostics: {},
+    }, window.location.origin);
   });
 
   it('does not submit empty or non-string input', async () => {
