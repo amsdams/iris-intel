@@ -27,8 +27,8 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 | --- | --- |
 | Request recovery | Probe Missions close-during-loading/reopen. Verify session expiry/logout/subscription transitions, retaining preferences and pausing automatic work during auth recovery. |
 | Test gaps | Expand CI browser coverage when needed. Add visual baselines and workbench compositions for concrete gaps. |
-| Menus / tracker | [Pinning presets and separate tracker activation](iitc-iris/plans/optional-features-plan.md). Nearby marker overlaps and player-level inference remain optional. |
-| Saved data | Persistent bookmarks/views. Consider local export and import of pins, layers, and appearance as part of the release audit, with a summary of applied and skipped settings. [IITC options](https://github.com/IITC-CE/ingress-intel-total-conversion/pull/980) |
+| Tracker | [Separate tracker activation](iitc-iris/plans/optional-features-plan.md#player-tracker-activation). Nearby marker overlaps and player-level inference remain optional. |
+| Saved data | Persistent bookmarks/views. Include copying, restoring, and cross-device portability of settings backups in the release audit. |
 | Inventory keys | Consider distance sorting and a loose versus capsule count breakdown for searchable portal keys. [KuKuInventory](https://github.com/elkuku/iitc-kuku-inventory) |
 | Missions | Personal completion/waypoint checklist, distance-to-start, uniques/history and consistent First/waypoint focus. |
 | Draw Tools | Polygon/circle UI, edit events/handles, Snap import cleanup, palette/options, stock `pls` and dependent APIs. |

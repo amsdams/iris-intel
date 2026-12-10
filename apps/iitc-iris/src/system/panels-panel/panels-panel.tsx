@@ -6,16 +6,25 @@ import {ControlRow} from '../../ui/control-row';
 import {LayerChoice} from '../../ui/layer-choice';
 import {Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle} from '../../ui/panel';
 import {Section} from '../../ui/section';
+import {StatusText} from '../../ui/status-text';
+import {SettingsBackupControls} from './settings-backup-controls';
+import type {SettingsBackup} from './settings-backup';
 
 interface CustomizePanelProps {
   pinnedTools: readonly IitcIrisToolId[];
   togglePin: (tool: IitcIrisToolId) => void;
+  applyPinPreset: (preset: 'compact' | 'planning') => void;
   restoreDefaults: () => void;
   hasDefaultPins: boolean;
   closePanels: () => void;
+  settings: SettingsBackup;
+  restoreSettings: (settings: SettingsBackup) => void;
 }
 
-export function CustomizePanel({pinnedTools, togglePin, restoreDefaults, hasDefaultPins, closePanels}: CustomizePanelProps): h.JSX.Element {
+export function CustomizePanel({pinnedTools, togglePin, applyPinPreset, restoreDefaults, hasDefaultPins, closePanels,
+  settings, restoreSettings}: CustomizePanelProps): h.JSX.Element {
+  const compact = pinnedTools.length === 0;
+  const planning = pinnedTools.length === PINNABLE_TOOL_REGISTRY.length;
   return (
     <Panel aria-label="Customize tools">
       <PanelHeader>
@@ -25,8 +34,13 @@ export function CustomizePanel({pinnedTools, togglePin, restoreDefaults, hasDefa
         </span>
       </PanelHeader>
       <PanelBody>
-        <Section>
-          <p>Pin tools for one-tap access. Unpinned tools are available under More tools.</p>
+        <Section titleHeading="Pin presets">
+          <ControlRow>
+            <ActionButton aria-pressed={compact} onClick={() => applyPinPreset('compact')}>Compact</ActionButton>
+            <ActionButton aria-pressed={planning} onClick={() => applyPinPreset('planning')}>Planning</ActionButton>
+          </ControlRow>
+          <StatusText>{compact ? 'Compact puts all tools in More tools.' : planning ? 'Planning pins all tools.'
+            : 'Custom pin selection. Unpinned tools are available under More tools.'}</StatusText>
         </Section>
         {PRIMARY_MENU_REGISTRY.map(menu => (
           <Section key={menu.id} titleHeading={menu.label}>
@@ -38,6 +52,7 @@ export function CustomizePanel({pinnedTools, togglePin, restoreDefaults, hasDefa
             </ControlRow>
           </Section>
         ))}
+        <SettingsBackupControls settings={settings} restore={restoreSettings} />
       </PanelBody>
       <PanelFooter>
         <ActionButton onClick={restoreDefaults} disabled={hasDefaultPins}>Restore defaults</ActionButton>

@@ -2,6 +2,7 @@ import {useShellViewport} from './shell/use-shell-viewport';
 import {useUiTextSize} from './shell/ui-text-size';
 import {AppearancePanel} from './system/appearance-panel/appearance-panel';
 import {CustomizePanel} from './system/panels-panel/panels-panel';
+import type {SettingsBackup} from './system/panels-panel/settings-backup';
 import {AboutPanel} from './system/about-panel/about-panel';
 import {useShellNavigation, useShellNavigationEffects} from './shell/use-shell-navigation';
 import {useMenuPreferences} from './shell/menu-preferences';
@@ -155,7 +156,7 @@ function App(): h.JSX.Element {
   useShellViewport();
   const {textSize, setTextSize} = useUiTextSize();
   const {uiTheme, setUiTheme} = useUiTheme();
-  const {pinnedTools, togglePin, restoreDefaults, hasDefaultPins} = useMenuPreferences();
+  const {pinnedTools, setPinnedTools, togglePin, applyPinPreset, restoreDefaults, hasDefaultPins} = useMenuPreferences();
   const closeToolMenuRef = useRef<(() => boolean) | null>(null);
   const postIitcMessage = useCallback((message: IitcIrisMessage): void => {
     window.postMessage(message, '*');
@@ -198,7 +199,15 @@ function App(): h.JSX.Element {
   const [passcodeDraft, setPasscodeDraft] = useState('');
   const layers = useLayerSettingsWorkflow(postIitcMessage);
   const {baseLayerId, baseLayerNotice, dismissBaseLayerNotice, handleBaseLayerStatus,
-    layerSettings, highlighterSettings, setBaseLayerId, toggleLayerSetting, selectPortalHighlighter} = layers;
+    layerSettings, highlighterSettings, setBaseLayerId, toggleLayerSetting, restoreLayerSettings, selectPortalHighlighter} = layers;
+  const restoreSettings = (backup: SettingsBackup): void => {
+    if (backup.pinnedTools) setPinnedTools(backup.pinnedTools);
+    if (backup.layers) restoreLayerSettings(backup.layers);
+    if (backup.highlighter) selectPortalHighlighter(backup.highlighter);
+    if (backup.appearance?.theme) setUiTheme(backup.appearance.theme);
+    if (backup.appearance?.textSize) setTextSize(backup.appearance.textSize);
+    if (backup.appearance?.baseLayer) setBaseLayerId(backup.appearance.baseLayer);
+  };
   const [dataSourceId] = useState(() => loadStoredDataSourceId());
   const [lifecycleSettings, setLifecycleSettings] = useState<IitcIrisLifecycleSettings>(() => loadStoredLifecycleSettings());
   const [camera, setCamera] = useState<CameraState>(() => ({
@@ -813,9 +822,13 @@ function App(): h.JSX.Element {
       {activeSheet === 'panelSettings' && <CustomizePanel
         pinnedTools={pinnedTools}
         togglePin={togglePin}
+        applyPinPreset={applyPinPreset}
         restoreDefaults={restoreDefaults}
         hasDefaultPins={hasDefaultPins}
         closePanels={closeSheets}
+        settings={{pinnedTools, layers: layerSettings, highlighter: highlighterSettings.active,
+          appearance: {theme: uiTheme, textSize, baseLayer: baseLayerId}}}
+        restoreSettings={restoreSettings}
       />}
       {activeSheet === 'appearance' && <AppearancePanel
         closeAppearance={closeSheetToMap}

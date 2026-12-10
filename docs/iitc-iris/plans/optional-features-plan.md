@@ -16,10 +16,13 @@
 - More tools keeps the current panel open until the user chooses a tool. Escape and Android Back close the chooser
   first and return focus to its button. Map and portal Missions entry points retain their own request sources.
 
-## Deferred presets
+## Presets and backup
 
-Consider Compact with an empty pin list, Planning with every tool pinned, and Custom for other selections. Derive
-the preset label from the saved pins. Use explicit user selection when changing placement.
+- Compact clears the pin list, Planning pins all tools, and other combinations display as Custom. The preset is
+  derived from the current pins. Restore defaults returns to the original set of shortcuts.
+- Settings backup copies pins, layer toggles, the portal highlighter, theme, text size, and base layer as local JSON.
+  Paste a backup and select Restore settings to apply recognized values. The panel reports restored groups and skipped entries.
+  [IITC options](https://github.com/IITC-CE/ingress-intel-total-conversion/pull/980)
 
 ## Player Tracker activation
 
