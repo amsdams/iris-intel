@@ -37,6 +37,7 @@ test('Enter submits even with local results; arrows focus rows and activation na
 
   const input = page.locator('.iitc-iris-search-input');
   const initialView = await view(page);
+  await expect(input).toHaveAttribute('enterkeyhint', 'search');
   await input.fill('52.4,4.8');
   await expect(results(page)).toHaveCount(1);
   await input.press('Enter');

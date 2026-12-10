@@ -196,7 +196,9 @@ export function IitcIrisPortalsListPanel({
                 <td>{formatInteger(portal.resCount)}</td>
                 <td title={`In: ${portal.links.in}\nOut: ${portal.links.out}`}>{formatInteger(portal.links.count)}</td>
                 <td>{formatInteger(portal.fields)}</td>
-                <td title={`Destroy AP: ${portal.ap.destroyAp}\nCapture AP: ${portal.ap.captureAp}`}>{formatInteger(portal.ap.enemyAp)}</td>
+                <td title={`Destroy AP: ${portal.ap.destroyAp}\nCapture AP: ${portal.ap.captureAp}${portal.ap.reclaimAp > 0 ? `\nReclaim AP: ${portal.ap.reclaimAp}` : ''}`}>
+                  {formatInteger(portal.ap.enemyAp)}
+                </td>
                 <td>{portal.keyCount === undefined ? '-' : formatInteger(portal.keyCount)}</td>
                 <td>{formatPortalHistory(portal)}</td>
                 <td>{formatScoutControlled(portal)}</td>

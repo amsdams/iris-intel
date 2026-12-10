@@ -46,6 +46,14 @@ describe('IITC portal statistics', () => {
     expect(getIitcPortalApGain(input, 0, 0).friendlyAp).toBeUndefined();
   });
 
+  it('adds the reclaim bonus exactly once for Machina', () => {
+    for (const team of ['M', 'R', 'E', 'N'] as const) {
+      const reclaimAp = team === 'M' ? 1331 : 0;
+      expect(getIitcPortalApGain({...portal(8), team}, 0, 0))
+        .toMatchObject({destroyAp: 600, captureAp: 1925, reclaimAp, enemyAp: 2525 + reclaimAp});
+    }
+  });
+
   it('stacks attack mods and orders turret effectiveness by hit bonus rather than attack frequency', () => {
     const input = {...portal(), mods: [mod('FORCE_AMPLIFIER', 2000), mod('FORCE_AMPLIFIER', 3000),
       {...mod('HIT_BONUS', 100000), stats: {HIT_BONUS: 100000, ATTACK_FREQUENCY: 5000}},

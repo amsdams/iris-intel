@@ -29,6 +29,7 @@ export function PortalStatistics({details, showMap, summary = false}: {details: 
     <span>AP gain</span>
     <span title={`Destroy resonators: ${stats.ap.resoAp}; links: ${stats.ap.linkAp}; fields: ${stats.ap.fieldAp}; capture and deploy: ${stats.ap.captureAp}`}>
       {number(stats.ap.enemyAp)} attack + capture
+      {stats.ap.reclaimAp > 0 && <><br />Includes {number(stats.ap.reclaimAp)} reclaim AP</>}
       {stats.friendly && stats.ap.friendlyAp !== undefined && <><br />{number(stats.ap.friendlyAp)} friendly
         ({stats.ap.deployCount} deploy, {stats.ap.upgradeCount} upgrade)</>}
     </span>

@@ -85,6 +85,7 @@ export function IitcIrisSearchPanel(props: IitcIrisSearchPanelProps): h.JSX.Elem
           <TextInput
             className="iitc-iris-search-input"
             type="search"
+            enterKeyHint="search"
             value={props.searchTerm}
             placeholder="Search portal or address"
             title="Type to search loaded portals. Press Enter to search OpenStreetMap."

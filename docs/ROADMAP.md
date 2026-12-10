@@ -25,8 +25,6 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 
 | Area | Remaining options / constraints |
 | --- | --- |
-| Machina AP | Include the 1,331 AP reclaim bonus in Portal Details, Portals List, and its totals. Verify that other factions keep their existing AP values. [IITC-CE #1012](https://github.com/IITC-CE/ingress-intel-total-conversion/pull/1012) |
-| Mobile keyboard | Show Search and Go on the software keyboard for Search and Passcode, respectively. Verify the existing Enter actions on Android. [IITC-CE change](https://github.com/IITC-CE/ingress-intel-total-conversion/commit/9c0b7e8869a58aca3b3e202b3e5f933d3975f068) |
 | Request recovery | Probe Missions close-during-loading/reopen, then Passcode/geocoder cancellation as relevant. Inventory/Scores already have recovery regressions. Verify session expiry/logout/subscription transitions; retain preferences and pause automatic work during auth recovery. |
 | Test gaps | Cover malformed/blocked saved views, overwrite/delete/eight-view limits and filtered-message reload; expand CI browser coverage when needed. Add visual baselines/workbench compositions only for a concrete benefit. |
 | Menus / tracker | [Pinning presets and separate tracker activation](iitc-iris/plans/optional-features-plan.md). Nearby marker overlaps and player-level inference remain optional. |
@@ -41,6 +39,7 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 
 ## Evidence and regression watch
 
+- Verify Search and Passcode keyboard labels and Enter actions on an Android device.
 - Dependencies: [picomatch ReDoS](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) has no published fix as of 2026-11-18.
   Installed copies are dev-only; reviewed tooling uses repository-controlled globs, with no app input path found. Recheck upstream;
   keep the alert open. The separate minimatch override still covers an older transitive consumer.

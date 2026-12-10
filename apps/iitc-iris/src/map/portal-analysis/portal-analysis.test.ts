@@ -23,7 +23,7 @@ function mockEntry(overrides: Partial<IitcPortalsListEntry> = {}): IitcPortalsLi
     resCount: 8,
     links: {in: 2, out: 3, count: 5},
     fields: 2,
-    ap: {friendlyAp: 0, enemyAp: 3000, destroyAp: 2000, destroyResoAp: 600, captureAp: 1000},
+    ap: {friendlyAp: 0, enemyAp: 3000, destroyAp: 2000, destroyResoAp: 600, captureAp: 1000, reclaimAp: 0},
     history: {visited: true, captured: false, scoutControlled: true},
     ornaments: 0,
     artifacts: 0,
