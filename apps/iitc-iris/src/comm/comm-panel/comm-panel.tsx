@@ -33,6 +33,10 @@ export function IitcIrisCommPanel(props: IitcIrisCommPanelProps): h.JSX.Element 
   const {commState} = props;
   const views = useCommFilters();
   const visible = (commState.recent ?? []).filter(message => matchesIitcCommFilters(message, views.filters));
+  const watchedAgents = new Set(views.watchlist.map(agent => agent.toLowerCase()));
+  const highlightedIds = new Set(visible
+    .filter(message => watchedAgents.has(message.player?.toLowerCase() ?? ''))
+    .map(message => message.id));
   const visibleState = {...commState, recent: visible};
   return <PanelBody className="iitc-iris-comm-body">
     <IitcIrisCommLoadedSummary commState={commState} shown={visible.length} />
@@ -51,7 +55,7 @@ export function IitcIrisCommPanel(props: IitcIrisCommPanelProps): h.JSX.Element 
       requestOlder={props.requestOlder}
       selectTab={props.selectTab}
     />
-    <CommFilters {...views} shown={visible.length} total={commState.recent?.length ?? 0} />
+    <CommFilters {...views} shown={visible.length} total={commState.recent?.length ?? 0} highlighted={highlightedIds.size} />
     {commState.status === 'auth' && (
       <EmptyState>COMM requires an authenticated Intel session.</EmptyState>
     )}
@@ -60,7 +64,7 @@ export function IitcIrisCommPanel(props: IitcIrisCommPanelProps): h.JSX.Element 
     )}
     {!visible.length && Boolean(commState.recent?.length) && <EmptyState>No loaded messages match these filters.</EmptyState>}
     <IitcIrisCommMessageList addNickname={props.addNickname} commListRef={props.commListRef} commState={visibleState} onScroll={props.onScroll}
-      selectPortal={props.selectPortal} ownNickname={props.ownNickname} watchedAgents={views.watchlist} />
+      selectPortal={props.selectPortal} ownNickname={props.ownNickname} highlightedIds={highlightedIds} />
     <IitcIrisCommPanelBody commDraft={props.commDraft} commState={commState} onDraftChange={props.onDraftChange} send={props.send}
       nicknames={[...new Set(visible.flatMap(message => [message.player ?? '', ...message.players]).filter(Boolean))]} />
     {(commState.sendStatus === 'sent' || commState.sendError) && (

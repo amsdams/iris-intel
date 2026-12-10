@@ -19,7 +19,7 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 - Sort Inventory keys by distance from the map center and see loose and capsule quantities for each portal.
 - Save named map views and bookmark selected portals under Map → Controls → Saved places.
 - Pause player tracking in Layers while keeping the faction settings and previously collected activity.
-- Highlight loaded COMM messages from agents on a local watchlist.
+- Highlight loaded COMM messages from agents on a local watchlist and show the match count for the current view.
 - Resume polling the open COMM channel after Intel authentication recovers.
 - Keep the selected COMM tab when a delayed scroll requests history for the previous tab.
 - Apply Compact or Planning pin presets and copy or restore a local settings backup in System → Customize.

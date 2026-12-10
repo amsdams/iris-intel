@@ -201,8 +201,16 @@ test('watched agents are emphasized without hiding other rows and survive reload
   const name = panel.getByRole('textbox', {name: 'Agent to watch', exact: true});
   await name.fill('@agenta');
   await name.press('Enter');
-  await expect(panel.locator('.iitc-iris-comm-row.is-watched')).toContainText('Fountain');
+  const highlighted = panel.locator('.iitc-iris-comm-row.is-watched');
+  await expect(highlighted).toContainText('Fountain');
+  await expect(highlighted.getByText('watched', {exact: true})).toBeVisible();
+  await expect(panel.getByText('1 highlighted in this view', {exact: true})).toBeVisible();
   await expect(panel.locator('.iitc-iris-comm-row')).toHaveCount(3);
+  const search = panel.getByRole('searchbox', {name: 'Search loaded COMM', exact: true});
+  await search.fill('unmatched');
+  await expect(panel.getByText('0 highlighted in this view', {exact: true})).toBeVisible();
+  await expect(highlighted).toHaveCount(0);
+  await search.clear();
   await page.reload();
   await panel.locator('.iitc-iris-comm-filters > summary').click();
   await panel.locator('summary').filter({hasText: 'Watched agents'}).click();

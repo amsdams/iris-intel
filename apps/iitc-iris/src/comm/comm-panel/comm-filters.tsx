@@ -60,7 +60,7 @@ export function useCommFilters(): {
   };
 }
 
-export function CommFilters({filters, saved, watchlist, change, save, remove, watch, unwatch, shown, total}: ReturnType<typeof useCommFilters> & {shown: number; total: number}): h.JSX.Element {
+export function CommFilters({filters, saved, watchlist, change, save, remove, watch, unwatch, shown, total, highlighted}: ReturnType<typeof useCommFilters> & {shown: number; total: number; highlighted: number}): h.JSX.Element {
   const [name, setName] = useState('');
   const [selected, setSelected] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -132,6 +132,8 @@ export function CommFilters({filters, saved, watchlist, change, save, remove, wa
       </details>
       <details>
         <summary className="iitc-iris-section-summary">Watched agents <Badge>{watchlist.length}</Badge></summary>
+        <p><StatusText>Messages from watched agents are marked in the current COMM view.</StatusText></p>
+        {watchlist.length > 0 && <p><StatusText role="status">{highlighted} highlighted in this view</StatusText></p>}
         <form onSubmit={event => {event.preventDefault(); watch(watchedAgent); setWatchedAgent('');}}>
           <ControlRow>
             <TextInput className="iitc-iris-input-surface" aria-label="Agent to watch" placeholder="Agent nickname"

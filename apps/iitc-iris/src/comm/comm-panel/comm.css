@@ -117,6 +117,13 @@
     background: rgb(var(--iitc-iris-panel-rgb) / 42%);
 }
 
+.iitc-iris-comm-tags .iitc-iris-comm-watched-tag {
+    border-color: rgb(var(--iitc-iris-focus-rgb) / 52%);
+    background: rgb(var(--iitc-iris-focus-rgb) / 16%);
+    color: var(--iitc-iris-color-link);
+    font-weight: 800;
+}
+
 .iitc-iris-comm-text {
     min-width: 0;
     color: var(--iitc-iris-color-text);
@@ -147,7 +154,11 @@
 }
 
 .iitc-iris-comm-row.is-own { border-left-color: var(--iitc-iris-color-link); }
-.iitc-iris-comm-row.is-watched { border-left: 3px solid var(--iitc-iris-color-link); }
+
+.iitc-iris-comm-row.is-watched {
+    border-left: 3px solid var(--iitc-iris-color-link);
+    background: rgb(var(--iitc-iris-focus-rgb) / 14%);
+}
 .iitc-iris-comm-row.is-mention { border-left: 3px solid var(--iitc-iris-color-warning); }
 .iitc-iris-comm-text a { color: var(--iitc-iris-color-link); text-decoration: underline; }
 
