@@ -14,6 +14,7 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 - Cancel interrupted passcode and address requests so their panels can be used again without stale results.
 - Use Node 26 LTS for local development and CI builds.
 - Update the Android build toolchain to JDK 25 LTS, Gradle 9.6.1 and Android Gradle Plugin 9.5.2, and compile the Android app at Java 21.
+- Search all loaded portal keys in Inventory and jump to the matching portals.
 
 ## 2026-12-09 — Website and maintenance
 

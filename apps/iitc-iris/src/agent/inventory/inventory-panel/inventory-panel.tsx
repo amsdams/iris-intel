@@ -1,4 +1,5 @@
 import {h} from 'preact';
+import {useState} from 'preact/hooks';
 import '../../../ui/shared/section-summary.css';
 import '../../item-list.css';
 import './inventory-panel.css';
@@ -6,6 +7,7 @@ import '../../../ui/shared/scroll-region.css';
 import '../../../ui/shared/list-item.css';
 import {formatIitcColorVars, getIitcItemColor, getIitcLevelColor, getIitcRarityColor} from '../../../iitc-colors';
 import type {IitcIrisInventoryState} from '../../../messages';
+import type {IitcIrisInventoryPortalKey} from '../../../messages/inventory';
 import {formatSubscriptionLabel, getAuthErrorMessage, getSubscriptionStatusClass} from '../../../ui-status';
 import {ActionButton} from '../../../ui/action-button';
 import {Badge} from '../../../ui/badge';
@@ -14,6 +16,7 @@ import {PanelBody} from '../../../ui/panel';
 import {StatusText} from '../../../ui/status-text';
 import {SummaryCell} from '../../../ui/summary-cell';
 import {SummaryGrid} from '../../../ui/summary-grid';
+import {TextInput} from '../../../ui/text-input';
 import {formatInventoryItemLabel, formatInventoryRarity} from './inventory-item-display';
 
 export interface IitcIrisInventoryPanelProps {
@@ -26,11 +29,43 @@ function formatInteger(value: number | undefined): string {
   return value === undefined || !Number.isFinite(value) ? '-' : value.toLocaleString();
 }
 
+const KEY_PAGE_SIZE = 24;
+
+function InventoryKeys({keys, zoomToAndShowPortal}: {
+  keys: IitcIrisInventoryPortalKey[];
+  zoomToAndShowPortal: IitcIrisInventoryPanelProps['zoomToAndShowPortal'];
+}): h.JSX.Element {
+  const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(KEY_PAGE_SIZE);
+  const term = query.trim().toLocaleLowerCase();
+  const matches = keys.filter(key => key.portalTitle?.toLocaleLowerCase().includes(term) || key.portalGuid.toLocaleLowerCase().includes(term));
+  return <section className="iitc-iris-inventory-section" aria-label="Portal keys">
+    <TextInput type="search" enterKeyHint="search" className="iitc-iris-input-surface" aria-label="Search portal keys"
+      placeholder="Search portal keys" value={query} onInput={event => {
+        setQuery(event.currentTarget.value);
+        setLimit(KEY_PAGE_SIZE);
+      }} />
+    <StatusText role="status">{matches.length === 0 ? 'No matching portals' : `${formatInteger(matches.length)} ${matches.length === 1 ? 'portal' : 'portals'}`}</StatusText>
+    <div className="iitc-iris-agent-item-list">
+      {matches.slice(0, limit).map(key => (
+        <button className="iitc-iris-list-item iitc-iris-agent-item-row iitc-iris-inventory-key-row" type="button"
+          key={key.portalGuid} title={key.portalGuid} onClick={() => zoomToAndShowPortal(key.portalGuid, key.latE6, key.lngE6)}>
+          <span>{key.portalTitle || key.portalGuid}</span>
+          <b>{key.count}</b>
+          {key.capsule > 0 && <small>{key.capsule} capsule</small>}
+        </button>
+      ))}
+    </div>
+    {matches.length > limit && <ActionButton onClick={() => setLimit(current => current + KEY_PAGE_SIZE)}>Show more portals</ActionButton>}
+  </section>;
+}
+
 export function IitcIrisInventoryPanel({inventoryState, refresh, zoomToAndShowPortal}: IitcIrisInventoryPanelProps): h.JSX.Element {
   const hasInventory = inventoryState.rawItems !== undefined || inventoryState.status === 'ready' || inventoryState.status === 'empty';
   const selectedKeys = inventoryState.portalKeysForSelectedPortal ?? (hasInventory
     ? {total: 0, loose: 0, capsule: 0, capsules: {}}
     : null);
+  const portalKeys = inventoryState.portalKeys ?? inventoryState.topKeys ?? [];
   return <PanelBody>
     {hasInventory ? <SummaryGrid className="iitc-iris-inventory-summary" aria-label="Inventory totals">
       <SummaryCell value={`${formatInteger(inventoryState.items)} / 2500`} label="items" />
@@ -105,20 +140,7 @@ export function IitcIrisInventoryPanel({inventoryState, refresh, zoomToAndShowPo
           </div>
         </div>
       )}
-      {inventoryState.topKeys && inventoryState.topKeys.length > 0 && (
-        <div className="iitc-iris-inventory-section">
-          <StatusText>Top keys · {formatInteger(inventoryState.portalsWithKeys)} portals</StatusText>
-          <div className="iitc-iris-agent-item-list">
-            {inventoryState.topKeys.map((key) => (
-              <button className="iitc-iris-list-item iitc-iris-agent-item-row iitc-iris-inventory-key-row" type="button" key={key.portalGuid} title={key.portalGuid} onClick={() => zoomToAndShowPortal(key.portalGuid, undefined, undefined)}>
-                <span>{key.portalTitle || key.portalGuid}</span>
-                <b>{key.count}</b>
-                {key.capsule > 0 && <small>{key.capsule} capsule</small>}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {portalKeys.length > 0 && <InventoryKeys keys={portalKeys} zoomToAndShowPortal={zoomToAndShowPortal} />}
     </div>
   </PanelBody>;
 }

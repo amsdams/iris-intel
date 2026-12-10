@@ -1,4 +1,4 @@
-import {getIitcInventoryPortalKeyCount, parseIitcInventoryResponse, summarizeIitcInventory, type IitcInventorySummary} from '@iris/iitc-core';
+import {getIitcInventoryPortalKeyCount, parseIitcInventoryPortalLocation, parseIitcInventoryResponse, summarizeIitcInventory, type IitcInventorySummary} from '@iris/iitc-core';
 import {isIitcAuthError} from '../../intel/intel-request';
 import {IITC_IRIS_MESSAGES, type IitcIrisInventoryState, type IitcIrisMessage,
   type IitcIrisRequestDiagnostics, type IitcIrisSubscriptionState} from '../../messages';
@@ -163,16 +163,8 @@ export function createInventoryRuntime(options: InventoryRuntimeOptions): Invent
           level: item.level,
           rarity: item.rarity,
         })),
-      topKeys: summary.keyCounts
-        .slice()
-        .sort((a, b) => b.count - a.count || (a.portalTitle ?? '').localeCompare(b.portalTitle ?? ''))
-        .slice(0, 8)
-        .map((keyCount) => ({
-          portalGuid: keyCount.portalGuid,
-          portalTitle: keyCount.portalTitle,
-          count: keyCount.count,
-          capsule: Object.values(keyCount.capsuleCounts).reduce((sum, count) => sum + count, 0),
-        })),
+      topKeys: latestInventoryState.topKeys,
+      portalKeys: latestInventoryState.portalKeys,
       elapsedMs,
     };
   }
@@ -252,12 +244,17 @@ export function createInventoryRuntime(options: InventoryRuntimeOptions): Invent
       abortController.signal.throwIfAborted();
       latestInventorySummary = summarizeIitcInventory(rawItems);
       keyCountsByGuid = new Map(latestInventorySummary.keyCounts.map(key => [key.portalGuid, key.count]));
-      latestInventoryState = createInventoryStateFromSummary(
+      const portalKeys = latestInventorySummary.keyCounts.slice()
+        .sort((a, b) => b.count - a.count || (a.portalTitle ?? '').localeCompare(b.portalTitle ?? ''))
+        .map(key => ({portalGuid: key.portalGuid, portalTitle: key.portalTitle, count: key.count,
+          capsule: Object.values(key.capsuleCounts).reduce((sum, count) => sum + count, 0),
+          ...parseIitcInventoryPortalLocation(key.portalLocation)}));
+      latestInventoryState = {...createInventoryStateFromSummary(
         latestInventorySummary,
         rawItems.length > 0 ? 'ready' : 'empty',
         'ready',
         performance.now() - startedAt,
-      );
+      ), topKeys: portalKeys.slice(0, 8), portalKeys};
       postInventoryState();
       options.onInventoryChanged();
     } catch (error) {

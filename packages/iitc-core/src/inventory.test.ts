@@ -1,7 +1,14 @@
 import {describe, expect, it} from 'vitest';
-import {getIitcInventoryPortalKeyCount, parseIitcInventoryResponse, summarizeIitcInventory, type IitcInventoryResponse} from './inventory';
+import {getIitcInventoryPortalKeyCount, parseIitcInventoryPortalLocation, parseIitcInventoryResponse, summarizeIitcInventory, type IitcInventoryResponse} from './inventory';
 
 describe('IITC inventory parser', () => {
+  it('decodes signed key coordinates and rejects malformed or out-of-range locations', () => {
+    expect(parseIitcInventoryPortalLocation('031c8240,ffbe6320')).toEqual({latE6: 52_200_000, lngE6: -4_300_000});
+    expect(parseIitcInventoryPortalLocation('0,0')).toEqual({latE6: 0, lngE6: 0});
+    for (const value of [null, '31c8240', '31c8240,xyz', '7fffffff,0', '0,7fffffff', '0,100000000']) {
+      expect(parseIitcInventoryPortalLocation(value)).toBeUndefined();
+    }
+  });
   it('summarizes items, keys, and capsule contents from Intel inventory tuples', () => {
     const response: IitcInventoryResponse = {
       result: [

@@ -76,6 +76,14 @@ export interface IitcInventoryKeyCount {
   capsuleCounts: Record<string, number>;
 }
 
+export function parseIitcInventoryPortalLocation(location: unknown): {latE6: number; lngE6: number} | undefined {
+  if (typeof location !== 'string' || !/^[0-9a-f]{1,8},[0-9a-f]{1,8}$/i.test(location)) return;
+  const [lat, lng] = location.split(',');
+  const latE6 = Number.parseInt(lat, 16) | 0;
+  const lngE6 = Number.parseInt(lng, 16) | 0;
+  if (Math.abs(latE6) <= 90_000_000 && Math.abs(lngE6) <= 180_000_000) return {latE6, lngE6};
+}
+
 export interface IitcInventoryCapsuleCount {
   id: string;
   type: string;
@@ -246,6 +254,8 @@ function addInventoryKeyCount(
     capsuleCounts: {},
   };
 
+  current.portalTitle ||= data.portalCoupler.portalTitle;
+  if (!parseIitcInventoryPortalLocation(current.portalLocation)) current.portalLocation = data.portalCoupler.portalLocation;
   current.count += increment;
   if (capsule) {
     if (!current.capsules.includes(capsule)) {
