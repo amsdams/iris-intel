@@ -61,7 +61,7 @@ for (const {width, theme} of [{width: 320, theme: 'dark'}, {width: 412, theme: '
     await expect(details.locator('.iitc-iris-panel-diagnostics-groups > details > summary'))
       .toHaveText(['Portal', 'COMM', 'Scores', 'Missions', 'Inventory', 'Profile', 'Search', 'Passcode']);
     const expected = {
-      Portal: ['/r/getPortalDetails', 'alpha', 'ready'], COMM: ['/r/getPlexts (all)', 'empty', 'Response messages'],
+      Portal: ['/r/getPortalDetails', 'alpha', 'ready'], COMM: ['/r/getPlexts (all)', 'error', '0.7s', 'Response messages'],
       Scores: ['/r/getRegionScoreDetails', '52000000,4000000', '0.9s'],
       Missions: ['/r/getTopMissionsForPortal', '/r/getMissionDetails', '0.2s'],
       Inventory: ['/r/getInventory', 'C.O.R.E. active', '0.6s'],
