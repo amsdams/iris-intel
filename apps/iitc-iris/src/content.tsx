@@ -694,6 +694,7 @@ function App(): h.JSX.Element {
 
   useLayoutEffect(() => {
     if (activeSheet === 'passcode') return (): void => postIitcMessage({type: IITC_IRIS_MESSAGES.cancelPasscode});
+    if (activeSheet === 'missions') return (): void => postIitcMessage({type: IITC_IRIS_MESSAGES.cancelMissions});
     if (activeSheet === 'search') return (): void => postIitcMessage({type: IITC_IRIS_MESSAGES.searchCancelOnline});
     return undefined;
   }, [activeSheet, postIitcMessage]);

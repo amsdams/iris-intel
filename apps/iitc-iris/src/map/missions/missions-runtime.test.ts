@@ -78,8 +78,10 @@ describe('Missions request and cache ownership', () => {
     runtime.cancelRequests();
     disposed.resolve({result: [['late', 'Late mission']]});
     await third;
-    expect(runtime.getState().status).toBe('loading');
+    expect(runtime.getState()).toMatchObject({status: 'idle', requestState: 'idle'});
     expect(storage.get(portalKey)).toBe('{}');
+    await runtime.refreshMissions();
+    expect(runtime.getState()).toMatchObject({status: 'ready', requestState: 'ready'});
   });
 
   it('aborts superseded detail requests without replacing the cached selection or overlay', async () => {

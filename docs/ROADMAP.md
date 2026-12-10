@@ -25,7 +25,7 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 
 | Area | Remaining options / constraints |
 | --- | --- |
-| Request recovery | Probe Missions close-during-loading/reopen. Verify session expiry/logout/subscription transitions, retaining preferences and pausing automatic work during auth recovery. |
+| Request recovery | Verify live session expiry/logout/subscription transitions, retaining preferences and pausing automatic work during auth recovery. |
 | Test gaps | Expand CI browser coverage when needed. Add visual baselines and workbench compositions for concrete gaps. |
 | Tracker | [Separate tracker activation](iitc-iris/plans/optional-features-plan.md#player-tracker-activation). Nearby marker overlaps and player-level inference remain optional. |
 | Saved data | Include copying, restoring, and cross-device portability of settings backups in the release audit. |
