@@ -18,11 +18,11 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 - Search all loaded portal keys in Inventory and jump to the matching portals.
 - Sort Inventory keys by distance from the map center and see loose and capsule quantities for each portal.
 - Save named map views and bookmark selected portals under Map → Controls → Saved places.
-- Pause player tracking in Layers while keeping the faction settings and previously collected activity.
+- Pause player tracking under Map → Layers → Detail overlays while keeping faction settings and previously collected activity.
 - Highlight loaded COMM messages from agents on a local watchlist and show the match count for the current view.
 - Render the Machina nickname in red on neutral-tagged COMM system broadcasts, including link events.
-- Resume polling the open COMM channel after Intel authentication recovers.
-- Keep the selected COMM tab when a delayed scroll requests history for the previous tab.
+- Pause automatic COMM polling during Intel authentication recovery and resume on the open channel afterward.
+- Keep the selected and saved COMM tab when a delayed scroll requests history for the previous tab.
 - Apply Compact or Planning pin presets and copy or restore a local settings backup in System → Customize.
 
 ## 2026-12-10 — CI and dependency maintenance

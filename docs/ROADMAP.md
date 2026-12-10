@@ -1,14 +1,16 @@
 # Project state and roadmap
 
 **State:** friends alpha, 0.6.1 on main. User accepted general APK/XPI use on 2026-11-18.
-The current alpha includes searchable portal keys in Inventory and pin presets and local settings backups under
-System → Customize. The December 10 batch passed a user smoke check in Firefox Nightly.
+The current main build includes searchable portal keys in Inventory and pin presets and local settings backups under
+System → Customize. The batch that added those features passed a user smoke check in Firefox Nightly.
 Successful app builds from `main` publish to the rolling [latest release](https://github.com/amsdams/iris-intel/releases/tag/latest).
 Done/release history lives in [CHANGELOG](../CHANGELOG.md); goals and completion criteria live in [README](../README.md).
 
 ## In progress
 
-None selected.
+The current batch is implemented on `docs/batch-workflow` and awaiting its PR. It covers Inventory key sorting and quantities,
+local saved views and bookmarks, independent tracker pause, Missions request cancellation, and COMM recovery and display.
+User feedback confirmed the watched-agent and Machina display changes. See [Unreleased](../CHANGELOG.md#unreleased).
 
 ## Next
 
@@ -28,7 +30,7 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 | Request recovery | Verify live session expiry/logout/subscription transitions, retaining preferences and pausing automatic work during auth recovery. |
 | Test gaps | Expand CI browser coverage when needed. Add visual baselines and workbench compositions for concrete gaps. |
 | Tracker | Nearby marker overlaps and player-level inference remain optional. |
-| Saved data | Include copying, restoring, and cross-device portability of settings backups in the release audit. |
+| Saved data | Verify cross-device copying and restoration for settings backups. Saved views and bookmarks are stored locally outside the settings backup. |
 | Missions | Personal completion/waypoint checklist, distance-to-start, uniques/history and consistent First/waypoint focus. |
 | Draw Tools | Polygon/circle UI, edit events/handles, Snap import cleanup, palette/options, stock `pls` and dependent APIs. |
 | COMM | Compare live send and history, measure catch-up and retention, and consider grouped events. |
