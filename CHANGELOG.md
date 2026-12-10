@@ -7,6 +7,8 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 
 ## Unreleased
 
+- Include the Machina reclaim bonus in Portal Details and Portals List AP estimates.
+- Show Search and Go on phone keyboards for Search and Passcode.
 - Pin shortcuts in any secondary menu through System → Customize. Unpinned shortcuts appear under More tools,
   which stays visible while the shortcut row scrolls. Existing hidden-panel preferences carry over.
 - Use Node 26 LTS for local development and CI builds.

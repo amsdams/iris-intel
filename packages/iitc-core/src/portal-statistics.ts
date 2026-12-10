@@ -1,6 +1,8 @@
 import type {IitcPortalMod, IitcPortalResonator} from './portal-details';
 import type {IitcTeam} from './types';
 
+export const IITC_MACHINA_RECLAIM_AP = 1331;
+
 export interface IitcPortalStatisticsInput {
   team: IitcTeam;
   level?: number;
@@ -43,13 +45,14 @@ export function getIitcPortalRange(portal: IitcPortalStatisticsInput): {
 export function getIitcPortalApGain(portal: IitcPortalStatisticsInput, linkCount: number, fieldCount: number,
   player: IitcPortalPlayer = {}): {
     friendlyAp?: number; deployCount: number; upgradeCount?: number; enemyAp: number;
-    destroyAp: number; resoAp: number; linkAp: number; fieldAp: number; captureAp: number;
+    destroyAp: number; resoAp: number; linkAp: number; fieldAp: number; captureAp: number; reclaimAp: number;
   } {
   const resoAp = portal.resonators.length * 75;
   const linkAp = linkCount * 187;
   const fieldAp = fieldCount * 750;
   const destroyAp = resoAp + linkAp + fieldAp;
   const captureAp = 675 + 8 * 125 + 250;
+  const reclaimAp = portal.team === 'M' ? IITC_MACHINA_RECLAIM_AP : 0;
   const deployCount = 8 - portal.resonators.length;
   let friendlyAp: number | undefined;
   let upgradeCount: number | undefined;
@@ -68,8 +71,8 @@ export function getIitcPortalApGain(portal: IitcPortalStatisticsInput, linkCount
     }
     friendlyAp = deployCount * 125 + upgradeCount * 65 + (deployCount > 0 ? 250 : 0);
   }
-  return {friendlyAp, deployCount, upgradeCount, enemyAp: destroyAp + captureAp,
-    destroyAp, resoAp, linkAp, fieldAp, captureAp};
+  return {friendlyAp, deployCount, upgradeCount, enemyAp: destroyAp + captureAp + reclaimAp,
+    destroyAp, resoAp, linkAp, fieldAp, captureAp, reclaimAp};
 }
 
 export function getIitcPortalStatistics(portal: IitcPortalStatisticsInput, linkCount: number, fieldCount: number,

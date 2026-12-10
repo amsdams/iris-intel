@@ -1,3 +1,5 @@
+import {IITC_MACHINA_RECLAIM_AP} from './portal-statistics';
+
 export type IitcPortalAnalysisTeam = 'E' | 'R' | 'N' | 'M';
 
 export interface IitcPortalAnalysisBounds {
@@ -57,6 +59,7 @@ export interface IitcPortalsListAp {
   destroyAp: number;
   destroyResoAp: number;
   captureAp: number;
+  reclaimAp: number;
 }
 
 export interface IitcPortalsListEntry {
@@ -171,7 +174,7 @@ export function isIitcPortalAnalysisLatLngInBounds(latE6: number, lngE6: number,
   return lat >= bounds.south && lat <= bounds.north && lng >= bounds.west && lng <= bounds.east;
 }
 
-export function getIitcPortalsListApGain(resCount: number, linkCount: number, fieldCount: number): IitcPortalsListAp {
+export function getIitcPortalsListApGain(resCount: number, linkCount: number, fieldCount: number, team?: IitcPortalAnalysisTeam): IitcPortalsListAp {
   let deployAp = (8 - resCount) * DEPLOY_RESONATOR;
   if (resCount === 0) deployAp += CAPTURE_PORTAL;
   if (resCount !== 8) deployAp += COMPLETION_BONUS;
@@ -181,13 +184,15 @@ export function getIitcPortalsListApGain(resCount: number, linkCount: number, fi
   const destroyFieldAp = fieldCount * DESTROY_FIELD;
   const captureAp = CAPTURE_PORTAL + 8 * DEPLOY_RESONATOR + COMPLETION_BONUS;
   const destroyAp = destroyResoAp + destroyLinkAp + destroyFieldAp;
+  const reclaimAp = team === 'M' ? IITC_MACHINA_RECLAIM_AP : 0;
 
   return {
     friendlyAp: deployAp,
-    enemyAp: destroyAp + captureAp,
+    enemyAp: destroyAp + captureAp + reclaimAp,
     destroyAp,
     destroyResoAp,
     captureAp,
+    reclaimAp,
   };
 }
 
@@ -285,7 +290,7 @@ export function getIitcPortalsList(
           count: incoming + outgoing,
         },
         fields: fieldCount,
-        ap: getIitcPortalsListApGain(resCount, incoming + outgoing, fieldCount),
+        ap: getIitcPortalsListApGain(resCount, incoming + outgoing, fieldCount, portal.team),
         history: {
           visited: portal.history?.visited ?? false,
           captured: portal.history?.captured ?? false,

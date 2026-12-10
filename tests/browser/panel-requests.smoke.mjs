@@ -59,8 +59,10 @@ test('Scores, Inventory/Profile and Passcode panels use their real request workf
   panel = await openPanel(page, 'Agent', 'Profile');
   await expect(panel.getByLabel('C.O.R.E. active', {exact: true})).toBeVisible();
   panel = await openPanel(page, 'Agent', 'Passcode');
-  await panel.getByPlaceholder('passcode', {exact: true}).fill(' test\u200bcode ');
-  await panel.getByRole('button', {name: 'Redeem', exact: true}).click();
+  const passcode = panel.getByPlaceholder('passcode', {exact: true});
+  await expect(passcode).toHaveAttribute('enterkeyhint', 'go');
+  await passcode.fill(' test\u200bcode ');
+  await passcode.press('Enter');
   await expect(panel).toContainText('XMP Burster L8');
   await expect(panel).toContainText('1,000');
   const requests = await page.evaluate(() => window.panelFixture.requests);

@@ -47,6 +47,7 @@ export function IitcIrisPasscodePanel(props: IitcIrisPasscodePanelProps): h.JSX.
       <TextInput
         className="iitc-iris-input-surface"
         type="text"
+        enterKeyHint="go"
         value={passcodeDraft}
         placeholder="passcode"
         aria-label="Passcode"

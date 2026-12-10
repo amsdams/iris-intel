@@ -166,6 +166,7 @@ describe('portal analysis', () => {
       destroyAp: 1574,
       destroyResoAp: 450,
       captureAp: 1925,
+      reclaimAp: 0,
     });
   });
 });
@@ -183,7 +184,7 @@ describe('portal list summarization', () => {
       Object.freeze(entry);
     }
     expect(summarizeIitcPortalsList(Object.freeze(list))).toEqual({
-      portals: 4, links: 2, fields: 2, enemyAp: 11224, keys: 2,
+      portals: 4, links: 2, fields: 2, enemyAp: 12555, keys: 2,
       teams: {E: 1, R: 1, M: 1, N: 1}, history: {visited: 2, captured: 1, scoutControlled: 1},
     });
   });
