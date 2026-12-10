@@ -188,6 +188,7 @@ export interface IitcIrisLayerSettings {
   drawnLinks: boolean;
   drawnMarkers: boolean;
   playerTracker: boolean;
+  playerTrackerActive: boolean;
   playerTrackerResistance: boolean;
   playerTrackerEnlightened: boolean;
   playerTrackerMachina: boolean;

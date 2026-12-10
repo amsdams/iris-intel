@@ -18,6 +18,7 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 - Search all loaded portal keys in Inventory and jump to the matching portals.
 - Sort Inventory keys by distance from the map center and see loose and capsule quantities for each portal.
 - Save named map views and bookmark selected portals under Map → Controls → Saved places.
+- Pause player tracking in Layers while keeping the faction settings and previously collected activity.
 - Apply Compact or Planning pin presets and copy or restore a local settings backup in System → Customize.
 
 ## 2026-12-10 — CI and dependency maintenance

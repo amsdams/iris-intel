@@ -289,7 +289,11 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
         if (getLifetime()?.signal !== lifetime.signal || (tab !== 'alerts' && generation !== areaGeneration)) return;
         const result = applyIitcCommResponse(response, commChannelsData[tab], older, ascending, tab);
         commChannelsData[tab] = result.channelData;
-        if (tab === 'all') onPublicMessages(getIitcCommChannelMessages(commChannelsData.all));
+        if (tab === 'all') {
+          const {guids, data} = result.channelData;
+          const added = ascending ? guids.slice(guids.length - result.addedMessages) : guids.slice(0, result.addedMessages);
+          onPublicMessages(added.map(guid => data[guid]));
+        }
         if (latestCommState.tab === tab) {
           latestCommState = {...createIitcCommSuccessState({channel: tab,
             applyResult: result, getOlderMsgs: older, elapsedMs: performance.now() - startedAt,

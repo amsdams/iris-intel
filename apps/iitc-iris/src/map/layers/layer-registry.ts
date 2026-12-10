@@ -39,6 +39,7 @@ export const BOOLEAN_LAYER_REGISTRY: IitcIrisBooleanLayerRegistryEntry[] = [
   {id: 'tiles', label: 'T', title: 'Tile debug overlay', group: 'detail', kind: 'overlay', defaultValue: false},
   {id: 'drawnLinks', label: 'DL', title: 'Drawn Links', group: 'detail', kind: 'overlay', defaultValue: true},
   {id: 'drawnMarkers', label: 'DM', title: 'Drawn Markers', group: 'detail', kind: 'overlay', defaultValue: true},
+  {id: 'playerTrackerActive', label: 'PT', title: 'Track players', group: 'detail', kind: 'overlay', defaultValue: true},
   {id: 'playerTrackerResistance', label: 'PTR', title: 'Resistance player tracker', group: 'detail', kind: 'overlay', defaultValue: false},
   {id: 'playerTrackerEnlightened', label: 'PTE', title: 'Enlightened player tracker', group: 'detail', kind: 'overlay', defaultValue: false},
   {id: 'playerTrackerMachina', label: 'PTM', title: 'Machina player tracker', group: 'detail', kind: 'overlay', defaultValue: false},

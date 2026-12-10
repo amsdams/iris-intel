@@ -71,6 +71,7 @@ describe('COMM runtime ownership', () => {
     await runtime.refreshComm('all');
     expect(JSON.parse(String(fetchText.mock.lastCall?.[1].body)) as unknown).toMatchObject({minTimestampMs: 2000});
     expect(runtime.getState()).toMatchObject({status: 'ready', messages: 1});
+    expect(options.onPublicMessages).toHaveBeenLastCalledWith([]);
   });
 
   it('retains failed send metadata in its channel across polling and channel switches', async () => {

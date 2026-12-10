@@ -153,6 +153,7 @@ export function loadStoredLayerSettings(): IitcIrisLayerSettings {
           ? legacyParsed.drawnItems
           : DEFAULT_LAYER_SETTINGS.drawnMarkers,
       playerTracker: DEFAULT_LAYER_SETTINGS.playerTracker,
+      playerTrackerActive: parsed.playerTrackerActive !== false,
       playerTrackerResistance: typeof parsed.playerTrackerResistance === 'boolean'
         ? parsed.playerTrackerResistance
         : legacyPlayerTracker ?? DEFAULT_LAYER_SETTINGS.playerTrackerResistance,

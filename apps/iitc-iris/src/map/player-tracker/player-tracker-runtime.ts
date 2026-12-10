@@ -1,6 +1,6 @@
 import L, {type Layer as LeafletLayer, type Map as LeafletMap} from 'leaflet';
 import {applyIitcPlayerTrackerCommMessages, getIitcPlayerTrackerDiagnostics, getIitcPlayerTrackerLatLng,
-  getIitcPlayerTrackerEventOpacity, getIitcPlayerTrackerTraceAgeBucket, isIitcPlayerTrackerEnabled,
+  getIitcPlayerTrackerEventOpacity, getIitcPlayerTrackerLimit, getIitcPlayerTrackerTraceAgeBucket, isIitcPlayerTrackerEnabled,
   isIitcPlayerTrackerTeamVisible, isIitcPlayerTrackerVisibleForZoom, pruneIitcPlayerTrackerStored,
   IITC_PLAYER_TRACKER_LINE_COLOR, IITC_PLAYER_TRACKER_MAX_DISPLAY_EVENTS, IITC_PLAYER_TRACKER_MAX_TIME,
   IITC_PLAYER_TRACKER_MIN_ZOOM, type IitcCommMessage, type IitcPlayerTrackerDiagnostics, type IitcPlayerTrackerStored} from '@iris/iitc-core';
@@ -34,6 +34,7 @@ const PLAYER_TRACKER_MARKER_ICON_OPTIONS = {
   popupAnchor: [1, -34] as [number, number],
   shadowSize: [41, 41] as [number, number],
 };
+const MAX_PAUSED_MESSAGE_GUIDS = 8192;
 
 export function createPlayerTrackerRuntime(options: PlayerTrackerRuntimeOptions): PlayerTrackerRuntime {
   const {clearLayers, addLayer, repostLatestEntityStatus, zoomToAndShowPortal} = options;
@@ -41,6 +42,7 @@ export function createPlayerTrackerRuntime(options: PlayerTrackerRuntimeOptions)
   let playerTrackerLatestCommTime: number | null = null;
   let playerTrackerDiagnostics: IitcPlayerTrackerDiagnostics = getIitcPlayerTrackerDiagnostics(playerTrackerStored);
   const playerTrackerProcessedCommGuids = new Set<string>();
+  const pausedMessageGuids = new Map<string, number>();
   const playerTrackerMarkers = createPlayerTrackerMarkers({
     createMarker: (group, now) => {
       const {name, player} = group.members[0];
@@ -254,8 +256,23 @@ export function createPlayerTrackerRuntime(options: PlayerTrackerRuntimeOptions)
   }
 
   function processPlayerTrackerCommMessages(messages: IitcCommMessage[]): void {
+    const limit = getIitcPlayerTrackerLimit();
+    for (const [guid, time] of pausedMessageGuids) if (time < limit) pausedMessageGuids.delete(guid);
+    if (options.getLayerSettings().playerTrackerActive === false) {
+      for (const {guid, time} of messages) {
+        if (time >= limit && !playerTrackerProcessedCommGuids.has(guid)) pausedMessageGuids.set(guid, time);
+      }
+      // Keep exclusions for recent deliveries, even when the public buffer changes area.
+      if (pausedMessageGuids.size > MAX_PAUSED_MESSAGE_GUIDS) {
+        for (const guid of pausedMessageGuids.keys()) {
+          pausedMessageGuids.delete(guid);
+          if (pausedMessageGuids.size <= MAX_PAUSED_MESSAGE_GUIDS) break;
+        }
+      }
+      return;
+    }
     const result = applyIitcPlayerTrackerCommMessages({
-      messages,
+      messages: pausedMessageGuids.size ? messages.filter(({guid}) => !pausedMessageGuids.has(guid)) : messages,
       stored: playerTrackerStored,
       processedGuids: playerTrackerProcessedCommGuids,
       latestCommTime: playerTrackerLatestCommTime,
