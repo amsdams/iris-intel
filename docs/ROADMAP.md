@@ -9,8 +9,8 @@ Done/release history lives in [CHANGELOG](../CHANGELOG.md); goals and completion
 ## In progress
 
 The [release audit](iitc-iris/release-audit.md) verified the published APK, update metadata and browser archives
-and exercised settings backup restoration. Device checks, a permanent Firefox distribution path and confirmation of
-Gradle vulnerability-alert coverage remain open.
+and exercised settings backup restoration. It also records the successful Gradle dependency submission and alert
+resolution. Device checks and a permanent Firefox distribution path remain open.
 
 ## Next
 
