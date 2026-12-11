@@ -1,12 +1,18 @@
 import {defineConfig} from 'vite';
 import {resolve} from 'path';
-import preact from '@preact/preset-vite';
 
 export default defineConfig({
-  plugins: [preact()],
+  esbuild: {
+    jsx: 'automatic',
+    jsxImportSource: 'preact',
+  },
   resolve: {
     alias: {
       '@iris/iitc-core': resolve(__dirname, '../../packages/iitc-core/src'),
+      'react-dom/test-utils': 'preact/test-utils',
+      'react-dom': 'preact/compat',
+      'react/jsx-runtime': 'preact/jsx-runtime',
+      react: 'preact/compat',
     },
   },
   build: {
