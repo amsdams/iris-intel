@@ -9,7 +9,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Let a main run finish replacing the rolling release before another run starts.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -143,6 +144,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      RELEASE_FILES: |-
+        out/iitc-iris-chrome.zip
+        out/iitc-iris-firefox.xpi
+        out/iitc-iris-android.apk
+        out/iitc-iris-android-update.properties
 
     steps:
       - name: Download verified extension packages
@@ -157,15 +164,56 @@ jobs:
           name: iitc-iris-android
           path: out/
 
+      - name: Verify the rolling release can advance
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # Reject stale reruns before they can replace the published downloads.
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/latest" \
+            --jq 'first(.[] | select(.ref == "refs/tags/latest") | .object.sha) // empty')
+          if [[ -n "$current" && "$current" != "$GITHUB_SHA" ]]; then
+            comparison=$(gh api "repos/$GITHUB_REPOSITORY/compare/$current...${GITHUB_SHA}" --jq .status)
+            if [[ "$comparison" != ahead ]]; then
+              echo "::error::The rolling release already points to a newer or divergent commit."
+              exit 1
+            fi
+          fi
+
+          while IFS= read -r path; do
+            test -s "$path"
+          done <<< "$RELEASE_FILES"
+          properties=out/iitc-iris-android-update.properties
+          version=$(sed -n 's/^versionName=//p' "$properties")
+          code=$(sed -n 's/^versionCode=//p' "$properties")
+          version_sha=${version##*+}
+          if [[ ! "$version" =~ ^[0-9A-Za-z.+-]{1,100}$ || "$version" != *+* ||
+                ! "$version_sha" =~ ^[0-9a-f]{7,40}$ || "$GITHUB_SHA" != "$version_sha"* ||
+                ! "$code" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Android update metadata does not identify this build."
+            exit 1
+          fi
+          {
+            echo "version=$version"
+            echo "code=$code"
+            echo "date=$(date -u +%F)"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Create/Update Latest Release
+        id: upload
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: latest
-          name: Latest Build
+          target_commitish: ${{ github.sha }}
+          name: IRIS Alpha · ${{ steps.release.outputs.date }}
           make_latest: true
           prerelease: true
           body: |
-            Automated build from commit ${{ github.sha }}
+            Published ${{ steps.release.outputs.date }} UTC · Android ${{ steps.release.outputs.version }} (build ${{ steps.release.outputs.code }})
+
+            [Source commit](https://github.com/${{ github.repository }}/commit/${{ github.sha }}) ·
+            [Download matching source ZIP](https://github.com/${{ github.repository }}/archive/${{ github.sha }}.zip)
 
             IITC IRIS browser-extension packages and a signed Android test APK.
 
@@ -180,6 +228,28 @@ jobs:
             Refer to the [README](https://github.com/${{ github.repository }}#download-and-try) for extension installation instructions.
             Android: see the [friends testing guide](https://github.com/${{ github.repository }}/blob/main/docs/iitc-iris/friends-testing.md).
             In IRIS, use **App → Check for updates** or **App → Releases** for future APKs.
-          files: out/*
+          files: ${{ env.RELEASE_FILES }}
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify uploaded assets and advance latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.upload.outputs.id }}
+        shell: bash
+        run: |
+          published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100" \
+            --jq '.[] | select(.state == "uploaded") | [.name, .digest] | @tsv')
+          while IFS= read -r path; do
+            digest=$(sha256sum "$path")
+            digest=${digest%% *}
+            if ! grep -Fxq "${path##*/}"$'\t'"sha256:$digest" <<< "$published"; then
+              echo "::error::Published digest is missing or differs for ${path##*/}."
+              exit 1
+            fi
+          done <<< "$RELEASE_FILES"
+
+          ref="repos/$GITHUB_REPOSITORY/git/refs/tags/latest"
+          updated=$(gh api --method PATCH "$ref" -f sha="$GITHUB_SHA" -F force=false --jq .object.sha)
+          test "$updated" = "$GITHUB_SHA"
