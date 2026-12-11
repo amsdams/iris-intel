@@ -117,6 +117,7 @@ jobs:
           retention-days: 30
 
   android-unsigned:
+    name: Build unsigned Android
     if: needs.validate.outputs.build == 'true' && (github.ref != 'refs/heads/main' || github.event_name == 'pull_request')
     needs: validate
     uses: ./.github/workflows/android.yml
@@ -124,6 +125,26 @@ jobs:
       ref: ${{ github.sha }}
       signed: false
     # No signing secrets are passed to PR or non-main builds.
+
+  android-unsigned-required:
+    # Preserve the required check name even when the reusable build is skipped.
+    name: android-unsigned / apk
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    needs: [validate, android-unsigned]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check the required Android result
+        env:
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          BUILD_NEEDED: ${{ needs.validate.outputs.build }}
+          ANDROID_RESULT: ${{ needs.android-unsigned.result }}
+        run: |
+          case "$VALIDATION_RESULT:$BUILD_NEEDED:$ANDROID_RESULT" in
+            success:false:skipped) echo 'Validation confirmed no APK build is needed.' ;;
+            success:true:success) echo 'The unsigned APK build passed.' ;;
+            *) echo "::error::Unexpected Android check results: $VALIDATION_RESULT, $BUILD_NEEDED, $ANDROID_RESULT"; exit 1 ;;
+          esac
 
   android-signed:
     if: needs.validate.outputs.build == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
