@@ -1,6 +1,17 @@
 buildscript {
     dependencies {
         classpath platform("org.bouncycastle:bc-jdk18on-bom:${providers.gradleProperty('bouncyCastleVersion').get()}")
+        constraints {
+            classpath("com.google.guava:guava:${providers.gradleProperty('guavaVersion').get()}") {
+                because 'CVE-2026-102554'
+            }
+            classpath('org.jdom:jdom2:2.0.6.1') {
+                because 'CVE-2021-33813 in Jetifier dependencies'
+            }
+            classpath('org.bitbucket.b_c:jose4j:0.9.7') {
+                because 'CVE-2024-29371 in Bundletool dependencies'
+            }
+        }
     }
 }
 
