@@ -1,22 +1,21 @@
 # Project state and roadmap
 
 **State:** friends alpha, 0.6.1 on main. User accepted general APK/XPI use on 2026-11-18.
-The current main build includes searchable portal keys in Inventory and pin presets and local settings backups under
-System → Customize. The batch that added those features passed a user smoke check in Firefox Nightly.
+The current main build includes Inventory key sorting, saved places, local settings backups, tracker pause and COMM fixes.
+The changelog records the merged feature batch and Firefox Nightly feedback covered the watchlist and Machina display.
 Successful app builds from `main` publish to the rolling [latest release](https://github.com/amsdams/iris-intel/releases/tag/latest).
 Done/release history lives in [CHANGELOG](../CHANGELOG.md); goals and completion criteria live in [README](../README.md).
 
 ## In progress
 
-The current batch is implemented on `docs/batch-workflow` and awaiting its PR. It covers Inventory key sorting and quantities,
-local saved views and bookmarks, independent tracker pause, Missions request cancellation, and COMM recovery and display.
-User feedback confirmed the watched-agent and Machina display changes. See [Unreleased](../CHANGELOG.md#unreleased).
+The [release audit](iitc-iris/release-audit.md) verified the published APK, update metadata and browser archives
+and exercised settings backup restoration. Device checks, a permanent Firefox distribution path and confirmation of
+Gradle vulnerability-alert coverage remain open.
 
 ## Next
 
-**Release/LCM audit:** review permissions, native handoffs, Firefox signing, actual update routes and backup restoration
-before broader delivery. Check advisories and compatibility; keep major Preact/Vite/Vitest/TypeScript/Stylelint upgrades
-as separate work, including peer ranges and Leaflet's private canvas seam.
+Complete the device acceptance steps and select a Firefox signing and update route before broader delivery. Keep major
+Preact/Vite/Vitest/TypeScript/Stylelint upgrades separate, including peer ranges and Leaflet's private canvas seam.
 
 ## Later
 
@@ -41,9 +40,8 @@ Recovery and test-gap follow-ups are deferred until relevant changes or a reprod
 ## Evidence and regression watch
 
 - Verify Search and Passcode keyboard labels and Enter actions on an Android device.
-- Dependencies: [picomatch ReDoS](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) has no published fix as of 2026-11-18.
-  Installed copies are dev-only; reviewed tooling uses repository-controlled globs, with no app input path found. Recheck upstream;
-  keep the alert open. The separate minimatch override still covers an older transitive consumer.
+- The [picomatch advisory](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) was withdrawn. The separate minimatch override
+  still covers an older transitive consumer. Current npm advisory evidence is in the [release audit](iitc-iris/release-audit.md).
 - Inventory: observe valid-empty/C.O.R.E./cross-device availability without inventing shared quota or cooldown rules.
 - Map: investigate concrete cache/retry/overlap/idle mismatches using the [comparison runbook](../tests/browser/README.md#live-iitc-comparison).
   Live stale fallback after retry exhaustion and resonator compass orientation lack separate live acceptance.
