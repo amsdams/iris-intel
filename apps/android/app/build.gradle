@@ -97,6 +97,12 @@ dependencies {
         add('androidLintTool', "com.google.guava:guava:${providers.gradleProperty('guavaVersion').get()}") {
             because 'CVE-2026-102554'
         }
+        add('androidLintTool', "org.apache.commons:commons-lang3:${providers.gradleProperty('commonsLangVersion').get()}") {
+            because 'CVE-2025-48924 in Commons Compress dependencies'
+        }
+        add('androidLintTool', 'org.apache.httpcomponents:httpclient:4.5.14') {
+            because 'CVE-2020-13956 in HttpMime dependencies'
+        }
     }
     testImplementation 'junit:junit:4.13.2'
 }
