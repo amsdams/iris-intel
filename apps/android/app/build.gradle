@@ -93,5 +93,10 @@ androidComponents {
 
 dependencies {
     add('androidLintTool', platform("org.bouncycastle:bc-jdk18on-bom:${providers.gradleProperty('bouncyCastleVersion').get()}"))
+    constraints {
+        add('androidLintTool', "com.google.guava:guava:${providers.gradleProperty('guavaVersion').get()}") {
+            because 'CVE-2026-102554'
+        }
+    }
     testImplementation 'junit:junit:4.13.2'
 }
