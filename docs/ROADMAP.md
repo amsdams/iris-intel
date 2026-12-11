@@ -17,6 +17,13 @@ Gradle vulnerability-alert coverage remain open.
 Complete the device acceptance steps and select a Firefox signing and update route before broader delivery. Keep major
 Preact/Vite/Vitest/TypeScript/Stylelint upgrades separate, including peer ranges and Leaflet's private canvas seam.
 
+- **Automate Android security pin cleanup.** On Android Gradle Plugin (AGP) upgrade PRs, including Dependabot PRs,
+  resolve the AGP build-script and Android Lint classpaths in a temporary checkout with each security override removed
+  in turn. Report which overrides can be removed and generate a cleanup patch for the same PR when every affected
+  classpath resolves a patched version or drops the affected dependency. Use the existing Android checks to validate
+  the cleanup. Start with HttpClient, which resolved to 4.5.14 for AGP while Lint still resolved 4.5.6 through HttpMime.
+  Confirm the patched dependency graph after the change lands on `main`. [Dependency submission workflow](../.github/workflows/gradle-dependency-submission.yml)
+
 ## Later
 
 Keep the current feature set focused. Defer Draw Tools parity, mission planning and additional map analysis until
