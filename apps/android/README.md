@@ -7,7 +7,7 @@ updates and device smoke; [CONTRIBUTING](../../CONTRIBUTING.md) owns shared vali
 ## SDK and debug builds
 
 Use Node 26 LTS from the root `.nvmrc`, `npm ci`, JDK 25 LTS, Android platform 36 and Build Tools 36.0.0.
-Gradle 9.6.1 and AGP 9.5.2 are pinned.
+Gradle 9.9.3 and AGP 9.5.2 are pinned.
 CI uses Temurin and reads the JDK version from `.java-version`. The app uses Java 21 source and bytecode targets.
 Check newer Java library calls against Android's API levels. For example, `List.getFirst()` and `List.reversed()`
 were added in API 35, while the app supports API 26 and newer.
@@ -49,7 +49,7 @@ above the previous UI test APK's **1905**. The next signed build must exceed **1
 Record overrides here before the next integration.
 Names include source commit. Mark uncommitted builds `-dirty`. Follow the [version procedure](../../CONTRIBUTING.md#pull-requests-versions-and-releases).
 CI derives `iitc-iris-android-update.properties` from APK `output-metadata.json`; the manual checker compares codes,
-using the explicit `latest` tag (including prereleases). Tagged releases also carry update metadata.
+using the explicit rolling `latest` tag (including prereleases).
 
 ## Play Console app bundle
 

@@ -236,11 +236,10 @@ jobs:
       - name: Verify uploaded assets and advance latest
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_ID: ${{ steps.upload.outputs.id }}
+          RELEASE_ASSETS: ${{ steps.upload.outputs.assets }}
         shell: bash
         run: |
-          published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100" \
-            --jq '.[] | select(.state == "uploaded") | [.name, .digest] | @tsv')
+          published=$(jq -r '.[] | select(.state == "uploaded") | [.name, .digest] | @tsv' <<< "$RELEASE_ASSETS")
           while IFS= read -r path; do
             digest=$(sha256sum "$path")
             digest=${digest%% *}
