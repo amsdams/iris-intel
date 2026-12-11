@@ -102,7 +102,8 @@ are manual, including security fixes that require a major; review alerts separat
 and bypass the cooldown/schedule when GitHub's dependency graph, Dependabot alerts and security updates are enabled.
 Merge after review and existing PR checks; updates are not auto-merged. Keep action SHAs pinned, verify Gradle/AGP/JDK
 compatibility and wrapper checksum, and refresh affected notices. Node/JDK major and Android SDK pins stay manual.
-Gradle version PRs do not provide security alerts without dependency submission; this project has no submission job.
+Gradle version PRs cover updates from the project files. Dependabot alerts for resolved Gradle dependencies require
+GitHub's Automatic dependency submission. Verify its results in the [release audit](docs/iitc-iris/release-audit.md).
 Use `npm audit` / `npm audit --omit=dev` to distinguish tooling from shipped dependencies; avoid forced fixes/downgrades.
 
 ## Refreshing the website screenshots
