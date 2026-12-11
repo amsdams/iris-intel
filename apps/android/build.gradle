@@ -1,3 +1,9 @@
+buildscript {
+    dependencies {
+        classpath platform("org.bouncycastle:bc-jdk18on-bom:${providers.gradleProperty('bouncyCastleVersion').get()}")
+    }
+}
+
 plugins {
     id 'com.android.application' version '9.5.3' apply false
 }

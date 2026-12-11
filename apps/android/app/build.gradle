@@ -92,5 +92,6 @@ androidComponents {
 }
 
 dependencies {
+    add('androidLintTool', platform("org.bouncycastle:bc-jdk18on-bom:${providers.gradleProperty('bouncyCastleVersion').get()}"))
     testImplementation 'junit:junit:4.13.2'
 }
