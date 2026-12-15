@@ -37,6 +37,8 @@ patched versions; past audit counts do not establish current security. Recheck t
   leaves shared subscription work running; map disposal cancels it and returns loading subscription state to unknown.
 - Optional preference failures leave the app usable. Owners retain keys, normalization/migration and serialization;
   do not conflate optional preferences with auth/session storage, Draw Tools errors or mission cache maintenance.
+- The sheet registry defines each optional tool's menu, pin eligibility, and initial availability. Customize,
+  menus, and panel navigation share the availability preference. Each feature owns its layer and action behavior.
 - Draw Tools availability gates the Map menu, portal actions, and access to the drawing overlays. Store availability
   separately from overlay visibility so users keep their map preferences and drawings when a tool is disabled.
   Portal insights use the current entity snapshot and stay out of persisted layers and settings backups.

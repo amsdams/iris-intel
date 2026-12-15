@@ -13,8 +13,9 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
   Advanced statistics lists individual AP sources.
 - Give Portal Details sections shared headings and spacing. Portal activity now uses expandable rows with dividers.
 - Show Mods and Resonators before collapsible Details, with Linked portals below Advanced statistics.
-- Enable drawn links and markers under System → Customize → Map. Enabled tools appear directly in the Map menu and in
-  Portal Details when drawings match the selected portal. Layers → Detail overlays keeps a separate map visibility preference.
+- Enable Drawn links, Drawn markers, Portal counts, Portals list, and Viewport scores under System → Customize → Optional tools.
+  Enabled drawing tools appear directly in Map and in Portal Details when drawings match the selected portal. Layers → Detail
+  overlays keeps a separate map visibility preference. Pin optional shortcuts and Pin default shortcuts both group their controls by menu.
 - Preview a linked portal's live link without leaving the current portal selected, and briefly reveal a hidden
   drawing from its Portal Details row.
 - Show the starting portal by name while drawing a link and require a different destination. Tap a portal's AP

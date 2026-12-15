@@ -1,3 +1,4 @@
+import {DEFAULT_OPTIONAL_TOOL_AVAILABILITY} from './menu-registry';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import * as settings from './storage-settings';
 import {DEFAULT_LAYER_SETTINGS} from '../map/layers/layer-registry';
@@ -94,7 +95,7 @@ describe('preference persistence boundaries', () => {
     expect(Object.fromEntries(values)).toEqual({
       'iitc-iris:map-view': JSON.stringify(defaultMapView()),
       [settings.LAYER_SETTINGS_STORAGE_KEY]: JSON.stringify({...DEFAULT_LAYER_SETTINGS,
-        drawingTools: {drawLinks: true, drawMarkers: true}}),
+        optionalTools: DEFAULT_OPTIONAL_TOOL_AVAILABILITY}),
       [settings.HIGHLIGHTER_SETTINGS_STORAGE_KEY]: '{"active":"history-visited"}',
       [settings.DATA_SOURCE_STORAGE_KEY]: 'live',
       [settings.LIFECYCLE_SETTINGS_STORAGE_KEY]: '{"iitcMovementDelay":true}',

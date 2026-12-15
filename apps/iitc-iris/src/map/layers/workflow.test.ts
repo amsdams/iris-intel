@@ -56,7 +56,7 @@ describe('Layer settings workflow lifecycle', () => {
       {type: IITC_IRIS_MESSAGES.layerSettings, sentAt: 100, layerSettings: settings, baseLayerId: 'osm'},
       {type: IITC_IRIS_MESSAGES.layerSettings, sentAt: 100, highlighterSettings: {active: 'level-color'}},
     ]);
-    expect(JSON.parse(storage.getItem(LAYER_SETTINGS_STORAGE_KEY) ?? 'null')).toEqual({...settings, drawingTools: layers.drawingTools});
+    expect(JSON.parse(storage.getItem(LAYER_SETTINGS_STORAGE_KEY) ?? 'null')).toEqual({...settings, optionalTools: layers.optionalTools});
     await act(() => render(h(Host, {}), root));
     expect(postMessage).toHaveBeenCalledTimes(2);
   });
@@ -64,21 +64,32 @@ describe('Layer settings workflow lifecycle', () => {
   it('keeps drawing visibility and global availability independent in storage and on the map', async () => {
     await act(() => render(h(Host, {}), root));
     await act(() => layers.toggleLayerSetting('drawnLinks'));
-    expect(layers.drawingTools.drawLinks).toBe(true);
+    expect(layers.optionalTools.drawLinks).toBe(true);
     expect(postMessage.mock.lastCall?.[0].layerSettings?.drawnLinks).toBe(false);
 
-    await act(() => layers.toggleDrawingTool('drawMarkers'));
+    await act(() => layers.toggleOptionalTool('drawMarkers'));
     expect(layers.layerSettings.drawnMarkers).toBe(true);
     expect(postMessage.mock.lastCall?.[0].layerSettings?.drawnMarkers).toBe(false);
-    await act(() => layers.toggleDrawingTool('drawMarkers'));
+    await act(() => layers.toggleOptionalTool('drawMarkers'));
     expect(postMessage.mock.lastCall?.[0].layerSettings).toMatchObject({drawnLinks: false, drawnMarkers: true});
 
-    await act(() => layers.toggleDrawingTool('drawLinks'));
-    await act(() => layers.toggleDrawingTool('drawLinks'));
+    await act(() => layers.toggleOptionalTool('drawLinks'));
+    await act(() => layers.toggleOptionalTool('drawLinks'));
     expect(postMessage.mock.lastCall?.[0].layerSettings?.drawnLinks).toBe(false);
     expect(JSON.parse(storage.getItem(LAYER_SETTINGS_STORAGE_KEY) ?? 'null')).toMatchObject({
-      drawnLinks: false, drawnMarkers: true, drawingTools: {drawLinks: true, drawMarkers: true},
+      drawnLinks: false, drawnMarkers: true, optionalTools: {drawLinks: true, drawMarkers: true},
     });
+  });
+
+  it('persists menu-only availability without sending a map layer update', async () => {
+    await act(() => render(h(Host, {}), root));
+    postMessage.mockClear();
+    await act(() => layers.toggleOptionalTool('scoreboard'));
+    expect(layers.optionalTools.scoreboard).toBe(false);
+    expect(JSON.parse(storage.getItem(LAYER_SETTINGS_STORAGE_KEY) ?? 'null')).toMatchObject({
+      optionalTools: {scoreboard: false},
+    });
+    expect(postMessage).not.toHaveBeenCalled();
   });
 
   it('sends portal insights to the map without persisting them', async () => {

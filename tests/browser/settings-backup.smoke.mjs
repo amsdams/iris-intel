@@ -13,7 +13,7 @@ test('pin presets apply and a copied settings backup restores pins, layers and a
   await planning.click();
   await expect(planning).toHaveAttribute('aria-pressed', 'true');
   await expect(sheetMenu.getByRole('button', {name: 'More tools', exact: true})).toHaveCount(0);
-  await panel.getByRole('group', {name: 'Pin Map tools'}).getByRole('checkbox', {name: 'Layers', exact: true}).uncheck();
+  await panel.getByRole('group', {name: 'Pin default shortcuts'}).getByRole('group', {name: 'Map', exact: true}).getByRole('checkbox', {name: 'Layers', exact: true}).uncheck();
   await expect(planning).toHaveAttribute('aria-pressed', 'false');
   await expect(panel).toContainText('Custom pin selection');
 

@@ -26,7 +26,7 @@ It uses live Intel with OSM/OpenFreeMap base maps; UI theme and text size are in
   portals by those metrics, faction, health, and missing resonators. Attack + capture AP on a friendly portal
   estimates what an opponent could earn.
 - In **Portal Details**, preview live links in **Linked portals** and edit or remove matching saved drawings in
-  **Draw Tools**. Enable the drawing tools under **System → Customize → Map** and control their map visibility under
+  **Draw Tools**. Enable the drawing tools under **System → Customize → Optional tools** and control their map visibility under
   **Map → Layers → Detail overlays**.
 - In **COMM → Filters → Watched agents**, mark chat and activity rows in the current view. Use **Map → Layers → Detail overlays → Track players** to pause player tracking while keeping COMM available.
 

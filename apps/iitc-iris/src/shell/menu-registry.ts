@@ -3,9 +3,6 @@ import type {IitcIrisCommTab} from '../messages';
 
 export const DRAWING_TOOL_IDS = ['drawLinks', 'drawMarkers'] as const;
 export type DrawingToolId = typeof DRAWING_TOOL_IDS[number];
-export type DrawingToolAvailability = Record<DrawingToolId, boolean>;
-export const DEFAULT_DRAWING_TOOL_AVAILABILITY: DrawingToolAvailability = {drawLinks: true, drawMarkers: true};
-
 export type IitcIrisPrimaryMenuId = 'selected' | 'map' | 'agent' | 'comm' | 'system';
 export type IitcIrisSidePanelId = 'agent' | 'comm' | 'scores' | 'missions' | 'inventory' | 'passcode';
 export type IitcIrisSelectedKind = 'portal' | 'link' | 'field';
@@ -44,10 +41,11 @@ export interface IitcIrisSheetRegistryEntry {
   sidePanel?: boolean;
   pinnable?: boolean;
   defaultPinned?: boolean;
+  defaultEnabled?: boolean;
   legacyOptional?: boolean;
 }
 
-export type IitcIrisMenuTool = Pick<IitcIrisSheetRegistryEntry, 'label' | 'title' | 'primaryMenu' | 'defaultPinned' | 'legacyOptional'> & (
+export type IitcIrisMenuTool = Pick<IitcIrisSheetRegistryEntry, 'label' | 'title' | 'primaryMenu' | 'pinnable' | 'defaultPinned' | 'legacyOptional'> & (
   | {id: IitcIrisSheetId; sheet: IitcIrisSheetId}
   | {id: `comm:${IitcIrisCommTab}`; commTab: IitcIrisCommTab}
   | {id: 'locate' | 'selectedDetails' | 'portalMissions'}
@@ -62,17 +60,17 @@ export const PRIMARY_MENU_REGISTRY: IitcIrisPrimaryMenuRegistryEntry[] = [
   {id: 'system', label: 'System', shortcut: 'S'},
 ];
 
-export const SHEET_REGISTRY: IitcIrisSheetRegistryEntry[] = [
+const REGISTERED_SHEETS = [
   {id: 'map', label: 'Map', title: 'Map', primaryMenu: 'map'},
   {id: 'search', label: 'Search', title: 'Search', primaryMenu: 'map', pinnable: true, defaultPinned: true},
   {id: 'missions', label: 'Missions', title: 'Missions', primaryMenu: 'map', sidePanel: true, pinnable: true, defaultPinned: true},
   {id: 'scores', label: 'Regional scores', title: 'Regional scores', primaryMenu: 'map', sidePanel: true, pinnable: true, defaultPinned: true},
   {id: 'layers', label: 'Layers', title: 'Layers', primaryMenu: 'map', pinnable: true, defaultPinned: true},
-  {id: 'portalCounts', label: 'Counts', title: 'Portal counts', primaryMenu: 'map', pinnable: true, legacyOptional: true},
-  {id: 'portalsList', label: 'List', title: 'Portals list', primaryMenu: 'map', pinnable: true, legacyOptional: true},
-  {id: 'scoreboard', label: 'Viewport scores', title: 'Viewport scores', primaryMenu: 'map', pinnable: true, legacyOptional: true},
-  {id: 'drawLinks', label: 'Links', title: 'Drawn links', primaryMenu: 'map'},
-  {id: 'drawMarkers', label: 'Markers', title: 'Drawn markers', primaryMenu: 'map'},
+  {id: 'portalCounts', label: 'Counts', title: 'Portal counts', primaryMenu: 'map', pinnable: true, legacyOptional: true, defaultEnabled: true},
+  {id: 'portalsList', label: 'List', title: 'Portals list', primaryMenu: 'map', pinnable: true, legacyOptional: true, defaultEnabled: true},
+  {id: 'scoreboard', label: 'Viewport scores', title: 'Viewport scores', primaryMenu: 'map', pinnable: true, legacyOptional: true, defaultEnabled: true},
+  {id: 'drawLinks', label: 'Links', title: 'Drawn links', primaryMenu: 'map', pinnable: false, defaultEnabled: true},
+  {id: 'drawMarkers', label: 'Markers', title: 'Drawn markers', primaryMenu: 'map', pinnable: false, defaultEnabled: true},
   {id: 'view', label: 'Controls', title: 'Controls', primaryMenu: 'map', pinnable: true, defaultPinned: true},
   {id: 'portal', label: 'Details', title: 'Portal details', primaryMenu: 'selected', selectedKind: 'portal'},
   {id: 'selectedLink', label: 'Details', title: 'Link details', primaryMenu: 'selected', selectedKind: 'link'},
@@ -86,7 +84,29 @@ export const SHEET_REGISTRY: IitcIrisSheetRegistryEntry[] = [
   {id: 'system', label: 'Diagnostics', title: 'Diagnostics', primaryMenu: 'system', pinnable: true, defaultPinned: true},
   {id: 'help', label: 'Shortcuts', title: 'Shortcuts', primaryMenu: 'system', pinnable: true, defaultPinned: true},
   {id: 'about', label: 'About', title: 'About IRIS', primaryMenu: 'system', pinnable: true, defaultPinned: true},
-];
+] satisfies IitcIrisSheetRegistryEntry[];
+
+export const SHEET_REGISTRY: readonly IitcIrisSheetRegistryEntry[] = REGISTERED_SHEETS;
+
+// A tool with an availability default has a saved Enable setting. Shortcut placement is independent.
+type OptionalToolEntry = Extract<typeof REGISTERED_SHEETS[number], {defaultEnabled: boolean}>;
+export type OptionalToolId = OptionalToolEntry['id'];
+export type OptionalToolAvailability = Record<OptionalToolId, boolean>;
+export const OPTIONAL_TOOL_REGISTRY = REGISTERED_SHEETS.filter(
+  (entry): entry is OptionalToolEntry => 'defaultEnabled' in entry,
+);
+export const OPTIONAL_TOOL_IDS = OPTIONAL_TOOL_REGISTRY.map(entry => entry.id);
+export const DEFAULT_OPTIONAL_TOOL_AVAILABILITY = Object.fromEntries(
+  OPTIONAL_TOOL_REGISTRY.map(entry => [entry.id, entry.defaultEnabled]),
+) as OptionalToolAvailability;
+
+export function isOptionalTool(id: IitcIrisToolId): id is OptionalToolId {
+  return OPTIONAL_TOOL_IDS.some(tool => tool === id);
+}
+
+export function isToolEnabled(id: IitcIrisToolId, optionalTools: OptionalToolAvailability): boolean {
+  return !isOptionalTool(id) || optionalTools[id];
+}
 
 const SIDE_PANEL_IDS_IN_UI_ORDER: IitcIrisSidePanelId[] = ['agent', 'comm', 'scores', 'missions', 'inventory', 'passcode'];
 
@@ -102,7 +122,7 @@ export function isDrawingTool(id: IitcIrisToolId): id is DrawingToolId {
   return DRAWING_TOOL_IDS.some(tool => tool === id);
 }
 
-const SHEET_TOOLS = SHEET_REGISTRY.filter(entry => entry.pinnable || isDrawingTool(entry.id))
+const SHEET_TOOLS = SHEET_REGISTRY.filter(entry => entry.pinnable || entry.defaultEnabled !== undefined)
   .map(entry => ({...entry, sheet: entry.id}));
 
 export const MENU_TOOL_REGISTRY: IitcIrisMenuTool[] = [
@@ -118,7 +138,7 @@ export const MENU_TOOL_REGISTRY: IitcIrisMenuTool[] = [
   ...SHEET_TOOLS.filter(entry => entry.primaryMenu === 'system'),
 ];
 
-export const PINNABLE_TOOL_REGISTRY = MENU_TOOL_REGISTRY.filter(entry => !isDrawingTool(entry.id));
+export const PINNABLE_TOOL_REGISTRY = MENU_TOOL_REGISTRY.filter(entry => entry.pinnable !== false);
 
 export function isPrimaryMenuId(value: unknown): value is IitcIrisPrimaryMenuId {
   return PRIMARY_MENU_REGISTRY.some((entry) => entry.id === value);

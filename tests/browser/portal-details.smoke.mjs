@@ -55,11 +55,10 @@ test('disabled drawing tools stay out of Portal Details and reappear with their 
   await drawnLinks.uncheck();
   await expect.poll(drawnLayers).toBe(1);
   await openPanel(page, 'System', 'Customize');
-  const enabled = page.getByRole('group', {name: 'Enabled Draw Tools'});
-  const mapPins = page.getByRole('group', {name: 'Pin Map tools'});
+  const enabled = page.getByRole('group', {name: 'Optional tools'}).getByRole('group', {name: 'Enable tools'});
+  const mapPins = page.getByRole('group', {name: 'Pin default shortcuts'}).getByRole('group', {name: 'Map', exact: true});
   await expect(mapPins.getByRole('checkbox', {name: /^(Links|Markers)$/})).toHaveCount(0);
-  await expect(mapPins.locator('..').getByRole('group', {name: 'Enabled Draw Tools'})).toBeVisible();
-  await expect(enabled.getByRole('checkbox')).toHaveCount(2);
+  await expect(enabled.getByRole('checkbox')).toHaveCount(5);
   await expect(enabled.getByRole('checkbox', {name: 'Drawn links'})).toBeChecked();
   await enabled.getByRole('checkbox', {name: 'Drawn links'}).uncheck();
   await expect.poll(drawnLayers).toBe(1);

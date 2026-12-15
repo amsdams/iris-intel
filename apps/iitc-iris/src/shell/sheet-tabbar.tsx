@@ -1,11 +1,11 @@
 import {h, type RefObject} from 'preact';
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {
-  isDrawingTool,
   MENU_TOOL_REGISTRY,
   PRIMARY_MENU_REGISTRY,
   SELECTED_MENU_SHEET_REGISTRY,
-  type DrawingToolId,
+  isToolEnabled,
+  type OptionalToolAvailability,
   type IitcIrisMenuTool,
   type IitcIrisPrimaryMenuId,
   type IitcIrisSheetId,
@@ -15,7 +15,7 @@ import type {IitcIrisCommState, IitcIrisCommTab, IitcIrisMissionsState} from '..
 
 interface IitcIrisSheetTabBarProps {
   pinnedTools: readonly IitcIrisToolId[];
-  disabledDrawingTools: readonly DrawingToolId[];
+  optionalTools: OptionalToolAvailability;
   closeToolMenuRef: RefObject<(() => boolean) | null>;
   activePrimaryMenu: IitcIrisPrimaryMenuId;
   togglePrimaryMenu: (id: IitcIrisPrimaryMenuId) => void;
@@ -34,7 +34,7 @@ interface IitcIrisSheetTabBarProps {
 
 export function IitcIrisSheetTabBar({
   pinnedTools,
-  disabledDrawingTools,
+  optionalTools,
   closeToolMenuRef,
   activePrimaryMenu,
   togglePrimaryMenu,
@@ -60,10 +60,10 @@ export function IitcIrisSheetTabBar({
     : PRIMARY_MENU_REGISTRY.find(menu => menu.id === activePrimaryMenu)?.label;
   const selectedDetails = SELECTED_MENU_SHEET_REGISTRY.find(entry => entry.selectedKind === selectedKind)?.id;
   const tools = MENU_TOOL_REGISTRY.filter(entry => entry.primaryMenu === activePrimaryMenu
-    && !disabledDrawingTools.some(id => id === entry.id)
+    && isToolEnabled(entry.id, optionalTools)
     && (entry.id !== 'selectedDetails' || selectedDetails)
     && (entry.id !== 'portalMissions' || selectedKind === 'portal'));
-  const shownInMenuRow = (entry: IitcIrisMenuTool): boolean => isDrawingTool(entry.id) || pinnedTools.includes(entry.id);
+  const shownInMenuRow = (entry: IitcIrisMenuTool): boolean => entry.pinnable === false || pinnedTools.includes(entry.id);
   const menuRowTools = tools.filter(shownInMenuRow);
   const moreTools = tools.filter(entry => !shownInMenuRow(entry));
   const showToolMenu = group === activePrimaryMenu && moreTools.length > 0;
@@ -111,7 +111,7 @@ export function IitcIrisSheetTabBar({
     for (const child of row.children) observer.observe(child);
     row.addEventListener('scroll', update, {passive: true});
     return (): void => {observer.disconnect(); row.removeEventListener('scroll', update);};
-  }, [activePrimaryMenu, selectedKind, pinnedTools, disabledDrawingTools]);
+  }, [activePrimaryMenu, selectedKind, pinnedTools, optionalTools]);
   const renderToolButton = (
     id: IitcIrisToolId,
     label: string,

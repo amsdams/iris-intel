@@ -89,21 +89,31 @@ describe('content-storage-settings', () => {
     window.localStorage.setItem('iitc-iris:layer-settings', JSON.stringify({drawnLinks: false, drawnMarkers: true}));
     const migrated = loadStoredLayerPreferences();
     expect(migrated).toMatchObject({layers: {drawnLinks: false, drawnMarkers: true},
-      drawingTools: {drawLinks: true, drawMarkers: false}});
-    storeLayerSettings(migrated.layers, {...migrated.drawingTools, drawMarkers: true});
+      optionalTools: {drawLinks: true, drawMarkers: false}});
+    storeLayerSettings(migrated.layers, {...migrated.optionalTools, drawMarkers: true});
     expect(window.localStorage.getItem('iitc-iris:disabled-drawing-tools')).toBeNull();
     expect(loadStoredLayerPreferences()).toMatchObject({layers: {drawnLinks: false, drawnMarkers: true},
-      drawingTools: {drawLinks: true, drawMarkers: true}});
+      optionalTools: {drawLinks: true, drawMarkers: true}});
+  });
+
+  it('keeps prior drawing availability and enables new optional tools on upgrade', () => {
+    window.localStorage.setItem('iitc-iris:layer-settings', JSON.stringify({
+      drawnLinks: false, drawingTools: {drawLinks: true, drawMarkers: false},
+    }));
+    expect(loadStoredLayerPreferences()).toMatchObject({
+      layers: {drawnLinks: false},
+      optionalTools: {drawLinks: true, drawMarkers: false, portalCounts: true, portalsList: true, scoreboard: true},
+    });
   });
 
   it('keeps existing overlay preferences and enables drawing tools by default on upgrade', () => {
     window.localStorage.setItem('iitc-iris:layer-settings', JSON.stringify({drawnLinks: false, drawnMarkers: true}));
     const migrated = loadStoredLayerPreferences();
     expect(migrated).toMatchObject({layers: {drawnLinks: false, drawnMarkers: true},
-      drawingTools: {drawLinks: true, drawMarkers: true}});
-    storeLayerSettings(migrated.layers, {...migrated.drawingTools, drawMarkers: false});
+      optionalTools: {drawLinks: true, drawMarkers: true}});
+    storeLayerSettings(migrated.layers, {...migrated.optionalTools, drawMarkers: false});
     expect(loadStoredLayerPreferences()).toMatchObject({layers: {drawnLinks: false, drawnMarkers: true},
-      drawingTools: {drawLinks: true, drawMarkers: false}});
+      optionalTools: {drawLinks: true, drawMarkers: false}});
   });
 
   it('persists and loads active sheet and boolean flags', () => {

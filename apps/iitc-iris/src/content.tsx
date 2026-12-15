@@ -20,8 +20,7 @@ import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from
 import './iitc-iris.css';
 import {PORTAL_HIGHLIGHTER_REGISTRY} from './map/layers/highlighter-registry';
 import {
-  DRAWING_TOOL_IDS,
-  DEFAULT_DRAWING_TOOL_AVAILABILITY,
+  DEFAULT_OPTIONAL_TOOL_AVAILABILITY,
   getPrimaryMenuId,
   SIDE_PANEL_REGISTRY,
   type IitcIrisPrimaryMenuId,
@@ -171,7 +170,12 @@ function App(): h.JSX.Element {
   const [systemCopyStatus, setSystemCopyStatus] = useCopyFeedbackStatus();
   const [contextCopyStatus, setContextCopyStatus] = useCopyFeedbackStatus();
   const [portalCopyStatus, setPortalCopyStatus] = useCopyFeedbackStatus();
-  const navigation = useShellNavigation(postIitcMessage);
+  const layers = useLayerSettingsWorkflow(postIitcMessage);
+  const {baseLayerId, baseLayerNotice, dismissBaseLayerNotice, handleBaseLayerStatus,
+    layerSettings, optionalTools, highlighterSettings, setBaseLayerId, toggleLayerSetting, toggleOptionalTool,
+    restoreOptionalTools, setPortalInsights, restoreLayerSettings, selectPortalHighlighter} = layers;
+  const {drawLinks: drawLinksEnabled, drawMarkers: drawMarkersEnabled} = optionalTools;
+  const navigation = useShellNavigation(postIitcMessage, optionalTools);
   const {activeSheet, activeSidePanel, portalImageOpen, setActiveSheet, setActiveSidePanel, setPortalImageOpen,
     openSheet, toggleSheet, closeSheetToMap, closeSheets, openSearch} = navigation;
   const closeSidePanel = closeSheetToMap;
@@ -202,18 +206,12 @@ function App(): h.JSX.Element {
   const {commDraft, setCommDraft, commListRef, commNewBelow, commUserAtBottom, refreshComm,
     requestOlderComm, handleCommScroll, jumpCommToLatest, sendComm, addCommNickname} = commUi;
   const [passcodeDraft, setPasscodeDraft] = useState('');
-  const layers = useLayerSettingsWorkflow(postIitcMessage);
-  const {baseLayerId, baseLayerNotice, dismissBaseLayerNotice, handleBaseLayerStatus,
-    layerSettings, drawingTools, highlighterSettings, setBaseLayerId, toggleLayerSetting, toggleDrawingTool,
-    restoreDrawingTools, setPortalInsights, restoreLayerSettings, selectPortalHighlighter} = layers;
-  const {drawLinks: drawLinksEnabled, drawMarkers: drawMarkersEnabled} = drawingTools;
-  const disabledDrawingTools = useMemo(() => DRAWING_TOOL_IDS.filter(id => !drawingTools[id]), [drawingTools]);
   const enabledDrawToolsItems = useMemo(() => drawToolsItems.filter(item =>
     item.type === 'polyline' ? drawLinksEnabled : drawMarkersEnabled), [drawToolsItems, drawLinksEnabled, drawMarkersEnabled]);
   const restoreSettings = (backup: SettingsBackup): void => {
     if (backup.pinnedTools) setPinnedTools(backup.pinnedTools);
     if (backup.layers) restoreLayerSettings(backup.layers);
-    if (backup.drawingTools) restoreDrawingTools(backup.drawingTools);
+    if (backup.optionalTools) restoreOptionalTools(backup.optionalTools);
     if (backup.highlighter) selectPortalHighlighter(backup.highlighter);
     if (backup.appearance?.theme) setUiTheme(backup.appearance.theme);
     if (backup.appearance?.textSize) setTextSize(backup.appearance.textSize);
@@ -531,8 +529,7 @@ function App(): h.JSX.Element {
   useEffect(() => {
     if (!drawLinksEnabled) setDrawToolsLinkStart(null);
     if (!drawMarkersEnabled) setEditingDrawToolsMarkerIndex(null);
-    if ((!drawLinksEnabled && activeSheet === 'drawLinks') || (!drawMarkersEnabled && activeSheet === 'drawMarkers')) closeSheetToMap();
-  }, [activeSheet, closeSheetToMap, drawLinksEnabled, drawMarkersEnabled, setDrawToolsLinkStart, setEditingDrawToolsMarkerIndex]);
+  }, [drawLinksEnabled, drawMarkersEnabled, setDrawToolsLinkStart, setEditingDrawToolsMarkerIndex]);
 
   useEffect(() => {
     postIitcMessage({type: IITC_IRIS_MESSAGES.drawTools, drawToolsAction: 'clearPreview'});
@@ -850,14 +847,14 @@ function App(): h.JSX.Element {
       {activeSheet === 'about' && <AboutPanel closeAbout={closeSheetToMap} />}
       {activeSheet === 'panelSettings' && <CustomizePanel
         pinnedTools={pinnedTools}
-        disabledDrawingTools={disabledDrawingTools}
-        toggleDrawingTool={toggleDrawingTool}
+        optionalTools={optionalTools}
+        toggleOptionalTool={toggleOptionalTool}
         togglePin={togglePin}
         applyPinPreset={applyPinPreset}
-        restoreDefaults={() => {restoreDefaults(); restoreDrawingTools(DEFAULT_DRAWING_TOOL_AVAILABILITY);}}
+        restoreDefaults={() => {restoreDefaults(); restoreOptionalTools(DEFAULT_OPTIONAL_TOOL_AVAILABILITY);}}
         hasDefaultPins={hasDefaultPins}
         closePanels={closeSheets}
-        settings={{pinnedTools, layers: layerSettings, drawingTools, highlighter: highlighterSettings.active,
+        settings={{pinnedTools, layers: layerSettings, optionalTools, highlighter: highlighterSettings.active,
           appearance: {theme: uiTheme, textSize, baseLayer: baseLayerId}}}
         restoreSettings={restoreSettings}
       />}
@@ -908,7 +905,7 @@ function App(): h.JSX.Element {
       )}
       <IitcIrisSheetTabBar
         pinnedTools={pinnedTools}
-        disabledDrawingTools={disabledDrawingTools}
+        optionalTools={optionalTools}
         closeToolMenuRef={closeToolMenuRef}
         activePrimaryMenu={activePrimaryMenu}
         togglePrimaryMenu={togglePrimaryMenu}
