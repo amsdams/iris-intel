@@ -10,24 +10,26 @@ Done/release history lives in [CHANGELOG](../CHANGELOG.md); goals and completion
 
 The [release audit](iitc-iris/release-audit.md) verified the published APK, update metadata and browser archives
 and exercised settings backup restoration. It also records the successful Gradle dependency submission and alert
-resolution. The maintainer accepted Search and Passcode keyboard actions on Android and completed the usability
-and live-behavior review using prior hands-on tests and the automated coverage review.
+resolution. The maintainer accepted Search and Passcode keyboard actions on Android, small-screen menus, settings
+backup, live COMM, and session recovery based on hands-on testing and the automated coverage review.
 
 - **Portal Details and Portal insights.** The feature branch adds linked portal previews, local drawing actions,
-  and map badges and filters. Complete the browser smoke checks for this batch before merging.
+  and map badges and filters. The full browser suite passed. A hands-on check of the feature branch remains before merging.
 
 ## Next
 
 Collect feedback from other users before expanding portal analysis or standardizing tool switches across Customize.
-Keep major Preact/Vite/Vitest/TypeScript/Stylelint upgrades separate, including peer ranges and Leaflet's private canvas seam.
+Keep major Preact/Vite/Vitest/TypeScript/Stylelint upgrades separate, including peer ranges and Leaflet's private
+canvas seam.
 
 ## Later
 
-- **Automate Android security pin cleanup after the next stable Android Gradle Plugin (AGP) release.** On AGP upgrade PRs, including Dependabot PRs,
-  resolve the AGP build-script and Android Lint classpaths in a temporary checkout with each security override removed
-  in turn. Report which overrides can be removed and generate a cleanup patch for the same PR when every affected
-  classpath resolves a patched version or drops the affected dependency. Use the existing Android checks to validate
-  the cleanup. Start with HttpClient, which resolved to 4.5.14 for AGP while Lint still resolved 4.5.6 through HttpMime.
+- **Automate Android security pin cleanup after the next stable Android Gradle Plugin (AGP) release.** On AGP
+  upgrade PRs, including Dependabot PRs, resolve the AGP build-script and Android Lint classpaths in a temporary
+  checkout with each security override removed in turn. Report which overrides can be removed and generate a cleanup
+  patch for the same PR when every affected classpath resolves a patched version or drops the affected dependency.
+  Use the existing Android checks to validate the cleanup. Start with HttpClient, which resolved to 4.5.14 for AGP
+  while Lint still resolved 4.5.6 through HttpMime.
   Confirm the patched dependency graph after the change lands on `main`. [Dependency submission workflow](../.github/workflows/gradle-dependency-submission.yml)
 
 - **Android release checks.** Check the update prompt from build `1978` when the next signed APK ships. The signing
@@ -37,17 +39,15 @@ Keep major Preact/Vite/Vitest/TypeScript/Stylelint upgrades separate, including 
 Keep the current feature set focused. Defer Draw Tools parity, mission planning and additional map analysis until
 user feedback identifies a concrete need. Prioritize making existing tools easier to find and use on small screens.
 
-Recovery and test-gap follow-ups are deferred until relevant changes or a reproducible problem justify them.
+Revisit accepted workflows when a relevant change or a reproducible problem justifies it.
 
 | Area | Remaining options / constraints |
 | --- | --- |
-| Request recovery | Verify live session expiry/logout/subscription transitions, retaining preferences and pausing automatic work during auth recovery. |
 | Test gaps | Expand CI browser coverage when needed. Add visual baselines and workbench compositions for concrete gaps. |
 | Tracker | Nearby marker overlaps and player-level inference remain optional. |
-| Saved data | Verify cross-device copying and restoration for settings backups. Saved views and bookmarks are stored locally outside the settings backup. |
 | Missions | Personal completion/waypoint checklist, distance-to-start, uniques/history and consistent First/waypoint focus. |
 | Draw Tools | Polygon/circle UI, edit events/handles, Snap import cleanup, palette/options, stock `pls` and dependent APIs. |
-| COMM | Compare live send and history, measure catch-up and retention, and consider grouped events. |
+| COMM | Consider grouped events if testers identify a need. |
 | Map / planning | Distance, minimap/scale/zoom controls, privacy/KML, richer search/context actions, and tidy/fly/done workflows. If testers want multi-stop planning, consider a reorderable list of selected portals that builds on the existing directions handoff. [Portal Route](https://github.com/mdiehn/iitc-plugin-portal-route) |
 | Analysis / styles | Additional columns/export and high-level, ornament, ownership/weakness, inactive/moved, bookmark/uniques highlighters. |
 | Extensibility | Public plugin/hooks/toolbox/layer/highlighter/Leaflet.draw APIs only for a concrete consumer; compare core/plugins and guard consequential bridge payloads. |

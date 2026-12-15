@@ -133,9 +133,7 @@ test('enabled drawing tools remain in the Map menu with legacy menu preferences'
   await expect(secondary(page).getByRole('button', {name: 'Markers', exact: true})).toHaveAttribute('aria-pressed', 'true');
   await expect(secondary(page).getByRole('button', {name: 'Links', exact: true})).toBeVisible();
   await expect(secondary(page).getByRole('button', {name: 'Layers', exact: true})).toBeVisible();
-  await more(page).click();
-  await expect(page.getByRole('group', {name: 'More Map tools'})
-    .getByRole('button', {name: /^(Links|Markers)$/})).toHaveCount(0);
+  await expect(more(page)).toHaveCount(0);
   await open(page, 'System', 'Customize');
   await expect(settings(page).getByRole('checkbox', {name: 'Markers', exact: true})).toHaveCount(0);
   await expect(settings(page).getByRole('checkbox', {name: 'Links', exact: true})).toHaveCount(0);
