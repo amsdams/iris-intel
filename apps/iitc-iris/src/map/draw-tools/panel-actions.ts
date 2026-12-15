@@ -14,11 +14,14 @@ import {
 import {
   DRAW_TOOLS_DEFAULT_COLOR,
   getDrawToolsItemCenter,
+  isSameDrawToolsPoint,
+  type DrawToolsLinkStart,
 } from './draw-tools';
 
 export interface DrawToolsTargetLatLng {
   lat: number;
   lng: number;
+  label?: string;
 }
 
 export function addDrawToolsMarkerAction(
@@ -52,8 +55,8 @@ export function renameDrawToolsMarkerAction(
 
 export function addDrawToolsLinkPointAction(
   targetLatLng: DrawToolsTargetLatLng | null,
-  drawToolsLinkStart: IitcIrisDrawToolsLatLng | null,
-  setLinkStart: (start: IitcIrisDrawToolsLatLng | null) => void,
+  drawToolsLinkStart: DrawToolsLinkStart | null,
+  setLinkStart: (start: DrawToolsLinkStart | null) => void,
   setClearConfirm: (confirm: 'polyline' | 'marker' | null) => void,
   postAction: (message: Omit<IitcIrisMessage, 'type'>) => void,
   setStatus: (status: string) => void
@@ -62,6 +65,10 @@ export function addDrawToolsLinkPointAction(
   if (!drawToolsLinkStart) {
     setLinkStart(targetLatLng);
     setStatus('draw link start set');
+    return;
+  }
+  if (isSameDrawToolsPoint(drawToolsLinkStart, targetLatLng)) {
+    setStatus('Choose a different destination portal.');
     return;
   }
   setClearConfirm(null);
@@ -136,11 +143,12 @@ export function centerDrawToolsItemAction(
   cameraZoom: number,
   setMapView: (lat: number, lng: number, zoom?: number) => void,
   postAction: (message: Omit<IitcIrisMessage, 'type'>) => void,
+  preview = false,
 ): void {
   const center = getDrawToolsItemCenter(item);
   setMapView(center.lat, center.lng, Math.max(cameraZoom, 15));
   postAction({
-    drawToolsAction: 'highlightIndex',
+    drawToolsAction: preview ? 'previewIndex' : 'highlightIndex',
     drawToolsIndex: item.storageIndex,
   });
 }
@@ -150,9 +158,10 @@ export function importDrawToolsItemsAction(
   importMerge: boolean,
   setClearConfirm: (confirm: 'polyline' | 'marker' | null) => void,
   postAction: (message: Omit<IitcIrisMessage, 'type'>) => void,
-  setImportStatus: (status: string) => void
+  setImportStatus: (status: string) => void,
+  itemType?: IitcIrisDrawToolsItem['type'],
 ): void {
-  const res = buildImportDrawToolsPayload(importText, importMerge);
+  const res = buildImportDrawToolsPayload(importText, importMerge, itemType);
   if (res.success) {
     postAction(res.payload);
     setClearConfirm(null);

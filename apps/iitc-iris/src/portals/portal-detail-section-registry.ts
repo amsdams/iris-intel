@@ -1,4 +1,4 @@
-export type IitcIrisPortalDetailSectionId = 'mods' | 'resonators' | 'facts';
+export type IitcIrisPortalDetailSectionId = 'mods' | 'resonators' | 'details' | 'facts';
 
 export interface IitcIrisPortalDetailSectionRegistryEntry {
   id: IitcIrisPortalDetailSectionId;
@@ -9,6 +9,7 @@ export interface IitcIrisPortalDetailSectionRegistryEntry {
 export const PORTAL_DETAIL_SECTION_REGISTRY: IitcIrisPortalDetailSectionRegistryEntry[] = [
   {id: 'mods', label: 'Mods', defaultOpen: true},
   {id: 'resonators', label: 'Resonators', defaultOpen: true},
+  {id: 'details', label: 'Details', defaultOpen: true},
   {id: 'facts', label: 'Facts', defaultOpen: false},
 ];
 

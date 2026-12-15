@@ -30,6 +30,7 @@ describe('content-draw-tools-actions', () => {
     expect(result?.payload).toEqual({
       drawToolsAction: 'rename',
       drawToolsIndex: 2,
+      drawToolsExpectedItem: item,
       drawToolsLabel: 'New Label',
     });
   });

@@ -3,7 +3,7 @@ import {MENU_PREFERENCES_STORAGE_KEY, loadPinnedTools} from './menu-preferences'
 
 const LEGACY_KEY = 'iitc-iris:hidden-panels';
 const V1_KEY = 'iitc-iris:menu-preferences:v1';
-const defaults = ['search', 'missions', 'scores', 'layers', 'locate', 'view', 'selectedDetails', 'portalMissions',
+const defaults = ['search', 'missions', 'scores', 'layers', 'locate', 'drawLinks', 'drawMarkers', 'view', 'selectedDetails', 'portalMissions',
   'agent', 'inventory', 'passcode', 'comm:all', 'comm:faction', 'comm:alerts', 'appearance', 'system', 'help', 'about'];
 
 function mockStorage(entries: [string, string][] = []): Map<string, string> {
@@ -30,7 +30,7 @@ describe('menu preferences', () => {
 
   it('preserves v1 placement while keeping newly customizable shortcuts pinned', () => {
     const stored = mockStorage([[V1_KEY, '{"pinnedTools":["drawMarkers","scores","locate"]}']]);
-    expect(loadPinnedTools()).toEqual(['search', 'scores', 'layers', 'locate', 'drawMarkers', 'view', 'selectedDetails', 'portalMissions',
+    expect(loadPinnedTools()).toEqual(['search', 'scores', 'layers', 'locate', 'drawLinks', 'drawMarkers', 'view', 'selectedDetails', 'portalMissions',
       'agent', 'inventory', 'comm:all', 'comm:faction', 'comm:alerts', 'appearance', 'system', 'help', 'about']);
     stored.set(MENU_PREFERENCES_STORAGE_KEY, '{"pinnedTools":[]}');
     expect(loadPinnedTools()).toEqual([]);
@@ -39,7 +39,7 @@ describe('menu preferences', () => {
   it('uses legacy placement when new preferences are missing or malformed', () => {
     const hidden = '["drawMarkers","layers","missions","unknown"]';
     const stored = mockStorage([[LEGACY_KEY, hidden]]);
-    const migrated = [...defaults.slice(0, 5), 'portalCounts', 'portalsList', 'scoreboard', 'drawLinks', ...defaults.slice(5)];
+    const migrated = [...defaults.slice(0, 5), 'portalCounts', 'portalsList', 'scoreboard', ...defaults.slice(5)];
     expect(loadPinnedTools()).toEqual(migrated);
     for (const malformed of ['not-json', 'null', '[]', '{"pinnedTools":null}']) {
       stored.set(MENU_PREFERENCES_STORAGE_KEY, malformed);

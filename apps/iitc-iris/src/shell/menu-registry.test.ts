@@ -1,11 +1,15 @@
 import {describe, expect, it} from 'vitest';
 import {
   AGENT_MENU_SHEET_REGISTRY,
+  DEFAULT_OPTIONAL_TOOL_AVAILABILITY,
   getPrimaryMenuId,
+  isToolEnabled,
   isPrimaryMenuId,
   isSheetId,
   isSidePanelId,
   MAP_MENU_SHEET_REGISTRY,
+  MENU_TOOL_REGISTRY,
+  OPTIONAL_TOOL_REGISTRY,
   PRIMARY_MENU_REGISTRY,
   SELECTED_MENU_SHEET_REGISTRY,
   SHEET_REGISTRY,
@@ -84,5 +88,22 @@ describe('IITC IRIS menu registry', () => {
     expect(getPrimaryMenuId('comm')).toBe('comm');
     expect(getPrimaryMenuId('scores')).toBe('map');
     expect(getPrimaryMenuId('layers')).toBe('map');
+  });
+
+  it('derives optional tool defaults and menu availability from the registered tools', () => {
+    expect(DEFAULT_OPTIONAL_TOOL_AVAILABILITY).toEqual({
+      portalCounts: true, portalsList: true, scoreboard: true, drawLinks: true, drawMarkers: true,
+    });
+    for (const {id, primaryMenu} of OPTIONAL_TOOL_REGISTRY) {
+      expect(MENU_TOOL_REGISTRY.find(entry => entry.id === id)).toMatchObject({primaryMenu, sheet: id});
+      expect(isToolEnabled(id, {...DEFAULT_OPTIONAL_TOOL_AVAILABILITY, [id]: false})).toBe(false);
+    }
+    expect(isToolEnabled('passcode', DEFAULT_OPTIONAL_TOOL_AVAILABILITY)).toBe(true);
+  });
+
+  it('offers both drawing shortcuts in the Map menu and pins them by default', () => {
+    for (const id of ['drawLinks', 'drawMarkers']) {
+      expect(MENU_TOOL_REGISTRY.find(entry => entry.id === id)).toMatchObject({primaryMenu: 'map', sheet: id, defaultPinned: true});
+    }
   });
 });

@@ -11,9 +11,9 @@ function seconds(value: number): string {
 export function PortalStatistics({details, showMap, summary = false}: {details: IitcIrisPortalDetailsState; showMap: () => void; summary?: boolean}): h.JSX.Element | null {
   const stats = details.statistics;
   if (!stats) return null;
-  if (summary) return <>
-    <span>link range</span>
-    <span title={`Base: ${number(stats.range.base)} m; link amp boost: ×${number(stats.range.boost)}`}>
+  if (summary) return <dl className="iitc-iris-portal-panel-grid iitc-iris-portal-glance" aria-label="Portal statistics at a glance">
+    <dt>Link range</dt>
+    <dd title={`Base: ${number(stats.range.base)} m; link amp boost: ×${number(stats.range.boost)}`}>
       <ActionButton disabled={stats.range.range <= 0} title="Zoom to portal link range"
         onClick={() => {
           window.postMessage({type: IITC_IRIS_MESSAGES.zoomPortalRange}, '*');
@@ -21,28 +21,33 @@ export function PortalStatistics({details, showMap, summary = false}: {details: 
         }}>
         {number(stats.range.range)} m
       </ActionButton>{!stats.range.isLinkable && ' (needs 8 resonators)'}
-    </span>
-    <span>energy</span><span>{number(stats.currentEnergy)} / {number(stats.totalEnergy)} XM</span>
-  </>;
-  return <>
-    <span>outgoing capacity</span><span>{number(stats.maxOutgoingLinks)} links</span>
-    <span>AP gain</span>
-    <span title={`Destroy resonators: ${stats.ap.resoAp}; links: ${stats.ap.linkAp}; fields: ${stats.ap.fieldAp}; capture and deploy: ${stats.ap.captureAp}`}>
-      {number(stats.ap.enemyAp)} attack + capture
-      {stats.ap.reclaimAp > 0 && <><br />Includes {number(stats.ap.reclaimAp)} reclaim AP</>}
-      {stats.friendly && stats.ap.friendlyAp !== undefined && <><br />{number(stats.ap.friendlyAp)} friendly
-        ({stats.ap.deployCount} deploy, {stats.ap.upgradeCount} upgrade)</>}
-    </span>
-    <span>hacks</span>
-    <span>{number(stats.hacks.count)} hacks; cooldown {stats.hacks.cooldown === undefined
+    </dd>
+    <dt>Energy</dt><dd>{number(stats.currentEnergy)} / {number(stats.totalEnergy)} XM</dd>
+    <dt>Attack + capture AP</dt><dd>{number(stats.ap.enemyAp)}</dd>
+    {stats.friendly && stats.ap.friendlyAp !== undefined &&
+      <><dt>Deploy + upgrade AP</dt><dd>{number(stats.ap.friendlyAp)}</dd></>}
+    <dt>Hack cooldown</dt><dd>{stats.hacks.cooldown === undefined
       ? `${seconds(stats.hacks.friendlyCooldown)} friendly / ${seconds(stats.hacks.enemyCooldown)} enemy`
-      : seconds(stats.hacks.cooldown)}
-      {stats.hacks.burnout !== undefined && <><br />Burnout: {seconds(stats.hacks.burnout)}</>}
-    </span>
-    {(stats.attack.forceAmplifier > 0 || stats.attack.frequency > 0) && <>
-      <span>attack modifiers</span><span>Force ×{number(stats.attack.forceAmplifier || 1)};
-        frequency ×{number(stats.attack.frequency || 1)}; hit bonus {number(stats.attack.hitBonus)}%</span>
-    </>}
-    <span>coverage</span><span>Link/field AP uses loaded map data. Hack times are calculated, not live timers.</span>
+      : seconds(stats.hacks.cooldown)}</dd>
+    <dt>Hacks before burnout</dt><dd>{number(stats.hacks.count)}
+      {stats.hacks.burnout !== undefined && ` · ${seconds(stats.hacks.burnout)} from first to last`}</dd>
+  </dl>;
+  return <>
+    <dl className="iitc-iris-portal-panel-grid" aria-label="Advanced portal statistics">
+      <dt>Outgoing link limit</dt><dd>{number(stats.maxOutgoingLinks)}</dd>
+      <dt>Destroy resonators</dt><dd>{number(stats.ap.resoAp)} AP</dd>
+      <dt>Destroy links</dt><dd>{number(stats.ap.linkAp)} AP</dd>
+      <dt>Destroy fields</dt><dd>{number(stats.ap.fieldAp)} AP</dd>
+      <dt>Capture and deploy</dt><dd>{number(stats.ap.captureAp)} AP</dd>
+      {stats.ap.reclaimAp > 0 && <><dt>Machina reclaim</dt><dd>{number(stats.ap.reclaimAp)} AP</dd></>}
+      {stats.friendly && stats.ap.upgradeCount !== undefined && <>
+        <dt>Estimated deployments</dt><dd>{number(stats.ap.deployCount)}</dd>
+        <dt>Estimated upgrades</dt><dd>{number(stats.ap.upgradeCount)}</dd>
+      </>}
+      {stats.attack.forceAmplifier > 0 && <><dt>Force amplifier</dt><dd>×{number(stats.attack.forceAmplifier)}</dd></>}
+      {stats.attack.frequency > 0 && <><dt>Attack frequency</dt><dd>×{number(stats.attack.frequency)}</dd></>}
+      {stats.attack.hitBonus > 0 && <><dt>Hit bonus</dt><dd>{number(stats.attack.hitBonus)}%</dd></>}
+    </dl>
+    <p className="iitc-iris-portal-stats-note">Link and field AP uses loaded map data. Hack times are estimates.</p>
   </>;
 }

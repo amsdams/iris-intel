@@ -1,5 +1,5 @@
 import L, {type Layer as LeafletLayer, type Map as LeafletMap} from 'leaflet';
-import type {IitcIrisLayerSettings, IitcIrisRenderPortal, IitcIrisRenderEntities} from '../../messages';
+import type {IitcIrisLayerSettings, IitcIrisPortalInsights, IitcIrisRenderPortal, IitcIrisRenderEntities} from '../../messages';
 import {IITC_TEAM_COLORS} from '../../iitc-colors';
 import {getLayerPane, type IitcIrisEntityLayerIndex, type IitcIrisMapLayers} from '../map-layers';
 import {getPortalLevel} from './portal-marker-style';
@@ -11,6 +11,7 @@ interface LabelOverlayOptions {
   getMap: () => LeafletMap | undefined;
   getLayerSettings: () => IitcIrisLayerSettings;
   getPortalKeyCount: (guid: string) => number | undefined;
+  getInsightBadge: (portal: IitcIrisRenderPortal, settings: IitcIrisPortalInsights) => string | undefined;
   getPortalRadius: (level: number | undefined, isPlaceholder: boolean) => number;
   syncEntityLayers: EntityLayerSync['syncEntityLayers'];
   clearRenderedLayers: (layers: LeafletLayer[]) => void;
@@ -24,17 +25,17 @@ interface PortalLabelOverlays {
 }
 
 /** Page-owned label indexes; Canvas resources remain map-owned. Reset forgets references, not layers. */
-export function createPortalLabelOverlays({getMap, getLayerSettings, getPortalKeyCount, getPortalRadius,
+export function createPortalLabelOverlays({getMap, getLayerSettings, getPortalKeyCount, getInsightBadge, getPortalRadius,
   syncEntityLayers, clearRenderedLayers}: LabelOverlayOptions): PortalLabelOverlays {
   const toLatLng = (latE6: number, lngE6: number): [number, number] => [latE6 / 1e6, lngE6 / 1e6];
-  interface KeyBadge {guid: string; latE6: number; lngE6: number; count: number; radius: number}
+  interface KeyBadge {guid: string; latE6: number; lngE6: number; count: number | string; radius: number}
 
   const keyLabelIndex: IitcIrisEntityLayerIndex = new Map();
   let previousKeyBadges: KeyBadge[] = [];
   const levelLabelIndex: IitcIrisEntityLayerIndex = new Map();
   let previousLevelLabelPortals: IitcIrisRenderPortal[] = [];
 
-  function createKeyCountMarker(latLng: [number, number], count: number, portalRadius: number): LeafletLayer {
+  function createKeyCountMarker(latLng: [number, number], count: number | string, portalRadius: number): LeafletLayer {
     const map = getMap() as (LeafletMap & {__iitcIrisKeyCountRenderer?: L.Canvas}) | undefined;
     if (!map) throw new Error('Cannot create key-count labels without a map');
     map.__iitcIrisKeyCountRenderer ??= createPortalKeyCountCanvas(getLayerPane('labels'));
@@ -81,11 +82,13 @@ export function createPortalLabelOverlays({getMap, getLayerSettings, getPortalKe
   }
 
   function getKeyBadges(portals: IitcIrisRenderPortal[]): KeyBadge[] {
-    if (!getLayerSettings().keyCount) return [];
+    const {keyCount, portalInsights} = getLayerSettings();
+    const insightBadge = portalInsights && portalInsights.badge !== 'off' ? portalInsights : undefined;
+    if (!keyCount && !insightBadge) return [];
     const badges: KeyBadge[] = [];
     for (const portal of portals) {
-      const count = getPortalKeyCount(portal.guid);
-      if (count !== undefined && count > 0) {
+      const count = insightBadge ? getInsightBadge(portal, insightBadge) : getPortalKeyCount(portal.guid);
+      if (count !== undefined && (typeof count === 'string' || count > 0)) {
         badges.push({guid: portal.guid, latE6: portal.latE6, lngE6: portal.lngE6, count,
           radius: getPortalRadius(portal.level, portal.isPlaceholder)});
       }
@@ -97,8 +100,11 @@ export function createPortalLabelOverlays({getMap, getLayerSettings, getPortalKe
     getVisibleLevelLabelGuids: portals => selectVisibleLevelLabels(getLevelLabelCandidates(portals)),
     sync: (layers, portals, visibleLevelLabelGuids, labelsEnabled): void => {
       const levelLabelPortals: IitcIrisRenderPortal[] = [];
-      for (const portal of portals) {
-        if (labelsEnabled && visibleLevelLabelGuids.has(portal.guid) && portal.level !== undefined) levelLabelPortals.push(portal);
+      const insights = getLayerSettings().portalInsights;
+      if (labelsEnabled && (!insights || insights.badge === 'off')) {
+        for (const portal of portals) {
+          if (visibleLevelLabelGuids.has(portal.guid) && portal.level !== undefined) levelLabelPortals.push(portal);
+        }
       }
       syncLevelLabels(layers, levelLabelPortals);
       syncKeyLabels(layers, getKeyBadges(portals));

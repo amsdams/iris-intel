@@ -3,20 +3,28 @@ import {parseSettingsBackup, serializeSettingsBackup} from './settings-backup';
 
 describe('settings backup', () => {
   it('round-trips snapshots including an intentionally empty set of pins', () => {
-    const settings = {pinnedTools: [], layers: {fields: false, keyCount: true}, highlighter: 'none',
+    const settings = {pinnedTools: [], layers: {fields: false, keyCount: true, drawnLinks: true, drawnMarkers: false},
+      optionalTools: {drawLinks: false, drawMarkers: true, scoreboard: false}, highlighter: 'none',
       appearance: {theme: 'system', textSize: 'larger', baseLayer: 'osm'}} as const;
     expect(parseSettingsBackup(serializeSettingsBackup(settings))).toEqual({
-      settings, applied: ['menu pins', 'layers', 'portal highlighter', 'appearance'], skipped: 0,
+      settings, applied: ['menu pins', 'layers', 'optional tools', 'portal highlighter', 'appearance'], skipped: 0,
+    });
+  });
+
+  it('restores an overlay-only backup without changing drawing tool availability', () => {
+    const input = {format: 'iris-settings', version: 1, layers: {drawnLinks: false}};
+    expect(parseSettingsBackup(JSON.stringify(input))?.settings).toEqual({
+      layers: {drawnLinks: false},
     });
   });
 
   it('restores valid fields and skips unknown or invalid values without falling back to defaults', () => {
     const input = {format: 'iris-settings', version: 1, pinnedTools: ['layers', 'layers', 'unknown'],
-      layers: {fields: 'off', links: false, foreign: true}, appearance: {theme: 'missing', baseLayer: 'osm'},
+      layers: {fields: 'off', links: false, foreign: true}, optionalTools: {scoreboard: false, drawLinks: 'off'}, appearance: {theme: 'missing', baseLayer: 'osm'},
       highlighter: 'unrecognized', cookies: {ingress: 'secret'}};
     expect(parseSettingsBackup(JSON.stringify(input))).toEqual({
-      settings: {pinnedTools: ['layers'], layers: {links: false}, appearance: {baseLayer: 'osm'}},
-      applied: ['menu pins', 'layers', 'appearance'], skipped: 6,
+      settings: {pinnedTools: ['layers'], layers: {links: false}, optionalTools: {scoreboard: false}, appearance: {baseLayer: 'osm'}},
+      applied: ['menu pins', 'layers', 'optional tools', 'appearance'], skipped: 7,
     });
     expect(parseSettingsBackup(JSON.stringify({...input, pinnedTools: ['unknown']}))?.settings.pinnedTools).toBeUndefined();
   });

@@ -5,8 +5,11 @@ import {getExtensionUrl} from '../platform/assets';
 import { DEFAULT_LAYER_SETTINGS } from '../map/layers/layer-registry';
 import { normalizePortalHighlighterId } from '../map/layers/highlighter-registry';
 import {
+  DEFAULT_OPTIONAL_TOOL_AVAILABILITY,
+  OPTIONAL_TOOL_IDS,
   isSheetId,
   isSidePanelId,
+  type OptionalToolAvailability,
   type IitcIrisSheetId as SheetId,
   type IitcIrisSidePanelId as SidePanelId,
 } from './menu-registry';
@@ -207,8 +210,28 @@ export function loadStoredLifecycleSettings(): IitcIrisLifecycleSettings {
   }, () => ({ iitcMovementDelay: false }));
 }
 
-export function storeLayerSettings(value: IitcIrisLayerSettings): void {
-  writeLocalStorage(storage => storage?.setItem(LAYER_SETTINGS_STORAGE_KEY, JSON.stringify(value)));
+export function loadStoredLayerPreferences(): {layers: IitcIrisLayerSettings; optionalTools: OptionalToolAvailability} {
+  const layers = loadStoredLayerSettings();
+  const optionalTools = readLocalStorage(storage => {
+    const stored = JSON.parse(storage?.getItem(LAYER_SETTINGS_STORAGE_KEY) ?? 'null') as
+      {optionalTools?: Partial<OptionalToolAvailability>} | null;
+    const availability = {...DEFAULT_OPTIONAL_TOOL_AVAILABILITY};
+    for (const id of OPTIONAL_TOOL_IDS) {
+      const enabled = stored?.optionalTools?.[id];
+      if (typeof enabled === 'boolean') availability[id] = enabled;
+    }
+    return availability;
+  }, () => ({...DEFAULT_OPTIONAL_TOOL_AVAILABILITY}));
+  return {layers, optionalTools};
+}
+
+export function storeLayerSettings(value: IitcIrisLayerSettings,
+  optionalTools: OptionalToolAvailability = DEFAULT_OPTIONAL_TOOL_AVAILABILITY): void {
+  writeLocalStorage(storage => {
+    if (!storage) return;
+    storage.setItem(LAYER_SETTINGS_STORAGE_KEY, JSON.stringify({...value, optionalTools}, (key, entry: unknown) =>
+      key === 'portalInsights' ? undefined : entry));
+  });
 }
 
 export function storeHighlighterSettings(value: IitcIrisHighlighterSettings): void {

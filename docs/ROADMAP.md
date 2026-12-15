@@ -10,25 +10,30 @@ Done/release history lives in [CHANGELOG](../CHANGELOG.md); goals and completion
 
 The [release audit](iitc-iris/release-audit.md) verified the published APK, update metadata and browser archives
 and exercised settings backup restoration. It also records the successful Gradle dependency submission and alert
-resolution. The maintainer accepted the current small-screen menus, settings backup, live COMM, and session recovery
-based on prior hands-on testing and the automated coverage review.
+resolution. The maintainer accepted Search and Passcode keyboard actions on Android, small-screen menus, settings
+backup, live COMM, and session recovery based on hands-on testing and the automated coverage review.
+
+- **Portal Details and Portal insights.** The feature branch adds linked portal previews, local drawing actions,
+  and map badges and filters. The full browser suite passed. A hands-on check of the feature branch remains before merging.
 
 ## Next
 
+Collect feedback from other users before expanding portal analysis or standardizing tool switches across Customize.
 Keep major Preact/Vite/Vitest/TypeScript/Stylelint upgrades separate, including peer ranges and Leaflet's private
 canvas seam.
 
 ## Later
 
-- **Automate Android security pin cleanup after the next stable Android Gradle Plugin (AGP) release.** On an AGP
-  upgrade PR, resolve the AGP build-script and Android Lint classpaths in a temporary checkout with each override
-  removed in turn. Report which overrides can be removed and generate a cleanup patch for the same PR when every affected
-  classpath resolves a patched version or drops the affected dependency. Use the existing Android checks to validate
-  the cleanup. Start with HttpClient, which resolved to 4.5.14 for AGP while Lint still resolved 4.5.6 through HttpMime.
+- **Automate Android security pin cleanup after the next stable Android Gradle Plugin (AGP) release.** On AGP
+  upgrade PRs, including Dependabot PRs, resolve the AGP build-script and Android Lint classpaths in a temporary
+  checkout with each security override removed in turn. Report which overrides can be removed and generate a cleanup
+  patch for the same PR when every affected classpath resolves a patched version or drops the affected dependency.
+  Use the existing Android checks to validate the cleanup. Start with HttpClient, which resolved to 4.5.14 for AGP
+  while Lint still resolved 4.5.6 through HttpMime.
   Confirm the patched dependency graph after the change lands on `main`. [Dependency submission workflow](../.github/workflows/gradle-dependency-submission.yml)
 
 - **Android release checks.** Check the update prompt from build `1978` when the next signed APK ships. The signing
-  key is backed up, and the restore test is deferred. [Release audit](iitc-iris/release-audit.md)
+  key is backed up and the restore test is deferred. [Release audit](iitc-iris/release-audit.md)
 - **Browser distribution.** The Firefox signing and update decision is deferred.
 
 Keep the current feature set focused. Defer Draw Tools parity, mission planning and additional map analysis until
@@ -43,8 +48,8 @@ Revisit accepted workflows when a relevant change or a reproducible problem just
 | Missions | Personal completion/waypoint checklist, distance-to-start, uniques/history and consistent First/waypoint focus. |
 | Draw Tools | Polygon/circle UI, edit events/handles, Snap import cleanup, palette/options, stock `pls` and dependent APIs. |
 | COMM | Consider grouped events if testers identify a need. |
-| Map / planning | Distance, minimap/scale/zoom controls, privacy/KML, richer search/context actions, and link direction/linked portals/tidy/fly/done workflows. If testers want multi-stop planning, consider a reorderable list of selected portals that builds on the existing directions handoff. [Portal Route](https://github.com/mdiehn/iitc-plugin-portal-route) |
-| Analysis / styles | Additional columns/export; missing-resonator, high-level, ornament, ownership/weakness, inactive/moved, bookmark/uniques highlighters. |
+| Map / planning | Distance, minimap/scale/zoom controls, privacy/KML, richer search/context actions, and tidy/fly/done workflows. If testers want multi-stop planning, consider a reorderable list of selected portals that builds on the existing directions handoff. [Portal Route](https://github.com/mdiehn/iitc-plugin-portal-route) |
+| Analysis / styles | Additional columns/export and high-level, ornament, ownership/weakness, inactive/moved, bookmark/uniques highlighters. |
 | Extensibility | Public plugin/hooks/toolbox/layer/highlighter/Leaflet.draw APIs only for a concrete consumer; compare core/plugins and guard consequential bridge payloads. |
 
 ## Evidence and regression watch
@@ -75,4 +80,4 @@ native file import/export need separate scope; no production backend is assumed.
 
 Retired plans and feature notes are recoverable at `38520c7`, e.g.
 `git show 38520c7:docs/iitc-iris/plans/index.md`. Earlier IRIS/Mini-IRIS code is available at the last pre-removal commit
-`aae62a6e896ab30aa4608562af05d4e16b0614bb`. Ignored local captures are outside the maintained document set..
+`aae62a6e896ab30aa4608562af05d4e16b0614bb`. Ignored local captures are outside the maintained document set.

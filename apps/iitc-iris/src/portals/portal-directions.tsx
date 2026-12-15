@@ -10,6 +10,7 @@ import {StatusText} from '../ui/status-text';
 import {copyIitcIrisText} from '../shell/feedback';
 import {useCopyFeedbackStatus} from '../shell/use-copy-feedback';
 import {PortalQr} from './portal-qr';
+import {Table} from '../ui/table';
 
 export function getPortalPrimeLink(guid: string): string {
   return `https://link.ingress.com/portal/${encodeURIComponent(guid)}`;
@@ -39,21 +40,29 @@ export function PortalDirections({portal, inline = false}: {portal: IitcIrisPort
   const links = getPortalDirections(portal);
   if (!links) return null;
   const android = isAndroidHost();
-  const choices = <div className="iitc-iris-portal-map-links" aria-label="Portal map links">
+  const choices = <Table className="iitc-iris-portal-map-link-table" aria-label="Portal map links">
+    <thead><tr><th scope="col">Map provider</th><th scope="col">Actions</th></tr></thead>
+    <tbody>
       {([['Google Maps', links.google], ['Bing Maps', links.bing], ['OpenStreetMap', links.osm]] as const)
-        .map(([name, href]) => <a key={name} className="iitc-iris-button iitc-iris-portal-action" href={href}
-          target={android ? '_self' : '_blank'} rel="noopener noreferrer" title={`Open this portal location in ${name}`}>
-          {name}
-        </a>)}
-      <a className="iitc-iris-button iitc-iris-portal-action" href={links.osmDirections}
-        target={android ? '_self' : '_blank'} rel="noopener noreferrer" title="Plan a route to this portal in OpenStreetMap">
-        OSM directions
-      </a>
-      {android && <a className="iitc-iris-button iitc-iris-portal-action" href={links.geo}
-        title="Open this portal location in a compatible maps app">Other maps…</a>}
-    </div>;
+        .map(([name, href]) => <tr key={name}>
+          <th scope="row">{name}</th>
+          <td><div className="iitc-iris-portal-map-link-actions">
+            <a className="iitc-iris-button iitc-iris-portal-action" href={href} aria-label={`Open map in ${name}`}
+              target={android ? '_self' : '_blank'} rel="noopener noreferrer" title={`Open this portal location in ${name}`}>Open map</a>
+            {href === links.osm && <a className="iitc-iris-button iitc-iris-portal-action" href={links.osmDirections}
+              aria-label="Directions in OpenStreetMap" target={android ? '_self' : '_blank'} rel="noopener noreferrer"
+              title="Plan a route to this portal in OpenStreetMap">Directions</a>}
+          </div></td>
+        </tr>)}
+      {android && <tr><th scope="row">Other map apps</th><td>
+        <a className="iitc-iris-button iitc-iris-portal-action" href={links.geo} aria-label="Choose app for this location"
+          title="Open this portal location in a compatible maps app">Choose app…</a>
+      </td></tr>}
+    </tbody>
+  </Table>;
   return inline ? choices : <details className="iitc-iris-portal-section">
-    <summary className="iitc-iris-section-summary">Map links</summary>{choices}
+    <summary className="iitc-iris-section-summary">Map links</summary>
+    <div className="iitc-iris-portal-section-body">{choices}</div>
   </details>;
 }
 

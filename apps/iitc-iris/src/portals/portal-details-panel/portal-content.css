@@ -9,41 +9,61 @@
     color: var(--iitc-iris-color-text);
 }
 
-.iitc-iris-portal-panel-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content;
-    gap: 8px;
-    align-items: start;
-}
-
 .iitc-iris-portal-panel-grid {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 4px 10px;
-    align-items: baseline;
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    margin: 0;
 }
 
-.iitc-iris-portal-panel-grid > span,
-.iitc-iris-portal-panel-grid > div {
+.iitc-iris-portal-panel-grid > dt,
+.iitc-iris-portal-panel-grid > dd {
     min-width: 0;
+    margin: 0;
+    padding-block: var(--iitc-iris-portal-row-padding);
+    overflow-wrap: anywhere;
 }
 
-/* portal-section */
+.iitc-iris-portal-panel-grid > :nth-child(n + 3) {
+    border-top: 1px solid var(--iitc-iris-portal-row-divider);
+}
+
+.iitc-iris-portal-panel-grid > dd {
+    padding-inline-start: 10px;
+}
+
+.iitc-iris-portal-panel-grid > dt,
+.iitc-iris-portal-stats-note {
+    color: var(--iitc-iris-color-muted);
+}
+
+.iitc-iris-portal-stats-note {
+    margin: 4px 0 0;
+    font-size: var(--iitc-iris-text-sm);
+}
+
 .iitc-iris-portal-section {
+    --iitc-iris-portal-row-padding: 6px;
+    --iitc-iris-portal-row-divider: rgb(var(--iitc-iris-border-rgb) / 16%);
+
+    min-width: 0;
+    border-bottom: 1px solid var(--iitc-iris-portal-row-divider);
+}
+
+.iitc-iris-portal-section > .iitc-iris-section-summary {
+    margin: 0;
+    padding-inline: 8px;
+    border-bottom: 0;
+}
+
+.iitc-iris-portal-section-body > button {
+    justify-self: start;
+}
+
+.iitc-iris-portal-section-body {
     display: grid;
-    gap: 4px;
-}
-
-.iitc-iris-portal-section[open] {
     gap: 6px;
-}
-
-/* portal-facts-grids */
-.iitc-iris-portal-facts {
-    padding: 5px 6px;
-    border: 1px solid rgb(var(--iitc-iris-border-rgb) / 14%);
-    border-radius: 4px;
-    background: rgb(var(--iitc-iris-control-rgb) / 44%);
+    min-width: 0;
+    padding: 0 8px 8px;
 }
 
 .iitc-iris-resonator-grid,

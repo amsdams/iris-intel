@@ -72,7 +72,7 @@ for (const layout of layouts) test.describe(`${layout.width}px ${layout.theme} h
     const portal = page.getByRole('complementary', {name: 'Selected portal details'});
     await aligned(portal.locator('.iitc-iris-portal-side-header'), '.iitc-iris-portal-side-title');
     await expect(portal.locator('.iitc-iris-portal-header-owner')).toHaveText('OwnerOther');
-    await expect(portal.locator('.iitc-iris-portal-facts')).toContainText('Other');
+    await expect(portal.locator('.iitc-iris-portal-facts dt')).toHaveText(['Mitigation', 'History', 'Intel markers', 'Missions']);
     await page.evaluate(() => {
       const original = window.__irisRpcHandlers.getPortalDetails;
       window.__irisRpcHandlers.getPortalDetails = async init => {

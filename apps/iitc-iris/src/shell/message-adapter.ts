@@ -295,6 +295,7 @@ export function handleIitcIrisContentMessage(
     actions.setDrawToolsItems(message.drawToolsItems ?? []);
     if (message.drawToolsError) {
       actions.setDrawToolsImportStatus(message.drawToolsError);
+      actions.setStatus(message.drawToolsError);
     } else if (message.drawToolsStatusText) {
       actions.setDrawToolsImportStatus(message.drawToolsStatusText);
     }

@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {DEFAULT_LAYER_SETTINGS} from './layer-registry';
 import {getLayerUpdatePlan} from './layer-update-routing';
+import {DEFAULT_PORTAL_INSIGHTS} from './portal-insights';
 
 describe('IITC IRIS layer update routing', () => {
   it('routes core portal visibility changes through entity rendering', () => {
@@ -47,6 +48,17 @@ describe('IITC IRIS layer update routing', () => {
       renderTileDebug: false,
       renderDrawTools: false,
       renderPlayerTracker: false,
+    });
+  });
+
+  it('renders when insight settings change or clear and ignores identical bridge copies', () => {
+    const next = {...DEFAULT_LAYER_SETTINGS, portalInsights: {...DEFAULT_PORTAL_INSIGHTS, minLinks: 1}};
+    expect(getLayerUpdatePlan(DEFAULT_LAYER_SETTINGS, next)).toMatchObject({
+      changedKeys: ['portalInsights'], renderEntities: true, renderDrawTools: false,
+    });
+    expect(getLayerUpdatePlan(next, structuredClone(next))).toMatchObject({changedKeys: [], renderEntities: false});
+    expect(getLayerUpdatePlan(next, DEFAULT_LAYER_SETTINGS)).toMatchObject({
+      changedKeys: ['portalInsights'], renderEntities: true,
     });
   });
 });

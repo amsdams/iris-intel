@@ -7,6 +7,23 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 
 ## Unreleased
 
+- Scan linked portals, local drawings and external map links in Portal Details tables. Rename saved markers,
+  change drawn link colors, or delete drawings from the selected portal.
+- Read portal statistics and facts as labeled values. The main summary shows AP and hack estimates, while
+  Advanced statistics lists individual AP sources.
+- Give Portal Details sections shared headings and spacing. Portal activity now uses expandable rows with dividers.
+- Show Mods and Resonators before collapsible Details, with Linked portals below Advanced statistics.
+- Enable Drawn links, Drawn markers, Portal counts, Portals list, and Viewport scores under System → Customize → Optional tools.
+  Pin all five under Pin optional shortcuts → Map. Links and Markers start pinned and appear in Portal Details when
+  drawings match the selected portal. Layers → Detail overlays keeps a separate map visibility preference.
+- Preview a linked portal's live link without leaving the current portal selected, and briefly reveal a hidden
+  drawing from its Portal Details row.
+- Show the starting portal by name while drawing a link and require a different destination. Tap a portal's AP
+  value in Portals List for the breakdown and see both AP estimates on friendly Portal Details.
+- Try link, anchored field, and AP badges and portal filters under Map → Layers → Portal insights. Choose friendly
+  deploy AP for open resonator slots or estimate attack and capture AP for either faction and Machina. Portal
+  labels and filters have separate control groups below Detail overlays. Portal faction applies to portal markers, badges and
+  thresholds. Insights use loaded map data and reset when IRIS reloads.
 - Include the Machina reclaim bonus in Portal Details and Portals List AP estimates.
 - Show Search and Go on phone keyboards for Search and Passcode.
 - Pin shortcuts in any secondary menu through System → Customize. Unpinned shortcuts appear under More tools,

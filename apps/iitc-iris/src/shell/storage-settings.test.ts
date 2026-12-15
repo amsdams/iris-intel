@@ -9,12 +9,16 @@ import {
   loadStoredCommTab,
   loadStoredHighlighterSettings,
   loadStoredLayerSettings,
+  loadStoredLayerPreferences,
   loadStoredLifecycleSettings,
+  loadStoredPortalSections,
   DATA_SOURCE_STORAGE_KEY,
+  PORTAL_SECTION_STORAGE_KEY,
   storeActiveSheet,
   storeBoolean,
   storeDataSourceId,
   storeLayerSettings,
+  storePortalSections,
 } from './storage-settings';
 import {defaultMapView} from '../map/map-view-settings';
 import { DEFAULT_LAYER_SETTINGS } from '../map/layers/layer-registry';
@@ -80,12 +84,36 @@ describe('content-storage-settings', () => {
     expect(loadStoredLayerSettings()).toEqual(customSettings);
   });
 
+  it('loads current optional tool preferences independently of overlay visibility', () => {
+    window.localStorage.setItem('iitc-iris:layer-settings', JSON.stringify({
+      drawnLinks: false, optionalTools: {drawMarkers: false, scoreboard: false, portalsList: 'off'},
+    }));
+    const saved = loadStoredLayerPreferences();
+    expect(saved).toMatchObject({
+      layers: {drawnLinks: false, drawnMarkers: true},
+      optionalTools: {drawLinks: true, drawMarkers: false, portalCounts: true, portalsList: true, scoreboard: false},
+    });
+    storeLayerSettings(saved.layers, {...saved.optionalTools, drawMarkers: true});
+    expect(loadStoredLayerPreferences()).toMatchObject({
+      layers: {drawnLinks: false, drawnMarkers: true},
+      optionalTools: {drawLinks: true, drawMarkers: true, scoreboard: false},
+    });
+  });
+
   it('persists and loads active sheet and boolean flags', () => {
     storeActiveSheet('inventory');
     expect(loadStoredActiveSheet()).toBe('inventory');
 
     storeBoolean('test-key', true);
     expect(loadStoredBoolean('test-key', false)).toBe(true);
+  });
+
+  it('opens Details by default in older preferences and remembers a collapsed section', () => {
+    window.localStorage.setItem(PORTAL_SECTION_STORAGE_KEY, JSON.stringify({mods: false}));
+    const sections = loadStoredPortalSections();
+    expect(sections).toEqual({mods: false, resonators: true, details: true, facts: false});
+    storePortalSections({...sections, details: false});
+    expect(loadStoredPortalSections().details).toBe(false);
   });
 
   it('uses live data for current and unknown source ids', () => {

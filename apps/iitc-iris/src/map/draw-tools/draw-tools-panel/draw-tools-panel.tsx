@@ -15,13 +15,15 @@ import {
   getDrawToolsMarkerColor,
   getDrawToolsMarkerColorOptions,
   getDrawToolsMarkerCreatedIndexByStorageIndex,
+  isSameDrawToolsPoint,
   type DrawToolsLinkEndpointLabels,
+  type DrawToolsLinkStart,
   type DrawToolsMarkerSort,
   type DrawToolsMarkerPortalInfo,
   type DrawToolsTarget,
 } from '../draw-tools';
 import {formatTeamClass, formatTeamShortLabel, getPortalCountsLevelColor} from '../../portal-analysis/portal-analysis';
-import type {IitcIrisDrawToolsItem, IitcIrisDrawToolsLatLng} from '../../../messages';
+import type {IitcIrisDrawToolsItem} from '../../../messages';
 import {Badge} from '../../../ui/badge';
 import {TextInput} from '../../../ui/text-input';
 import {ActionButton} from '../../../ui/action-button';
@@ -46,7 +48,7 @@ export interface IitcIrisDrawToolsPanelProps {
   importText: string;
   linkItems: Extract<IitcIrisDrawToolsItem, {type: 'polyline'}>[];
   linkEndpointLabelsByStorageIndex: Record<number, DrawToolsLinkEndpointLabels>;
-  linkStart: IitcIrisDrawToolsLatLng | null;
+  linkStart: DrawToolsLinkStart | null;
   markerItems: Extract<IitcIrisDrawToolsItem, {type: 'marker'}>[];
   markerLabel: string;
   markerPortalInfoByStorageIndex: Record<number, DrawToolsMarkerPortalInfo>;
@@ -64,7 +66,7 @@ export interface IitcIrisDrawToolsPanelProps {
   setEditingMarkerIndex: (index: number | null) => void;
   setImportMerge: (value: boolean) => void;
   setImportText: (value: string) => void;
-  setLinkStart: (value: IitcIrisDrawToolsLatLng | null) => void;
+  setLinkStart: (value: DrawToolsLinkStart | null) => void;
   setMarkerLabel: (value: string) => void;
   undoItem: (itemType?: DrawToolsItemType) => void;
 }
@@ -99,22 +101,23 @@ export function IitcIrisDrawToolsPanel(props: IitcIrisDrawToolsPanelProps): h.JS
   const [markerSort, setMarkerSort] = useState<DrawToolsMarkerSort>('nearby');
 
   if (props.mode === 'links') {
+    const needsDestination = props.linkStart && (!props.target || isSameDrawToolsPoint(props.linkStart, props.target));
     return <Section>
-      <div className="iitc-iris-map-context-row">
-        <span className="iitc-iris-map-context-coords">
-          {props.target?.label ?? 'Select a portal or open a context point'}
-        </span>
-        <ActionButton onClick={props.addLinkPoint} disabled={!props.target} title={props.linkStart ? 'Finish drawn link at the current target' : 'Start drawn link at the current target'}>
-          {props.linkStart ? 'To' : 'From'}
-        </ActionButton>
-        <ActionButton onClick={() => props.setLinkStart(null)} disabled={!props.linkStart} title="Reset pending drawn link">Reset</ActionButton>
-        <ActionButton onClick={() => props.deleteAtContext('polyline')} disabled={!props.target} title="Delete nearest drawn link">Del</ActionButton>
-      </div>
       {props.linkStart && <div className="iitc-iris-map-context-row">
         <span className="iitc-iris-map-context-coords">
-          From {props.linkStart.lat.toFixed(6)}, {props.linkStart.lng.toFixed(6)}
+          From {props.linkStart.label || `${props.linkStart.lat.toFixed(6)}, ${props.linkStart.lng.toFixed(6)}`}
         </span>
       </div>}
+      <div className="iitc-iris-map-context-row">
+        <span className="iitc-iris-map-context-coords">
+          {needsDestination ? 'Choose a different destination on the map' : props.target?.label ?? 'Select a portal or open a context point'}
+        </span>
+        <ActionButton onClick={props.addLinkPoint} disabled={!props.target || !!needsDestination}>
+          {props.linkStart ? 'Finish link' : 'Start link'}
+        </ActionButton>
+        {props.linkStart && <ActionButton onClick={() => props.setLinkStart(null)}>Cancel link</ActionButton>}
+        <ActionButton onClick={() => props.deleteAtContext('polyline')} disabled={!props.target} title="Delete nearest drawn link">Del</ActionButton>
+      </div>
       <div className="iitc-iris-map-context-row iitc-iris-draw-tools-actions-row">
         <span className="iitc-iris-map-context-coords">{props.linkItems.length.toLocaleString()} drawn links</span>
         <ActionButton onClick={() => props.undoItem('polyline')} disabled={props.linkItems.length === 0} title="Remove latest drawn link">Undo</ActionButton>

@@ -6,14 +6,17 @@ test('pin presets apply and a copied settings backup restores pins, layers and a
   const panel = await openPanel(page, 'System', 'Customize');
   const compact = panel.getByRole('button', {name: 'Compact', exact: true});
   const planning = panel.getByRole('button', {name: 'Planning', exact: true});
+  const viewportScores = panel.getByRole('group', {name: 'Enable tools'}).getByRole('checkbox', {name: 'Viewport scores', exact: true});
   const sheetMenu = page.locator('.iitc-iris-sheet-tabbar-secondary');
+  await viewportScores.uncheck();
   await compact.click();
   await expect(compact).toHaveAttribute('aria-pressed', 'true');
   await expect(sheetMenu.getByRole('button')).toHaveText(['Customize', 'More tools']);
   await planning.click();
   await expect(planning).toHaveAttribute('aria-pressed', 'true');
+  await expect(viewportScores).not.toBeChecked();
   await expect(sheetMenu.getByRole('button', {name: 'More tools', exact: true})).toHaveCount(0);
-  await panel.getByRole('group', {name: 'Pin Map tools'}).getByRole('checkbox', {name: 'Layers', exact: true}).uncheck();
+  await panel.getByRole('group', {name: 'Pin default shortcuts'}).getByRole('group', {name: 'Map', exact: true}).getByRole('checkbox', {name: 'Layers', exact: true}).uncheck();
   await expect(planning).toHaveAttribute('aria-pressed', 'false');
   await expect(panel).toContainText('Custom pin selection');
 
@@ -23,11 +26,13 @@ test('pin presets apply and a copied settings backup restores pins, layers and a
   const saved = JSON.parse(await backup.inputValue());
   expect(saved.pinnedTools).toContain('locate');
   expect(saved.pinnedTools).not.toContain('layers');
+  expect(saved.optionalTools.scoreboard).toBe(false);
   await backup.fill('not JSON');
   await panel.getByRole('button', {name: 'Restore settings', exact: true}).click();
   await expect(panel.getByRole('status')).toContainText('supported IRIS settings backup');
   await expect(planning).toHaveAttribute('aria-pressed', 'false');
 
+  await viewportScores.check();
   await backup.fill(JSON.stringify({...saved, pinnedTools: [], layers: {...saved.layers, fields: false},
     appearance: {...saved.appearance, theme: 'light', textSize: 'larger'}, unrelated: true}));
   await panel.getByRole('button', {name: 'Restore settings', exact: true}).click();
@@ -39,6 +44,7 @@ test('pin presets apply and a copied settings backup restores pins, layers and a
 
   await page.reload();
   await expect(compact).toHaveAttribute('aria-pressed', 'true');
+  await expect(viewportScores).not.toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-iitc-iris-theme', 'light');
   await openPanel(page, 'Map', 'Layers');
   await expect(page.getByRole('checkbox', {name: 'Fields', exact: true})).not.toBeChecked();

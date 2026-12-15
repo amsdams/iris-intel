@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useRef, useState, type Dispatch, type StateUpdater} from 'preact/hooks';
 import type {IitcIrisMessage} from '../messages';
-import {isSidePanelId, type IitcIrisSheetId, type IitcIrisSidePanelId} from './menu-registry';
+import {isSidePanelId, isToolEnabled, type OptionalToolAvailability, type IitcIrisSheetId, type IitcIrisSidePanelId} from './menu-registry';
 import {closeSheetToMapCommand, openSheetCommand, toggleSheetCommand} from './sheet-navigation-actions';
 import {loadStoredActiveSheet, storeActiveSheet, storeSidePanelId} from './storage-settings';
 
@@ -23,13 +23,13 @@ interface ShellNavigation {
 /** Page-owned navigation state; feature-specific requests remain with their workflows. */
 export function useShellNavigation(
   postMessage: (message: IitcIrisMessage) => void,
+  optionalTools: OptionalToolAvailability,
 ): ShellNavigation {
   const [portalImageOpen, setPortalImageOpen] = useState(false);
-  const [activeSheet, updateActiveSheet] = useState<IitcIrisSheetId>(() => loadStoredActiveSheet());
-  const [activeSidePanel, setActiveSidePanel] = useState<IitcIrisSidePanelId | null>(() => {
-    const sheet = loadStoredActiveSheet();
-    return isSidePanelId(sheet) ? sheet : null;
-  });
+  const [selectedSheet, updateActiveSheet] = useState(loadStoredActiveSheet);
+  const activeSheet = isToolEnabled(selectedSheet, optionalTools) ? selectedSheet : 'map';
+  const [activeSidePanel, setActiveSidePanel] = useState<IitcIrisSidePanelId | null>(() =>
+    isSidePanelId(activeSheet) ? activeSheet : null);
   const searchFocusFrame = useRef<number | undefined>(undefined);
   const cancelSearchFocus = useCallback((): void => {
     if (searchFocusFrame.current !== undefined) window.cancelAnimationFrame(searchFocusFrame.current);
@@ -44,13 +44,18 @@ export function useShellNavigation(
       {setActiveSheet, setActiveSidePanel, storeActiveSheet, storeSidePanelId});
   }, [activeSheet, activeSidePanel, postMessage, setActiveSheet]);
   const openSheet = useCallback((sheet: IitcIrisSheetId): void => {
+    if (!isToolEnabled(sheet, optionalTools)) return;
     openSheetCommand(sheet, activeSheet, activeSidePanel, postMessage,
       {setActiveSheet, setActiveSidePanel, storeActiveSheet, storeSidePanelId});
-  }, [activeSheet, activeSidePanel, postMessage, setActiveSheet]);
+  }, [activeSheet, activeSidePanel, optionalTools, postMessage, setActiveSheet]);
   const toggleSheet = useCallback((sheet: IitcIrisSheetId): void => {
+    if (!isToolEnabled(sheet, optionalTools)) return;
     toggleSheetCommand(sheet, activeSheet, activeSidePanel, postMessage,
       {setActiveSheet, setActiveSidePanel, storeActiveSheet, storeSidePanelId});
-  }, [activeSheet, activeSidePanel, postMessage, setActiveSheet]);
+  }, [activeSheet, activeSidePanel, optionalTools, postMessage, setActiveSheet]);
+  useEffect(() => {
+    if (selectedSheet !== activeSheet) closeSheetToMap();
+  }, [activeSheet, closeSheetToMap, selectedSheet]);
   const closeSheets = useCallback((): void => {
     setPortalImageOpen(false);
     openSheet('map');

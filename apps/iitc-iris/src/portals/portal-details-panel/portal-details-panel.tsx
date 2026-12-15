@@ -11,7 +11,7 @@ import {SummaryCell} from '../../ui/summary-cell';
 import {getCommTeamClass} from '../../comm/comm-display';
 import {formatIitcColorVars, getIitcLevelColor, getIitcRarityColor, IITC_RESONATOR_ENERGY} from '../../iitc-colors';
 import {PORTAL_DETAIL_SECTION_REGISTRY, type IitcIrisPortalDetailSectionId} from '../portal-detail-section-registry';
-import type {IitcIrisMissionsState, IitcIrisPortalDetailsState, IitcIrisSelectedPortal} from '../../messages';
+import type {IitcIrisMissionsState, IitcIrisPortalDetailsState, IitcIrisSelectedPortal, IitcIrisDrawToolsItem} from '../../messages';
 import {formatElapsedSeconds, getAuthErrorMessage, getPanelStatusClass} from '../../ui-status';
 import {ActionButton} from '../../ui/action-button';
 import {Badge} from '../../ui/badge';
@@ -23,6 +23,7 @@ import './portal-summary-mini-track.css';
 import {PortalActivity} from '../../comm/portal-activity';
 import {PortalDirections, PortalSharing} from '../portal-directions';
 import {PortalStatistics} from '../portal-statistics';
+import {PortalConnections, PortalDrawings, type PortalDrawingRow} from '../portal-connections';
 
 export interface IitcIrisPortalDetailsPanelProps {
   activeSidePanel: string | null;
@@ -41,6 +42,13 @@ export interface IitcIrisPortalDetailsPanelProps {
   portalMissionState: IitcIrisMissionsState | null;
   portalSections: Record<IitcIrisPortalDetailSectionId, boolean>;
   setPortalSectionOpen: (section: IitcIrisPortalDetailSectionId, open: boolean) => void;
+  drawings?: readonly PortalDrawingRow[];
+  showDrawing?: (item: IitcIrisDrawToolsItem) => void;
+  deleteDrawing?: (item: IitcIrisDrawToolsItem) => void;
+  editDrawing?: (item: IitcIrisDrawToolsItem, value: string) => void;
+  startDrawing?: () => void;
+  openConnectedPortal?: (guid: string | undefined, latE6: number, lngE6: number) => void;
+  showPortalLink?: (guid: string) => void;
   openPublicComm?: () => void;
   selectActivityPortal?: (latE6?: number, lngE6?: number, guid?: string) => void;
 }
@@ -130,7 +138,7 @@ function PortalDetailSection(props: {
     onToggle={(event) => props.setPortalSectionOpen(props.sectionId, event.currentTarget.open)}
   >
     <summary className="iitc-iris-section-summary">{section?.label ?? props.sectionId}</summary>
-    {props.children}
+    <div className="iitc-iris-portal-section-body">{props.children}</div>
   </details>;
 }
 
@@ -206,24 +214,6 @@ export function IitcIrisPortalDetailsPanel(props: IitcIrisPortalDetailsPanelProp
         <SummaryCell label="links" value={portal.links.count} />
       </SummaryGrid>
       <div className="iitc-iris-portal-panel">
-        <div className="iitc-iris-portal-panel-header">
-          <StatusText>details</StatusText>
-          <span className="iitc-iris-panel-header-actions">
-            {portalDetails?.error && (
-              <StatusText className="iitc-iris-warning" title={portalDetails.error}>
-                {getAuthErrorMessage(portalDetails.status, portalDetails.error)}
-              </StatusText>
-            )}
-            {detailsStatus === 'auth' && props.inlineAuthActions}
-          </span>
-        </div>
-          {detailsStatus !== 'ready' && (
-            <EmptyState>
-              {detailsStatus === 'loading' ? 'Fetching portal details...'
-                : detailsStatus === 'error' || detailsStatus === 'auth' ? 'Portal details unavailable. Select the portal again to retry.'
-                  : 'Waiting for portal details.'}
-            </EmptyState>
-          )}
         {portalDetails?.status === 'ready' && (
           <>
             <PortalDetailSection sectionId="mods" portalSections={props.portalSections} setPortalSectionOpen={props.setPortalSectionOpen}>
@@ -286,69 +276,85 @@ export function IitcIrisPortalDetailsPanel(props: IitcIrisPortalDetailsPanelProp
                 })}
               </div>
             </PortalDetailSection>
-            <div className="iitc-iris-portal-panel-grid iitc-iris-portal-glance" aria-label="Portal energy and range">
-              <PortalStatistics details={portalDetails} showMap={props.closePortalDetails} summary />
-            </div>
-            <details className="iitc-iris-portal-section">
-              <summary className="iitc-iris-section-summary">Advanced statistics</summary>
-              <div className="iitc-iris-portal-panel-grid"><PortalStatistics details={portalDetails} showMap={props.closePortalDetails} /></div>
-            </details>
-            <PortalDetailSection sectionId="facts" portalSections={props.portalSections} setPortalSectionOpen={props.setPortalSectionOpen}>
-              <div className="iitc-iris-portal-panel-grid iitc-iris-portal-facts">
-                <StatusText>owner</StatusText>
-                <span className={`iitc-iris-agent-name ${getCommTeamClass(portal.team)}`}>{portalDetails.owner || '-'}</span>
-                <StatusText>mitigation</StatusText>
-                <span>
-                  {portalDetails.mitigation
-                    ? `${Math.round(portalDetails.mitigation.total)} total, ${Math.round(portalDetails.mitigation.shields)} shields, ${Math.round(portalDetails.mitigation.links)} links`
-                    : '-'}
-                </span>
-                <StatusText>history</StatusText>
-                <span>
-                  {portalDetails.history
-                    ? [
-                      portalDetails.history.captured ? 'captured' : 'not captured',
-                      portalDetails.history.visited ? 'visited' : 'not visited',
-                      portalDetails.history.scoutControlled ? 'scout controlled' : 'not scout controlled',
-                    ].join(' / ')
-                    : '-'}
-                </span>
-                <StatusText>topology</StatusText>
-                <span>
-                  {portal.links.count} links ({portal.links.outgoing} out/{portal.links.incoming} in), {portal.fields.count} fields
-                </span>
-                <StatusText>markers</StatusText>
-                <span>
-                  {portal.ornaments.length} ornaments, {portal.artifacts.length} artifacts
-                  {(portal.mission || portal.mission50plus) && ', mission'}
-                </span>
-                <StatusText>missions</StatusText>
-                <div>
-                  {hasMissions ? (
-                    <div className="iitc-iris-portal-mission-enrichment">
-                      <span>
-                        <small>missions</small>
-                        <b>{missionSummary}</b>
-                      </span>
-                      <span className="iitc-iris-portal-mission-meta">
-                        {portalMissionState
-                          ? portalMissionState.cached
-                            ? 'cached'
-                            : portalMissionState.elapsedMs !== undefined
-                              ? `request ${formatElapsedSeconds(portalMissionState.elapsedMs)}s`
-                              : portalMissionState.status
-                          : 'from portal details'}
-                      </span>
-                      <ActionButton onClick={props.openSelectedPortalMissions} disabled={portalMissionState?.status === 'loading'} title="Open missions starting at this portal">
-                        {portalMissionState?.status === 'loading' ? 'Loading' : 'Open'}
-                      </ActionButton>
-                    </div>
-                  ) : '-'}
-                </div>
-              </div>
-            </PortalDetailSection>
           </>
         )}
+        {detailsStatus === 'auth' && !props.portalSections.details && props.inlineAuthActions}
+        <PortalDetailSection sectionId="details" portalSections={props.portalSections} setPortalSectionOpen={props.setPortalSectionOpen}>
+          {portalDetails?.status === 'ready'
+            ? <PortalStatistics details={portalDetails} showMap={props.closePortalDetails} summary />
+            : <>
+              {portalDetails?.error && (
+                <StatusText className="iitc-iris-warning" title={portalDetails.error}>
+                  {getAuthErrorMessage(portalDetails.status, portalDetails.error)}
+                </StatusText>
+              )}
+              {detailsStatus === 'auth' && props.inlineAuthActions}
+              <EmptyState>
+                {detailsStatus === 'loading' ? 'Fetching portal details...'
+                  : detailsStatus === 'error' || detailsStatus === 'auth' ? 'Portal details unavailable. Select the portal again to retry.'
+                    : 'Waiting for portal details.'}
+              </EmptyState>
+            </>}
+        </PortalDetailSection>
+        {portalDetails?.status === 'ready' && (
+          <details className="iitc-iris-portal-section">
+            <summary className="iitc-iris-section-summary">Advanced statistics</summary>
+            <div className="iitc-iris-portal-section-body">
+              <PortalStatistics details={portalDetails} showMap={props.closePortalDetails} />
+            </div>
+          </details>
+        )}
+        {props.openConnectedPortal && <PortalConnections portal={portal} openPortal={props.openConnectedPortal}
+          showLink={props.showPortalLink} />}
+        {portalDetails?.status === 'ready' && (
+          <PortalDetailSection sectionId="facts" portalSections={props.portalSections} setPortalSectionOpen={props.setPortalSectionOpen}>
+            <dl className="iitc-iris-portal-panel-grid iitc-iris-portal-facts" aria-label="Portal facts">
+              <dt>Mitigation</dt>
+              <dd>
+                {portalDetails.mitigation
+                  ? `${Math.round(portalDetails.mitigation.total)} total, ${Math.round(portalDetails.mitigation.shields)} shields, ${Math.round(portalDetails.mitigation.links)} links`
+                  : 'Unavailable'}
+              </dd>
+              <dt>History</dt>
+              <dd>
+                {portalDetails.history
+                  ? [
+                    portalDetails.history.captured ? 'captured' : 'not captured',
+                    portalDetails.history.visited ? 'visited' : 'not visited',
+                    portalDetails.history.scoutControlled ? 'scout controlled' : 'not scout controlled',
+                  ].join(' / ')
+                  : 'Unavailable'}
+              </dd>
+              <dt>Intel markers</dt>
+              <dd>
+                {portal.ornaments.length} ornaments, {portal.artifacts.length} artifacts
+              </dd>
+              <dt>Missions</dt>
+              <dd>
+                {hasMissions ? (
+                  <div className="iitc-iris-portal-mission-enrichment">
+                    <b>{missionSummary}</b>
+                    <span className="iitc-iris-portal-mission-meta">
+                      {portalMissionState
+                        ? portalMissionState.cached
+                          ? 'cached'
+                          : portalMissionState.elapsedMs !== undefined
+                            ? `request ${formatElapsedSeconds(portalMissionState.elapsedMs)}s`
+                            : portalMissionState.status
+                        : 'from portal details'}
+                    </span>
+                    <ActionButton onClick={props.openSelectedPortalMissions} disabled={portalMissionState?.status === 'loading'} title="Open missions starting at this portal">
+                      {portalMissionState?.status === 'loading' ? 'Loading' : 'Open'}
+                    </ActionButton>
+                  </div>
+                ) : 'None shown'}
+              </dd>
+            </dl>
+          </PortalDetailSection>
+        )}
+        {props.drawings && props.showDrawing && props.deleteDrawing && props.editDrawing &&
+          <PortalDrawings key={portal.guid} rows={props.drawings} showDrawing={props.showDrawing}
+            deleteDrawing={props.deleteDrawing} editDrawing={props.editDrawing} startDrawing={props.startDrawing} />}
         <PortalDirections key={portal.guid} portal={portal} />
         {props.openPublicComm && props.selectActivityPortal && <PortalActivity portal={portal}
           openPublicComm={props.openPublicComm} selectPortal={props.selectActivityPortal} />}

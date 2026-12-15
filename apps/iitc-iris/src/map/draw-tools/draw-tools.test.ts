@@ -13,6 +13,7 @@ import {
   getDrawToolsMarkerCreatedIndexByStorageIndex,
   getDrawToolsMarkerColorOptions,
   getDrawToolsMarkerPortalInfo,
+  getPortalDrawToolsItems,
   isSupportedDrawToolsItem,
   mergeDrawToolsMarkerPortalInfoCache,
   prepareDrawToolsImport,
@@ -63,6 +64,14 @@ describe('IITC IRIS Draw Tools helpers', () => {
   it('computes item centers used by map centering actions', () => {
     expect(getDrawToolsItemCenter(marker)).toEqual({lat: 52.1, lng: 4.2});
     expect(getDrawToolsItemCenter(link)).toEqual({lat: 53, lng: 5});
+  });
+
+  it('finds markers and drawn vertices at portal coordinates across wrapped worlds', () => {
+    const wrapped = {...marker, latLng: {lat: 52.1000001, lng: 364.2}};
+    const anchored = {...link, latLngs: [{lat: 51, lng: 4.2}, marker.latLng, {lat: 53, lng: 4.2}]};
+    const crosses = {...link, latLngs: [{lat: 51, lng: 4.2}, {lat: 53, lng: 4.2}]};
+    expect(getPortalDrawToolsItems([wrapped, anchored, crosses], {latE6: 52100000, lngE6: 4200000}))
+      .toEqual([wrapped, anchored]);
   });
 
   it('sorts items by distance from an origin without changing storage indices', () => {
@@ -303,7 +312,9 @@ describe('IITC IRIS Draw Tools helpers', () => {
 
   it('filters and serializes items by type for copy action', () => {
     const jsonAll = filterAndSerializeDrawToolsItems([marker, link]);
-    expect(jsonAll).toContain('Target');
+    const imported = prepareDrawToolsImport(jsonAll);
+    expect(imported.supportedItems).toEqual([stripDrawToolsStorageIndex(marker), stripDrawToolsStorageIndex(link)]);
+    expect(imported.skippedCount).toBe(0);
     const jsonMarkers = filterAndSerializeDrawToolsItems([marker, link], 'marker');
     expect(jsonMarkers).toContain('Target');
     const jsonLinks = filterAndSerializeDrawToolsItems([marker, link], 'polyline');

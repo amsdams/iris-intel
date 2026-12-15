@@ -16,15 +16,23 @@ for (const {width, theme} of [{width: 320, theme: 'dark'}, {width: 412, theme: '
     await primary.getByRole('button', {name: 'COMM', exact: true}).click();
     const comm = page.getByRole('complementary', {name: 'COMM messages panel'});
     await expect(comm).toContainText('No COMM messages for this channel and map bounds.');
-    await expect(comm.getByRole('button', {name: 'Refresh', exact: true})).toBeEnabled();
-    await page.evaluate(() => window.postMessage({type: 'IITC_IRIS_COMM_STATUS', comm: {
-      status: 'error', tab: 'all', messages: 1, error: 'Request failed; try Refresh.', elapsedMs: 700,
-      recent: [{id: 'kept', time: Date.now(), text: 'Previously loaded chat', team: 'R', type: 'chat',
-        parts: [{type: 'text', text: 'Previously loaded chat'}], portals: [], players: []}],
-    }}, '*'));
+    const refresh = comm.getByRole('button', {name: 'Refresh', exact: true});
+    const summary = comm.getByLabel('COMM summary');
+    await page.evaluate(() => {
+      window.__irisRpcHandlers.getPlexts = () => Response.json({result: [['kept', Date.now(), {plext: {
+        text: 'Previously loaded chat', categories: 1, team: 'RESISTANCE', plextType: 'PLAYER_GENERATED',
+        markup: [['SENDER', {plain: 'Tester: ', team: 'RESISTANCE'}], ['TEXT', {plain: 'Previously loaded chat'}]],
+      }}]]});
+    });
+    await refresh.click();
+    await expect(summary).toContainText('1 loaded messages');
+    await page.evaluate(() => {
+      window.__irisRpcHandlers.getPlexts = () => Response.json({error: 'Request failed; try Refresh.'});
+    });
+    await refresh.click();
     await expect(comm.getByRole('alert')).toHaveText('Request failed; try Refresh.');
     await expect(comm).toContainText('Previously loaded chat');
-    await expect(comm.getByLabel('COMM summary')).toHaveText('1 loaded messages');
+    await expect(summary).toContainText('1 loaded messages');
     await expect(comm.getByText('Technical details', {exact: true})).toHaveCount(0);
     await expect(comm.locator('.iitc-iris-panel-footer')).toHaveCount(0);
 
@@ -61,7 +69,7 @@ for (const {width, theme} of [{width: 320, theme: 'dark'}, {width: 412, theme: '
     await expect(details.locator('.iitc-iris-panel-diagnostics-groups > details > summary'))
       .toHaveText(['Portal', 'COMM', 'Scores', 'Missions', 'Inventory', 'Profile', 'Search', 'Passcode']);
     const expected = {
-      Portal: ['/r/getPortalDetails', 'alpha', 'ready'], COMM: ['/r/getPlexts (all)', 'error', '0.7s', 'Response messages'],
+      Portal: ['/r/getPortalDetails', 'alpha', 'ready'], COMM: ['/r/getPlexts (all)', 'error', /Request time\d+\.\ds/, 'Response messages'],
       Scores: ['/r/getRegionScoreDetails', '52000000,4000000', '0.9s'],
       Missions: ['/r/getTopMissionsForPortal', '/r/getMissionDetails', '0.2s'],
       Inventory: ['/r/getInventory', 'C.O.R.E. active', '0.6s'],

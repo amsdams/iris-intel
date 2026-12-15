@@ -40,6 +40,7 @@ export function buildRenameMarkerPayload(
     payload: {
       drawToolsAction: 'rename',
       drawToolsIndex: item.storageIndex,
+      drawToolsExpectedItem: item,
       drawToolsLabel: normalizedLabel ?? '',
     },
     statusText: normalizedLabel ? 'draw marker renamed' : 'draw marker label cleared',
@@ -65,7 +66,8 @@ export function buildClearDrawToolsPayload(
 
 export function buildImportDrawToolsPayload(
   importText: string,
-  merge: boolean
+  merge: boolean,
+  itemType?: IitcIrisDrawToolsItem['type'],
 ):
   | {
       success: true;
@@ -77,13 +79,14 @@ export function buildImportDrawToolsPayload(
       statusText: string;
     } {
   try {
-    const {supportedJson, supportedCount, skippedCount} = prepareDrawToolsImport(importText);
+    const {supportedJson, supportedCount, skippedCount} = prepareDrawToolsImport(importText, itemType);
     return {
       success: true,
       payload: {
         drawToolsAction: 'import',
         drawToolsJson: supportedJson,
         drawToolsMerge: merge,
+        ...(itemType && {drawToolsItemType: itemType}),
       },
       statusText:
         skippedCount > 0

@@ -3,7 +3,7 @@ import {isPortalHighlighterId} from '../../map/layers/highlighter-registry';
 import {BOOLEAN_LAYER_REGISTRY, type IitcIrisBooleanLayerSettingKey} from '../../map/layers/layer-registry';
 import type {IitcIrisBaseLayerId, IitcIrisPortalHighlighterId} from '../../messages';
 import {normalizePinnedTools} from '../../shell/menu-preferences';
-import type {IitcIrisToolId} from '../../shell/menu-registry';
+import {OPTIONAL_TOOL_IDS, type OptionalToolAvailability, type IitcIrisToolId} from '../../shell/menu-registry';
 import type {UiTextSize} from '../../shell/ui-text-size';
 import type {UiThemePreference} from '../../shell/ui-theme';
 
@@ -16,6 +16,7 @@ interface AppearanceSettings {
 export interface SettingsBackup {
   pinnedTools?: readonly IitcIrisToolId[];
   layers?: LayerSettings;
+  optionalTools?: Partial<OptionalToolAvailability>;
   highlighter?: IitcIrisPortalHighlighterId;
   appearance?: Partial<AppearanceSettings>;
 }
@@ -56,6 +57,15 @@ export function parseSettingsBackup(text: string): {settings: SettingsBackup; ap
           settings.pinnedTools = pins;
           applied.push('menu pins');
         }
+        break;
+      }
+      case 'optionalTools': {
+        if (!isRecord(entry)) {skipped += 1; break;}
+        const tools: Partial<OptionalToolAvailability> = {};
+        for (const id of OPTIONAL_TOOL_IDS) if (typeof entry[id] === 'boolean') tools[id] = entry[id];
+        const count = Object.keys(tools).length;
+        skipped += Object.keys(entry).length - count;
+        if (count) {settings.optionalTools = tools; applied.push('optional tools');}
         break;
       }
       case 'layers': {

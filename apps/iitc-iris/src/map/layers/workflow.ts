@@ -1,10 +1,10 @@
 import {useCallback, useEffect, useRef, useState, type Dispatch, type StateUpdater} from 'preact/hooks';
 import type {IitcIrisBaseLayerId, IitcIrisHighlighterSettings, IitcIrisLayerSettings,
-  IitcIrisMessage, IitcIrisPortalHighlighterId} from '../../messages';
+  IitcIrisMessage, IitcIrisPortalHighlighterId, IitcIrisPortalInsights} from '../../messages';
 import {
   loadStoredBaseLayerId,
   loadStoredHighlighterSettings,
-  loadStoredLayerSettings,
+  loadStoredLayerPreferences,
   storeHighlighterSettings,
   storeLayerSettings,
 } from '../../shell/storage-settings';
@@ -17,6 +17,8 @@ import {
 import type {IitcIrisBooleanLayerSettingKey} from './layer-registry';
 import {IITC_IRIS_MESSAGES} from '../../messages';
 import {isBaseLayerId} from './base-layer-settings';
+import {isDrawingTool, isToolEnabled, type OptionalToolAvailability, type OptionalToolId} from '../../shell/menu-registry';
+import {DRAWING_CONTROLS} from '../draw-tools/draw-tools-controls';
 
 interface LayerSettingsWorkflow {
   baseLayerId: IitcIrisBaseLayerId;
@@ -24,9 +26,13 @@ interface LayerSettingsWorkflow {
   dismissBaseLayerNotice: () => void;
   handleBaseLayerStatus: (message: IitcIrisMessage) => void;
   layerSettings: IitcIrisLayerSettings;
+  optionalTools: OptionalToolAvailability;
   highlighterSettings: IitcIrisHighlighterSettings;
   setBaseLayerId: Dispatch<StateUpdater<IitcIrisBaseLayerId>>;
   toggleLayerSetting: (key: IitcIrisBooleanLayerSettingKey) => void;
+  toggleOptionalTool: (tool: OptionalToolId) => void;
+  restoreOptionalTools: (settings: Partial<OptionalToolAvailability>) => void;
+  setPortalInsights: (settings: IitcIrisPortalInsights) => void;
   restoreLayerSettings: (settings: Partial<Pick<IitcIrisLayerSettings, IitcIrisBooleanLayerSettingKey>>) => void;
   selectPortalHighlighter: (active: IitcIrisPortalHighlighterId) => void;
   syncLayerSettings: () => void;
@@ -52,19 +58,33 @@ export function useLayerSettingsWorkflow(postMessage: (message: IitcIrisMessage)
       ? 'The map renderer could not recover. Switched to OpenStreetMap.'
       : 'OpenFreeMap could not load. Switched to OpenStreetMap.');
   }, []);
-  const [layerSettings, setLayerSettings] = useState(loadStoredLayerSettings);
+  const [{layers: layerSettings, optionalTools}, setLayerPreferences] = useState(loadStoredLayerPreferences);
   const [highlighterSettings, setHighlighterSettings] = useState(loadStoredHighlighterSettings);
   const layerSettingsIntentAtRef = useRef<number | undefined>(undefined);
   const highlighterSettingsIntentAtRef = useRef<number | undefined>(undefined);
 
   const toggleLayerSetting = (key: IitcIrisBooleanLayerSettingKey): void => {
     layerSettingsIntentAtRef.current = performance.now();
-    setLayerSettings((current) => calculateToggledLayerSettings(current, key));
+    setLayerPreferences(current => ({...current, layers: calculateToggledLayerSettings(current.layers, key)}));
+  };
+
+  const toggleOptionalTool = (tool: OptionalToolId): void => {
+    if (isDrawingTool(tool)) layerSettingsIntentAtRef.current = performance.now();
+    setLayerPreferences(current => ({...current, optionalTools: {...current.optionalTools, [tool]: !current.optionalTools[tool]}}));
+  };
+
+  const restoreOptionalTools = (settings: Partial<OptionalToolAvailability>): void => {
+    setLayerPreferences(current => ({...current, optionalTools: {...current.optionalTools, ...settings}}));
   };
 
   const restoreLayerSettings = (settings: Partial<Pick<IitcIrisLayerSettings, IitcIrisBooleanLayerSettingKey>>): void => {
     layerSettingsIntentAtRef.current = performance.now();
-    setLayerSettings(current => ({...current, ...settings}));
+    setLayerPreferences(current => ({...current, layers: {...current.layers, ...settings}}));
+  };
+
+  const setPortalInsights = (portalInsights: IitcIrisPortalInsights): void => {
+    layerSettingsIntentAtRef.current = performance.now();
+    setLayerPreferences(current => ({...current, layers: {...current.layers, portalInsights}}));
   };
 
   const selectPortalHighlighter = (active: IitcIrisPortalHighlighterId): void => {
@@ -72,12 +92,17 @@ export function useLayerSettingsWorkflow(postMessage: (message: IitcIrisMessage)
     setHighlighterSettings(buildHighlighterSettingsValue(active));
   };
 
+  const {polyline: linkControl, marker: markerControl} = DRAWING_CONTROLS;
+  const drawLinks = isToolEnabled(linkControl.tool, optionalTools);
+  const drawMarkers = isToolEnabled(markerControl.tool, optionalTools);
   const syncLayerSettings = useCallback(() => {
-    storeLayerSettings(layerSettings);
     const sentAt = layerSettingsIntentAtRef.current ?? performance.now();
     layerSettingsIntentAtRef.current = undefined;
-    postMessage(buildLayerSettingsMessage(layerSettings, baseLayerId, sentAt));
-  }, [baseLayerId, layerSettings, postMessage]);
+    postMessage(buildLayerSettingsMessage({...layerSettings,
+      [linkControl.layer]: layerSettings[linkControl.layer] && drawLinks,
+      [markerControl.layer]: layerSettings[markerControl.layer] && drawMarkers,
+    }, baseLayerId, sentAt));
+  }, [baseLayerId, drawLinks, drawMarkers, layerSettings, linkControl, markerControl, postMessage]);
 
   const syncHighlighterSettings = useCallback(() => {
     storeHighlighterSettings(highlighterSettings);
@@ -92,9 +117,13 @@ export function useLayerSettingsWorkflow(postMessage: (message: IitcIrisMessage)
     dismissBaseLayerNotice: () => setBaseLayerNotice(''),
     handleBaseLayerStatus,
     layerSettings,
+    optionalTools,
     highlighterSettings,
     setBaseLayerId,
     toggleLayerSetting,
+    toggleOptionalTool,
+    restoreOptionalTools,
+    setPortalInsights,
     restoreLayerSettings,
     selectPortalHighlighter,
     syncLayerSettings,
@@ -104,9 +133,9 @@ export function useLayerSettingsWorkflow(postMessage: (message: IitcIrisMessage)
 
 // Keep synchronization at the app's existing position, after its message listener.
 export function useLayerSettingsEffects({
-  syncLayerSettings,
-  syncHighlighterSettings,
-}: Pick<ReturnType<typeof useLayerSettingsWorkflow>, 'syncLayerSettings' | 'syncHighlighterSettings'>): void {
+  layerSettings, optionalTools, syncLayerSettings, syncHighlighterSettings,
+}: Pick<ReturnType<typeof useLayerSettingsWorkflow>, 'layerSettings' | 'optionalTools' | 'syncLayerSettings' | 'syncHighlighterSettings'>): void {
+  useEffect(() => storeLayerSettings(layerSettings, optionalTools), [layerSettings, optionalTools]);
   useEffect(syncLayerSettings, [syncLayerSettings]);
   useEffect(syncHighlighterSettings, [syncHighlighterSettings]);
 }

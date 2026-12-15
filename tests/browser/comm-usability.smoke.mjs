@@ -312,6 +312,7 @@ test('malformed refresh preserves loaded messages and portal timeline excludes u
   const timeline = page.locator('.iitc-iris-portal-activity');
   await timeline.locator('summary').first().click();
   await expect(timeline).toContainText('Loaded public COMM only');
+  await expect(timeline.locator('.iitc-iris-portal-section-body ol')).toBeVisible();
   await expect(timeline).toContainText('1 of 1 loaded events');
   await expect(timeline).toContainText('AgentA');
   await expect(timeline).not.toContainText('AgentB');

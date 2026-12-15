@@ -25,8 +25,8 @@
 }
 
 .iitc-iris-portal-mission-enrichment {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     align-items: center;
     padding: 6px;
@@ -36,29 +36,16 @@
     color: var(--iitc-iris-color-warning);
 }
 
-.iitc-iris-portal-mission-enrichment > span {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-}
-
-.iitc-iris-portal-mission-enrichment small,
 .iitc-iris-portal-mission-meta {
-    overflow: hidden;
     color: var(--iitc-iris-color-warning);
     font-size: var(--iitc-iris-text-sm);
     font-weight: 800;
-    text-overflow: ellipsis;
     text-transform: uppercase;
-    white-space: nowrap;
 }
 
 .iitc-iris-portal-mission-enrichment b {
-    overflow: hidden;
     color: var(--iitc-iris-color-heading);
     font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .iitc-iris-portal-actions {
@@ -70,4 +57,41 @@
 
 .iitc-iris-portal-actions > button { min-height: 44px; }
 
-.iitc-iris-portal-glance { padding-block: 4px; }
+.iitc-iris-portal-data-table {
+  table-layout: fixed;
+}
+
+.iitc-iris-portal-data-table :is(th, td, button, a) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.iitc-iris-portal-drawing-table th:first-child {
+  width: 45%;
+}
+
+.iitc-iris-portal-drawing-type {
+  display: block;
+  font-weight: normal;
+}
+
+.iitc-iris-portal-drawing-color {
+  display: inline-block;
+  inline-size: 0.65em;
+  block-size: 0.65em;
+  margin-inline-end: 0.35em;
+  border-radius: 50%;
+}
+
+.iitc-iris-portal-drawing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.iitc-iris-portal-drawing-actions input {
+  min-width: 0;
+  max-width: 100%;
+}

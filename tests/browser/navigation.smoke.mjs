@@ -14,9 +14,22 @@ for (const width of [320, 412]) {
     const panel = page.getByRole('complementary', {name: 'Selected portal details'});
     const summary = panel.locator('.iitc-iris-portal-summary');
     await expect(summary).toContainText('Unknown');
-    expect(await panel.locator('.iitc-iris-portal-glance').evaluate(element =>
-      [element.previousElementSibling.previousElementSibling, element.previousElementSibling].map(section => section.querySelector('summary').textContent)))
-      .toEqual(['Mods', 'Resonators']);
+    const overview = panel.locator('details').filter({has: page.locator('summary', {hasText: /^Details$/})});
+    await expect(overview.locator('.iitc-iris-portal-section-body > dl')).toBeVisible();
+    await expect(panel.locator('.iitc-iris-portal-panel > details > summary')).toHaveText([
+      'Mods', 'Resonators', 'Details', 'Advanced statistics', /^Linked portals/, 'Facts', 'Draw Tools', 'Map links', /^Portal activity/,
+    ]);
+    await overview.locator('summary').click();
+    await expect(overview.locator('dl')).toBeHidden();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('iitc-iris:portal-sections'))?.details)).toBe(false);
+    await overview.locator('summary').click();
+    await expect(overview.locator('dl')).toBeVisible();
+    const sectionStyles = await panel.locator('.iitc-iris-portal-section > .iitc-iris-section-summary').evaluateAll(elements =>
+      elements.map(element => {
+        const {paddingInline, fontSize, fontWeight} = getComputedStyle(element);
+        return [paddingInline, fontSize, fontWeight].join(' / ');
+      }));
+    expect(new Set(sectionStyles).size).toBe(1);
     await expect(panel.getByText('Resistance', {exact: true})).toBeVisible();
     await expect(panel.getByRole('button', {name: 'Zoom', exact: true})).toBeVisible();
     for (const action of ['Zoom', 'Navigate', 'Share']) {
@@ -31,7 +44,7 @@ for (const width of [320, 412]) {
     await expect(summary).not.toContainText('Unknown');
     await expect(summary.locator('.iitc-iris-summary-cell').filter({hasText: 'keys'})).toContainText('3');
     await panel.getByRole('button', {name: 'Navigate', exact: true}).click();
-    await expect(panel.getByRole('region', {name: 'Navigate to portal'}).getByRole('link', {name: 'OSM directions'}))
+    await expect(panel.getByRole('region', {name: 'Navigate to portal'}).getByRole('link', {name: 'Directions in OpenStreetMap'}))
       .toHaveAttribute('href', 'https://www.openstreetmap.org/directions?to=52%2C4#map=16/52/4');
     await panel.getByRole('button', {name: 'Navigate', exact: true}).click();
     const initial = await panel.boundingBox();

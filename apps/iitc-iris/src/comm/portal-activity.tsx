@@ -6,7 +6,6 @@ import {Badge} from '../ui/badge';
 import {ControlRow} from '../ui/control-row';
 import {StatusText} from '../ui/status-text';
 import {EmptyState} from '../ui/empty-state';
-import {Section} from '../ui/section';
 import {formatCommTimestamp, getCommTeamClass} from './comm-display';
 import '../ui/shared/section-summary.css';
 import {getIitcCommAction} from '@iris/iitc-core';
@@ -43,7 +42,7 @@ export function PortalActivity({portal, openPublicComm, selectPortal}: {
   const actionLabels = {chat: 'Chat', capture: 'Capture', deploy: 'Deploy', destroy: 'Destroy', link: 'Link', field: 'Field', other: 'Activity'};
   return <details className="iitc-iris-portal-activity iitc-iris-portal-section" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="iitc-iris-section-summary">Portal activity{current && <Badge>{current.total}</Badge>}</summary>
-    {open && <Section className="iitc-iris-portal-activity-content">
+    {open && <div className="iitc-iris-portal-section-body iitc-iris-portal-activity-content">
       <p><StatusText>Loaded public COMM only. Not complete history or current ownership.</StatusText></p>
       <ControlRow>
         <ActionButton onClick={openPublicComm}>Open All COMM</ActionButton>
@@ -55,7 +54,7 @@ export function PortalActivity({portal, openPublicComm, selectPortal}: {
           const timestamp = formatCommTimestamp(message.time);
           return <li key={message.id}>
             <details className="iitc-iris-portal-activity-event">
-              <summary>
+              <summary className="iitc-iris-section-summary">
                 <time dateTime={timestamp.iso} title={timestamp.full}>
                   <span>{timestamp.date}</span><b>{timestamp.time}</b>
                 </time>
@@ -72,6 +71,6 @@ export function PortalActivity({portal, openPublicComm, selectPortal}: {
             </details>
           </li>;
         })}</ol>}
-    </Section>}
+    </div>}
   </details>;
 }
