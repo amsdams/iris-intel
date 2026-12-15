@@ -5,6 +5,7 @@ import {getLayerPane, type IitcIrisMapLayers} from './map-layers';
 import {createIitcGeodesicPolygon, createIitcGeodesicPolyline, createIitcGeodesicCircle} from './leaflet-geodesic';
 import {
   findIitcPortalByGuidOrLatLng,
+  getIitcMapContextLinkDistanceMeters,
   planIitcPortalLinkNavigation,
   resolveIitcPendingPortalSelection,
   type IitcPortalDetails,
@@ -39,6 +40,7 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
   selectPortal: typeof selectPortal;
   renderSelectedPortal: typeof renderSelectedPortal;
   zoomSelectedPortalRange: typeof zoomSelectedPortalRange;
+  showSelectedPortalLink: typeof showSelectedPortalLink;
   renderSelectedMapObject: typeof renderSelectedMapObject;
   selectMapObject: typeof selectMapObject;
   clearSelectedMapObject: typeof clearSelectedMapObject;
@@ -52,7 +54,7 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
     refreshSelectedPortalDetails, clearPortalDetails, cancelActivePortalDetailsFetch, repostLatestEntityStatus} = options;
   let selectedPortalGuid: string | undefined;
   let selectedPortal: IitcIrisSelectedPortal | null = null;
-  let selectedMapObject: {type: 'link' | 'field'; guid: string} | null = null;
+  let selectedMapObject: {type: 'link' | 'field'; guid: string; preview?: boolean} | null = null;
   let pendingPortalSelection: {guid?: string; lat?: number; lng?: number} | null = null;
 
   function toLatLng(latE6: number, lngE6: number): [number, number] {
@@ -64,6 +66,25 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
     const incomingLinks = latestEntities?.links.filter((link) => link.dGuid === portal.guid) ?? [];
     const outgoingLinks = latestEntities?.links.filter((link) => link.oGuid === portal.guid) ?? [];
     const linkGuids = [...outgoingLinks, ...incomingLinks].map((link) => link.guid);
+    const endpointGuids = new Set([...outgoingLinks.map(link => link.dGuid), ...incomingLinks.map(link => link.oGuid)]);
+    const titles = new Map<string, string>();
+    if (endpointGuids.size) {
+      for (const endpoint of latestEntities?.portals ?? []) {
+        if (endpointGuids.has(endpoint.guid) && endpoint.title) titles.set(endpoint.guid, endpoint.title);
+      }
+    }
+    const connections = [
+      ...outgoingLinks.map(link => ({
+        linkGuid: link.guid, direction: 'outgoing' as const, portalGuid: link.dGuid,
+        title: link.dGuid ? titles.get(link.dGuid) : undefined, latE6: link.dLatE6, lngE6: link.dLngE6,
+        distanceMeters: getIitcMapContextLinkDistanceMeters(link),
+      })),
+      ...incomingLinks.map(link => ({
+        linkGuid: link.guid, direction: 'incoming' as const, portalGuid: link.oGuid,
+        title: link.oGuid ? titles.get(link.oGuid) : undefined, latE6: link.oLatE6, lngE6: link.oLngE6,
+        distanceMeters: getIitcMapContextLinkDistanceMeters(link),
+      })),
+    ].sort((a, b) => a.distanceMeters - b.distanceMeters);
     const fieldGuids = latestEntities?.fields
       .filter((field) => field.points.some((point) => point.guid === portal.guid))
       .map((field) => field.guid) ?? [];
@@ -88,6 +109,7 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
         incoming: incomingLinks.length,
         outgoing: outgoingLinks.length,
         guids: linkGuids,
+        connections,
       },
       fields: {
         count: fieldGuids.length,
@@ -109,7 +131,7 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
     });
   }
 
-  function createSelectedLinkMarker(link: IitcIrisRenderLink): LeafletLayer {
+  function createSelectedLinkMarker(link: IitcIrisRenderLink): L.Polyline {
     return createIitcGeodesicPolyline([toLatLng(link.oLatE6, link.oLngE6), toLatLng(link.dLatE6, link.dLngE6)], {
       color: '#ff9900',
       opacity: 0.95,
@@ -173,7 +195,7 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
 
     if (selectedMapObject.type === 'link') {
       const link = latestEntities.links.find((candidate) => candidate.guid === selectedMapObject?.guid);
-      if (link && isLinkVisible(link)) addRenderedLayer(layers.selectedMapObject, createSelectedLinkMarker(link));
+      if (link && (selectedMapObject.preview || isLinkVisible(link))) addRenderedLayer(layers.selectedMapObject, createSelectedLinkMarker(link));
       return;
     }
 
@@ -190,6 +212,19 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
     map.fitBounds(circle.getBounds(), {padding: [20, 20], maxZoom: 17});
   }
 
+  function showSelectedPortalLink(guid: string): void {
+    const map = getMap();
+    if (!map || !selectedPortalGuid) return;
+    const link = getEntities()?.links.find(item => item.guid === guid &&
+      (item.oGuid === selectedPortalGuid || item.dGuid === selectedPortalGuid));
+    if (!link) return;
+    const marker = createSelectedLinkMarker(link);
+    const layers = ensureLayers();
+    selectedMapObject = {type: 'link', guid, preview: true};
+    clearRenderedLayers(layers.selectedMapObject);
+    addRenderedLayer(layers.selectedMapObject, marker);
+    map.fitBounds(marker.getBounds(), {padding: [24, 24], maxZoom: 17});
+  }
   function selectMapObject(type: 'link' | 'field', guid: string): void {
     selectedMapObject = {type, guid};
     renderSelectedMapObject();
@@ -263,6 +298,7 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
   }
 
   function clearPortalSelection(): void {
+    if (selectedMapObject?.preview) clearSelectedMapObject();
     selectedPortalGuid = undefined;
     selectedPortal = null;
     pendingPortalSelection = null;
@@ -303,6 +339,6 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
 
   return {getSelectedPortalGuid: () => selectedPortalGuid, getSelectedPortal: () => selectedPortal,
     hasPendingPortalSelection: () => pendingPortalSelection !== null, resolvePendingPortalSelection, applyPortalDetails,
-    selectPortal, renderSelectedPortal, zoomSelectedPortalRange, renderSelectedMapObject, selectMapObject, clearSelectedMapObject,
+    selectPortal, renderSelectedPortal, zoomSelectedPortalRange, showSelectedPortalLink, renderSelectedMapObject, selectMapObject, clearSelectedMapObject,
     findPortalByGuidOrLatLng, zoomToAndShowPortal, selectMissionWaypoint, clearPortalSelection};
 }

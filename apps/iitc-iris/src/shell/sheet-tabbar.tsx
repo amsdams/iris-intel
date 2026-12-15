@@ -1,9 +1,11 @@
 import {h, type RefObject} from 'preact';
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {
-  PINNABLE_TOOL_REGISTRY,
+  isDrawingTool,
+  MENU_TOOL_REGISTRY,
   PRIMARY_MENU_REGISTRY,
   SELECTED_MENU_SHEET_REGISTRY,
+  type DrawingToolId,
   type IitcIrisMenuTool,
   type IitcIrisPrimaryMenuId,
   type IitcIrisSheetId,
@@ -13,6 +15,7 @@ import type {IitcIrisCommState, IitcIrisCommTab, IitcIrisMissionsState} from '..
 
 interface IitcIrisSheetTabBarProps {
   pinnedTools: readonly IitcIrisToolId[];
+  disabledDrawingTools: readonly DrawingToolId[];
   closeToolMenuRef: RefObject<(() => boolean) | null>;
   activePrimaryMenu: IitcIrisPrimaryMenuId;
   togglePrimaryMenu: (id: IitcIrisPrimaryMenuId) => void;
@@ -31,6 +34,7 @@ interface IitcIrisSheetTabBarProps {
 
 export function IitcIrisSheetTabBar({
   pinnedTools,
+  disabledDrawingTools,
   closeToolMenuRef,
   activePrimaryMenu,
   togglePrimaryMenu,
@@ -55,12 +59,14 @@ export function IitcIrisSheetTabBar({
   const activeMenuLabel = activePrimaryMenu === 'selected' ? selectedPrimaryLabel
     : PRIMARY_MENU_REGISTRY.find(menu => menu.id === activePrimaryMenu)?.label;
   const selectedDetails = SELECTED_MENU_SHEET_REGISTRY.find(entry => entry.selectedKind === selectedKind)?.id;
-  const tools = PINNABLE_TOOL_REGISTRY.filter(entry => entry.primaryMenu === activePrimaryMenu
+  const tools = MENU_TOOL_REGISTRY.filter(entry => entry.primaryMenu === activePrimaryMenu
+    && !disabledDrawingTools.some(id => id === entry.id)
     && (entry.id !== 'selectedDetails' || selectedDetails)
     && (entry.id !== 'portalMissions' || selectedKind === 'portal'));
-  const pinned = tools.filter(entry => pinnedTools.includes(entry.id));
-  const unpinned = tools.filter(entry => !pinnedTools.includes(entry.id));
-  const showToolMenu = group === activePrimaryMenu && unpinned.length > 0;
+  const shownInMenuRow = (entry: IitcIrisMenuTool): boolean => isDrawingTool(entry.id) || pinnedTools.includes(entry.id);
+  const menuRowTools = tools.filter(shownInMenuRow);
+  const moreTools = tools.filter(entry => !shownInMenuRow(entry));
+  const showToolMenu = group === activePrimaryMenu && moreTools.length > 0;
   const closeGroup = useCallback((): void => {
     restoreGroupFocus.current = true;
     setGroup(null);
@@ -105,7 +111,7 @@ export function IitcIrisSheetTabBar({
     for (const child of row.children) observer.observe(child);
     row.addEventListener('scroll', update, {passive: true});
     return (): void => {observer.disconnect(); row.removeEventListener('scroll', update);};
-  }, [activePrimaryMenu, selectedKind, pinnedTools]);
+  }, [activePrimaryMenu, selectedKind, pinnedTools, disabledDrawingTools]);
   const renderToolButton = (
     id: IitcIrisToolId,
     label: string,
@@ -185,7 +191,7 @@ export function IitcIrisSheetTabBar({
         <button className="iitc-iris-sheet-tab" type="button" onClick={closeGroup}>
           Back to {activeMenuLabel} menu
         </button>
-        {unpinned.map(renderTool)}
+        {moreTools.map(renderTool)}
       </div>}
       <div className="iitc-iris-sheet-tabbar-primary">
         {PRIMARY_MENU_REGISTRY.map(renderPrimaryMenuTab)}
@@ -195,13 +201,13 @@ export function IitcIrisSheetTabBar({
           {overflow.start && <span className="iitc-iris-menu-scroll-hint is-start" aria-hidden="true">‹</span>}
           <div className="iitc-iris-menu-scroll" ref={secondaryRef}>
             {activePrimaryMenu === 'system' && renderToolButton('panelSettings', 'Customize', () => toggleSheet('panelSettings'), activeSheet === 'panelSettings')}
-            {pinned.map(renderTool)}
+            {menuRowTools.map(renderTool)}
           </div>
           {overflow.end && <span className="iitc-iris-menu-scroll-hint is-end" aria-hidden="true">›</span>}
         </div>
-        {unpinned.length > 0 && (
+        {moreTools.length > 0 && (
           <button ref={groupButtonRef}
-            className={`iitc-iris-sheet-tab iitc-iris-sheet-subtab iitc-iris-more-tools ${unpinned.some(isToolActive) ? 'is-active' : ''}`}
+            className={`iitc-iris-sheet-tab iitc-iris-sheet-subtab iitc-iris-more-tools ${moreTools.some(isToolActive) ? 'is-active' : ''}`}
             type="button" aria-expanded={showToolMenu} aria-controls={showToolMenu ? 'iitc-iris-more-tools' : undefined}
             onClick={() => {if (showToolMenu) closeGroup(); else setGroup(activePrimaryMenu);}}>
             More tools

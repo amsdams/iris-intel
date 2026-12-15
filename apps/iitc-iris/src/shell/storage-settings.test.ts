@@ -9,12 +9,16 @@ import {
   loadStoredCommTab,
   loadStoredHighlighterSettings,
   loadStoredLayerSettings,
+  loadStoredLayerPreferences,
   loadStoredLifecycleSettings,
+  loadStoredPortalSections,
   DATA_SOURCE_STORAGE_KEY,
+  PORTAL_SECTION_STORAGE_KEY,
   storeActiveSheet,
   storeBoolean,
   storeDataSourceId,
   storeLayerSettings,
+  storePortalSections,
 } from './storage-settings';
 import {defaultMapView} from '../map/map-view-settings';
 import { DEFAULT_LAYER_SETTINGS } from '../map/layers/layer-registry';
@@ -80,12 +84,42 @@ describe('content-storage-settings', () => {
     expect(loadStoredLayerSettings()).toEqual(customSettings);
   });
 
+  it('preserves separate drawing availability from older preferences', () => {
+    window.localStorage.setItem('iitc-iris:disabled-drawing-tools', JSON.stringify(['drawMarkers']));
+    window.localStorage.setItem('iitc-iris:layer-settings', JSON.stringify({drawnLinks: false, drawnMarkers: true}));
+    const migrated = loadStoredLayerPreferences();
+    expect(migrated).toMatchObject({layers: {drawnLinks: false, drawnMarkers: true},
+      drawingTools: {drawLinks: true, drawMarkers: false}});
+    storeLayerSettings(migrated.layers, {...migrated.drawingTools, drawMarkers: true});
+    expect(window.localStorage.getItem('iitc-iris:disabled-drawing-tools')).toBeNull();
+    expect(loadStoredLayerPreferences()).toMatchObject({layers: {drawnLinks: false, drawnMarkers: true},
+      drawingTools: {drawLinks: true, drawMarkers: true}});
+  });
+
+  it('keeps existing overlay preferences and enables drawing tools by default on upgrade', () => {
+    window.localStorage.setItem('iitc-iris:layer-settings', JSON.stringify({drawnLinks: false, drawnMarkers: true}));
+    const migrated = loadStoredLayerPreferences();
+    expect(migrated).toMatchObject({layers: {drawnLinks: false, drawnMarkers: true},
+      drawingTools: {drawLinks: true, drawMarkers: true}});
+    storeLayerSettings(migrated.layers, {...migrated.drawingTools, drawMarkers: false});
+    expect(loadStoredLayerPreferences()).toMatchObject({layers: {drawnLinks: false, drawnMarkers: true},
+      drawingTools: {drawLinks: true, drawMarkers: false}});
+  });
+
   it('persists and loads active sheet and boolean flags', () => {
     storeActiveSheet('inventory');
     expect(loadStoredActiveSheet()).toBe('inventory');
 
     storeBoolean('test-key', true);
     expect(loadStoredBoolean('test-key', false)).toBe(true);
+  });
+
+  it('opens Details by default in older preferences and remembers a collapsed section', () => {
+    window.localStorage.setItem(PORTAL_SECTION_STORAGE_KEY, JSON.stringify({mods: false}));
+    const sections = loadStoredPortalSections();
+    expect(sections).toEqual({mods: false, resonators: true, details: true, facts: false});
+    storePortalSections({...sections, details: false});
+    expect(loadStoredPortalSections().details).toBe(false);
   });
 
   it('uses live data for current and unknown source ids', () => {

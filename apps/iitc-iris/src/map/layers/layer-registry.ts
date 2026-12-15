@@ -6,7 +6,7 @@ import type {
 } from '../../messages';
 
 export type IitcIrisLegacyBooleanLayerSettingKey = 'playerTracker';
-export type IitcIrisBooleanLayerSettingKey = Exclude<keyof IitcIrisLayerSettings, IitcIrisLegacyBooleanLayerSettingKey>;
+export type IitcIrisBooleanLayerSettingKey = Exclude<keyof IitcIrisLayerSettings, IitcIrisLegacyBooleanLayerSettingKey | 'portalInsights'>;
 
 export interface IitcIrisBooleanLayerRegistryEntry {
   id: IitcIrisBooleanLayerSettingKey;
@@ -37,8 +37,8 @@ export const BOOLEAN_LAYER_REGISTRY: IitcIrisBooleanLayerRegistryEntry[] = [
   {id: 'artifacts', label: 'AR', title: 'Artifacts', group: 'detail', kind: 'overlay', defaultValue: false},
   {id: 'labels', label: 'LV', title: 'Level labels', group: 'detail', kind: 'overlay', defaultValue: false},
   {id: 'tiles', label: 'T', title: 'Tile debug overlay', group: 'detail', kind: 'overlay', defaultValue: false},
-  {id: 'drawnLinks', label: 'DL', title: 'Drawn Links', group: 'detail', kind: 'overlay', defaultValue: true},
-  {id: 'drawnMarkers', label: 'DM', title: 'Drawn Markers', group: 'detail', kind: 'overlay', defaultValue: true},
+  {id: 'drawnLinks', label: 'DL', title: 'Drawn links', group: 'detail', kind: 'overlay', defaultValue: true},
+  {id: 'drawnMarkers', label: 'DM', title: 'Drawn markers', group: 'detail', kind: 'overlay', defaultValue: true},
   {id: 'playerTrackerActive', label: 'PT', title: 'Track players', group: 'detail', kind: 'overlay', defaultValue: true},
   {id: 'playerTrackerResistance', label: 'PTR', title: 'Resistance player tracker', group: 'detail', kind: 'overlay', defaultValue: false},
   {id: 'playerTrackerEnlightened', label: 'PTE', title: 'Enlightened player tracker', group: 'detail', kind: 'overlay', defaultValue: false},

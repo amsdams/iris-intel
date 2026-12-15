@@ -93,7 +93,8 @@ describe('preference persistence boundaries', () => {
     writePreferences();
     expect(Object.fromEntries(values)).toEqual({
       'iitc-iris:map-view': JSON.stringify(defaultMapView()),
-      [settings.LAYER_SETTINGS_STORAGE_KEY]: JSON.stringify(DEFAULT_LAYER_SETTINGS),
+      [settings.LAYER_SETTINGS_STORAGE_KEY]: JSON.stringify({...DEFAULT_LAYER_SETTINGS,
+        drawingTools: {drawLinks: true, drawMarkers: true}}),
       [settings.HIGHLIGHTER_SETTINGS_STORAGE_KEY]: '{"active":"history-visited"}',
       [settings.DATA_SOURCE_STORAGE_KEY]: 'live',
       [settings.LIFECYCLE_SETTINGS_STORAGE_KEY]: '{"iitcMovementDelay":true}',

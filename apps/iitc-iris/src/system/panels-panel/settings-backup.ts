@@ -3,7 +3,7 @@ import {isPortalHighlighterId} from '../../map/layers/highlighter-registry';
 import {BOOLEAN_LAYER_REGISTRY, type IitcIrisBooleanLayerSettingKey} from '../../map/layers/layer-registry';
 import type {IitcIrisBaseLayerId, IitcIrisPortalHighlighterId} from '../../messages';
 import {normalizePinnedTools} from '../../shell/menu-preferences';
-import type {IitcIrisToolId} from '../../shell/menu-registry';
+import {DRAWING_TOOL_IDS, type DrawingToolAvailability, type DrawingToolId, type IitcIrisToolId} from '../../shell/menu-registry';
 import type {UiTextSize} from '../../shell/ui-text-size';
 import type {UiThemePreference} from '../../shell/ui-theme';
 
@@ -16,6 +16,7 @@ interface AppearanceSettings {
 export interface SettingsBackup {
   pinnedTools?: readonly IitcIrisToolId[];
   layers?: LayerSettings;
+  drawingTools?: Partial<DrawingToolAvailability>;
   highlighter?: IitcIrisPortalHighlighterId;
   appearance?: Partial<AppearanceSettings>;
 }
@@ -41,6 +42,7 @@ export function parseSettingsBackup(text: string): {settings: SettingsBackup; ap
 
   const settings: SettingsBackup = {};
   const applied: string[] = [];
+  let legacyDisabledDrawingTools: DrawingToolId[] | undefined;
   let skipped = 0;
   for (const [key, entry] of Object.entries(value)) {
     switch (key) {
@@ -56,6 +58,26 @@ export function parseSettingsBackup(text: string): {settings: SettingsBackup; ap
           settings.pinnedTools = pins;
           applied.push('menu pins');
         }
+        break;
+      }
+      case 'disabledDrawingTools': {
+        if (!Array.isArray(entry)) {skipped += 1; break;}
+        const disabled = DRAWING_TOOL_IDS.filter(id => entry.includes(id));
+        const supplied = new Set<unknown>(entry);
+        skipped += supplied.size - disabled.length;
+        if (disabled.length || !supplied.size) {
+          legacyDisabledDrawingTools = disabled;
+          applied.push('Draw Tools availability');
+        }
+        break;
+      }
+      case 'drawingTools': {
+        if (!isRecord(entry)) {skipped += 1; break;}
+        const tools: Partial<DrawingToolAvailability> = {};
+        for (const id of DRAWING_TOOL_IDS) if (typeof entry[id] === 'boolean') tools[id] = entry[id];
+        const count = Object.keys(tools).length;
+        skipped += Object.keys(entry).length - count;
+        if (count) {settings.drawingTools = tools; applied.push('Draw Tools availability');}
         break;
       }
       case 'layers': {
@@ -85,6 +107,12 @@ export function parseSettingsBackup(text: string): {settings: SettingsBackup; ap
       default:
         skipped += 1;
     }
+  }
+  if (!settings.drawingTools && legacyDisabledDrawingTools) {
+    settings.drawingTools = {
+      drawLinks: !legacyDisabledDrawingTools.includes('drawLinks'),
+      drawMarkers: !legacyDisabledDrawingTools.includes('drawMarkers'),
+    };
   }
   return {settings, applied, skipped};
 }

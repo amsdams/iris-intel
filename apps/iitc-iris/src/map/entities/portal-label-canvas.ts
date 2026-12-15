@@ -3,7 +3,7 @@ import {IitcIrisCanvas} from '../map-canvas';
 
 interface PortalLabelOptions extends L.CircleMarkerOptions {
   levelLabel?: number;
-  keyCountLabel?: number;
+  keyCountLabel?: number | string;
   portalRadius?: number;
 }
 
@@ -21,7 +21,7 @@ class PortalLabelCanvas extends IitcIrisCanvas {
   declare _drawing: boolean;
   declare _container: HTMLCanvasElement;
   private keyFont?: string;
-  private readonly keyGlyphs = new Map<number, {canvas: HTMLCanvasElement; width: number}>();
+  private readonly keyGlyphs = new Map<number | string, {canvas: HTMLCanvasElement; width: number}>();
   private readonly glyphs = new Map<number, HTMLCanvasElement>();
 
   _updateCircle(layer: ProjectedPortalLabel): void {
@@ -37,7 +37,7 @@ class PortalLabelCanvas extends IitcIrisCanvas {
     this._ctx.drawImage(glyph, layer._point.x - GLYPH_SIZE / 2, layer._point.y - GLYPH_SIZE / 2, GLYPH_SIZE, GLYPH_SIZE);
   }
 
-  private getKeyGlyph(count: number): {canvas: HTMLCanvasElement; width: number} {
+  private getKeyGlyph(count: number | string): {canvas: HTMLCanvasElement; width: number} {
     const cached = this.keyGlyphs.get(count);
     if (cached) return cached;
     const canvas = document.createElement('canvas');
@@ -57,7 +57,8 @@ class PortalLabelCanvas extends IitcIrisCanvas {
     canvas.height = 16 * scale;
     ctx.scale(scale, scale);
     ctx.beginPath();
-    ctx.roundRect(width / 2 - 10.5, 0.5, 21, 15, 3.5);
+    const backgroundWidth = typeof count === 'string' ? width - 1 : 21;
+    ctx.roundRect((width - backgroundWidth) / 2, 0.5, backgroundWidth, 15, 3.5);
     ctx.fillStyle = 'rgba(2, 10, 16, 0.88)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
@@ -137,7 +138,7 @@ function createLabelCanvas(pane: string, className: string): L.Canvas {
 }
 
 export function createPortalKeyCountLabel(
-  latLng: [number, number], count: number, portalRadius: number, renderer: L.Canvas,
+  latLng: [number, number], count: number | string, portalRadius: number, renderer: L.Canvas,
 ): L.CircleMarker {
   const options: PortalLabelOptions = {
     renderer, pane: renderer.options.pane, className: 'iitc-iris-key-count-label',

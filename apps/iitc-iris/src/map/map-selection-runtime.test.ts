@@ -46,6 +46,25 @@ describe('map selection ownership', () => {
     expect(runtime.getSelectedPortal()).toMatchObject({guid: 'portal', links: {count: 1, outgoing: 1, incoming: 0, guids: ['out']}});
   });
 
+  it('refreshes named and unknown connection endpoints from the latest loaded entities', () => {
+    runtime.selectPortal(portal);
+    const outgoing = entities.links[0];
+    entities = {...entities, portals: [...entities.portals, {...portal, guid: 'other', title: 'Other portal'}], links: [
+      outgoing,
+      {...outgoing, guid: 'in', oGuid: 'unknown', oLatE6: 52000010, oLngE6: 4000000,
+        dGuid: 'portal', dLatE6: 52000000, dLngE6: 4000000},
+    ]};
+    runtime.renderSelectedPortal();
+    const connections = runtime.getSelectedPortal()?.links.connections;
+    expect(connections).toMatchObject([
+      {linkGuid: 'in', direction: 'incoming', portalGuid: 'unknown', latE6: 52000010, lngE6: 4000000},
+      {linkGuid: 'out', direction: 'outgoing', portalGuid: 'other', title: 'Other portal'},
+    ]);
+    expect(connections?.[0].title).toBeUndefined();
+    expect(connections?.[0].distanceMeters).toBeGreaterThan(0);
+    expect(connections?.[1].distanceMeters).toBeGreaterThan(connections?.[0].distanceMeters ?? Infinity);
+  });
+
   it('resolves pending GUID navigation when the entity arrives without recursively rendering', () => {
     runtime.zoomToAndShowPortal('pending', 53, 5, undefined);
     expect(setView).toHaveBeenCalledWith([53, 5], 15);
@@ -56,6 +75,22 @@ describe('map selection ownership', () => {
     expect(runtime.hasPendingPortalSelection()).toBe(false);
     expect(options.renderEntities).not.toHaveBeenCalled();
     expect(options.refreshSelectedPortalDetails).toHaveBeenCalledWith('pending');
+  });
+
+  it('fits a connected link even when its layer is off and keeps the portal selected', () => {
+    const bounds = {};
+    const overlay = {getBounds: (): object => bounds};
+    const fitBounds = vi.fn();
+    markers.line.mockReturnValue(overlay);
+    runtime = createMapSelectionRuntime({...options, isLinkVisible: (): boolean => false,
+      getMap: (): LeafletMap => ({fitBounds}) as unknown as LeafletMap});
+    runtime.selectPortal(portal);
+    runtime.showSelectedPortalLink('unrelated');
+    expect(fitBounds).not.toHaveBeenCalled();
+    runtime.showSelectedPortalLink('out');
+    expect(fitBounds).toHaveBeenCalledWith(bounds, {padding: [24, 24], maxZoom: 17});
+    expect(options.addRenderedLayer).toHaveBeenCalledWith(layers.selectedMapObject, overlay);
+    expect(runtime.getSelectedPortalGuid()).toBe('portal');
   });
 
   it('navigates loaded GUID and coordinate targets at their existing default or explicit zoom', () => {

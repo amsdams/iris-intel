@@ -37,6 +37,9 @@ patched versions; past audit counts do not establish current security. Recheck t
   leaves shared subscription work running; map disposal cancels it and returns loading subscription state to unknown.
 - Optional preference failures leave the app usable. Owners retain keys, normalization/migration and serialization;
   do not conflate optional preferences with auth/session storage, Draw Tools errors or mission cache maintenance.
+- Draw Tools availability gates the Map menu, portal actions, and access to the drawing overlays. Store availability
+  separately from overlay visibility so users keep their map preferences and drawings when a tool is disabled.
+  Portal insights use the current entity snapshot and stay out of persisted layers and settings backups.
 - Mission details live 3 days; portal summaries live 3 weeks but enrich metadata only from valid shorter-lived details.
   Portal detail cache is page-scoped (12 entries); selected-GUID guards reject stale replies and accepted history updates
   the shared entity. Derive player/topology-dependent statistics from current state, not cached presentation values.

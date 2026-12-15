@@ -1,3 +1,4 @@
+import {getPortalInsightBadge, hasPortalInsightFilters, indexPortalTopology, matchesPortalInsights, type PortalTopology} from '../layers/portal-insights';
 import {areFieldLayersEqual, areLinkLayersEqual, arePortalLayersEqual} from './entity-layer-comparison';
 import {createEntityRenderScope} from './entity-render-scope';
 import {createPortalDecorationOverlays, createEmptyOrnamentDiagnostics, type OrnamentDiagnostics} from './portal-decoration-overlays';
@@ -40,6 +41,7 @@ interface MapRendererOptions {
   hasPendingPortalSelection: () => boolean;
   getPortalHistory: (guid: string) => IitcIrisRenderPortal['history'];
   getPortalKeyCount: (guid: string) => number | undefined;
+  getPlayerTeam: () => IitcIrisRenderPortal['team'] | undefined;
   isPortalClickSuppressed: () => boolean;
   selectPortal: (portal: IitcIrisRenderPortal) => void;
   openPortalContext: (portal: IitcIrisRenderPortal, event?: LeafletMouseEvent) => void;
@@ -76,7 +78,7 @@ interface MapRenderer {
 export function createMapRenderer({
   getMap, defaultZoom, ensureLayers, clearRenderedLayers, addRenderedLayer, getEntities, onEntitiesChanged,
   getLayerSettings, getHighlighterSettings, hasDetailedPortals, hasPendingPortalSelection, getPortalHistory,
-  getPortalKeyCount, isPortalClickSuppressed, selectPortal, openPortalContext,
+  getPortalKeyCount, getPlayerTeam, isPortalClickSuppressed, selectPortal, openPortalContext,
   renderSelectedPortal, renderSelectedMapObject, renderIitcDrawTools,
 }: MapRendererOptions): MapRenderer {
   let latestEntityRenderContextKey = '';
@@ -87,7 +89,21 @@ export function createMapRenderer({
   const roundTimingMs = (value: number): number => Math.round(value * 10) / 10;
   const {addEntityRenderedLayer, removeEntityRenderedLayers, syncEntityLayers} = createEntityLayerSync(addRenderedLayer);
   const {getRenderEntityBuckets, getScopedFields, getScopedLinks, getScopedPortals} = createEntityRenderScope();
+  const portalTopologies = new WeakMap<IitcIrisRenderEntities, ReturnType<typeof indexPortalTopology>>();
+  function getPortalTopology(entities: IitcIrisRenderEntities | undefined, guid: string): PortalTopology | undefined {
+    if (!entities) return undefined;
+    let index = portalTopologies.get(entities);
+    if (!index) {
+      index = indexPortalTopology(entities);
+      portalTopologies.set(entities, index);
+    }
+    return index.get(guid);
+  }
   const labelOverlays = createPortalLabelOverlays({getMap, getLayerSettings, getPortalKeyCount, getPortalRadius,
+    getInsightBadge: (portal, settings) =>
+      getPortalInsightBadge(portal, settings,
+        settings.badge === 'deployAp' ? undefined : getPortalTopology(getEntities(), portal.guid),
+        settings.badge === 'deployAp' || (settings.factionScope && settings.factionScope !== 'all') ? getPlayerTeam() : undefined),
     syncEntityLayers, clearRenderedLayers});
   const decorationOverlays = createPortalDecorationOverlays({getMap, defaultZoom, getPortalRadius,
     syncEntityLayers, clearRenderedLayers});
@@ -179,7 +195,7 @@ export function createMapRenderer({
       layers.portals,
       layers.entityLayerIndex.portals,
       entities.portals,
-      (entity) => isPortalVisible(entity as IitcIrisRenderPortal),
+      (entity) => isPortalVisibleIn(entity as IitcIrisRenderPortal, getLayerSettings(), entities),
       layers.coreLayerGroups.portals,
     );
   }
@@ -249,9 +265,16 @@ export function createMapRenderer({
     return getSecondaryUpdate(getLayerSettings(), changedLayerKeys);
   }
 
+  function isPortalVisibleIn(portal: IitcIrisRenderPortal, settings: IitcIrisLayerSettings,
+    entities: IitcIrisRenderEntities | undefined): boolean {
+    const insights = settings.portalInsights;
+    return isPortalVisibleWith(settings, portal) && (!insights || !hasPortalInsightFilters(insights) ||
+      matchesPortalInsights(portal, insights, getPortalTopology(entities, portal.guid),
+        insights.factionScope && insights.factionScope !== 'all' ? getPlayerTeam() : undefined));
+  }
+
   function isPortalVisible(portal: IitcIrisRenderPortal): boolean {
-    const layerSettings = getLayerSettings();
-    return isPortalVisibleWith(layerSettings, portal);
+    return isPortalVisibleIn(portal, getLayerSettings(), getEntities());
   }
 
   function isLinkVisible(link: IitcIrisRenderLink): boolean {
@@ -565,7 +588,7 @@ export function createMapRenderer({
         layers.portals,
         layers.entityLayerIndex.portals,
         getScopedPortals(entities, scope),
-        (portal) => isPortalVisibleWith(previousLayerSettings, portal),
+        (portal) => isPortalVisibleIn(portal, previousLayerSettings, entities),
         isPortalVisible,
         (portal) => createPortalLayer(portal, renderPolicy),
         layers.coreLayerGroups.portals,
@@ -686,7 +709,7 @@ export function createMapRenderer({
       ? syncEntityLayers(
         layers.portals,
         layers.entityLayerIndex.portals,
-        getScopedPortals(previousEntities, scope).filter((portal) => isPortalVisibleWith(previousLayerSettings, portal)),
+        getScopedPortals(previousEntities, scope).filter((portal) => isPortalVisibleIn(portal, previousLayerSettings, previousEntities)),
         getScopedPortals(entities, scope).filter(isPortalVisible),
         (a, b) => arePortalLayersEqual(a, b, getPortalHistory),
         (portal) => createPortalLayer(portal, renderPolicy),
@@ -726,14 +749,16 @@ export function createMapRenderer({
     const getVisiblePortalsForRender = (): IitcIrisRenderPortal[] => {
       if (!visiblePortals) {
         const visiblePortalsStartedAt = performance.now();
-        visiblePortals = entities.portals.filter(isPortalVisible);
+        const currentSettings = getLayerSettings();
+        visiblePortals = entities.portals.filter(portal => isPortalVisibleIn(portal, currentSettings, entities));
         if (timing) timing.visiblePortalsMs = roundTimingMs(performance.now() - visiblePortalsStartedAt);
       }
       return visiblePortals;
     };
 
     stepStartedAt = performance.now();
-    const visibleLevelLabelGuids = secondaryUpdate.portalOverlays && renderPolicy.labels
+    const badge = getLayerSettings().portalInsights?.badge;
+    const visibleLevelLabelGuids = secondaryUpdate.portalOverlays && renderPolicy.labels && (!badge || badge === 'off')
       ? labelOverlays.getVisibleLevelLabelGuids(getVisiblePortalsForRender())
       : new Set<string>();
     if (timing) timing.visibleLabelsMs = roundTimingMs(performance.now() - stepStartedAt);
@@ -754,13 +779,15 @@ export function createMapRenderer({
         clearNonVisibleCoreEntityLayers(layers, previousEntities);
       }
       const previousLayerSettings = options.previousLayerSettings;
-      const groupToggleKey = previousEntities === entities && previousLayerSettings
+      const appliesInsightFilters = hasPortalInsightFilters(getLayerSettings().portalInsights) ||
+        hasPortalInsightFilters(previousLayerSettings?.portalInsights);
+      const groupToggleKey = !appliesInsightFilters && previousEntities === entities && previousLayerSettings
         ? getWholeCoreOverlayToggleKey(options.changedLayerKeys)
         : null;
       const groupToggleMutation = groupToggleKey && previousLayerSettings
         ? renderCoreEntityGroupToggle(layers, groupToggleKey, previousLayerSettings, timing)
         : null;
-      const factionToggleMutation = !groupToggleMutation && previousEntities === entities && previousLayerSettings
+      const factionToggleMutation = !appliesInsightFilters && !groupToggleMutation && previousEntities === entities && previousLayerSettings
         ? renderCoreEntityFactionToggle(layers, entities, renderPolicy, previousLayerSettings, coreRenderScope, timing)
         : null;
       latestRenderMutationDiagnostics = groupToggleMutation ?? factionToggleMutation ?? (previousEntities === entities && previousLayerSettings

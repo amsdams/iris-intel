@@ -40,11 +40,22 @@ export interface IitcIrisSelectedPortal extends IitcIrisPortalSummary {
     incoming: number;
     outgoing: number;
     guids: string[];
+    connections?: IitcIrisPortalConnection[];
   };
   fields: {
     count: number;
     guids: string[];
   };
+}
+
+export interface IitcIrisPortalConnection {
+  linkGuid: string;
+  direction: 'incoming' | 'outgoing';
+  portalGuid?: string;
+  title?: string;
+  latE6: number;
+  lngE6: number;
+  distanceMeters: number;
 }
 
 export interface IitcIrisPortalMod {

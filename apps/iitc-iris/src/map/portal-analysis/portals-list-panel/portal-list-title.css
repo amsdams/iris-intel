@@ -12,3 +12,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+.iitc-iris-portal-list-ap > summary {
+    padding: 0;
+}

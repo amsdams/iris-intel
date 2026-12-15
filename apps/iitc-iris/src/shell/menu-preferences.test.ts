@@ -22,7 +22,7 @@ describe('menu preferences', () => {
 
   it('deduplicates known tools in registry order and honors an explicit empty selection', () => {
     const stored = mockStorage([[MENU_PREFERENCES_STORAGE_KEY, '{"pinnedTools":["drawMarkers","missions","drawMarkers","comm:faction","panelSettings","other",false]}']]);
-    expect(loadPinnedTools()).toEqual(['missions', 'drawMarkers', 'comm:faction']);
+    expect(loadPinnedTools()).toEqual(['missions', 'comm:faction']);
     stored.set(LEGACY_KEY, '[]');
     stored.set(MENU_PREFERENCES_STORAGE_KEY, '{"pinnedTools":[]}');
     expect(loadPinnedTools()).toEqual([]);
@@ -30,7 +30,7 @@ describe('menu preferences', () => {
 
   it('preserves v1 placement while keeping newly customizable shortcuts pinned', () => {
     const stored = mockStorage([[V1_KEY, '{"pinnedTools":["drawMarkers","scores","locate"]}']]);
-    expect(loadPinnedTools()).toEqual(['search', 'scores', 'layers', 'locate', 'drawMarkers', 'view', 'selectedDetails', 'portalMissions',
+    expect(loadPinnedTools()).toEqual(['search', 'scores', 'layers', 'locate', 'view', 'selectedDetails', 'portalMissions',
       'agent', 'inventory', 'comm:all', 'comm:faction', 'comm:alerts', 'appearance', 'system', 'help', 'about']);
     stored.set(MENU_PREFERENCES_STORAGE_KEY, '{"pinnedTools":[]}');
     expect(loadPinnedTools()).toEqual([]);
@@ -39,7 +39,7 @@ describe('menu preferences', () => {
   it('uses legacy placement when new preferences are missing or malformed', () => {
     const hidden = '["drawMarkers","layers","missions","unknown"]';
     const stored = mockStorage([[LEGACY_KEY, hidden]]);
-    const migrated = [...defaults.slice(0, 5), 'portalCounts', 'portalsList', 'scoreboard', 'drawLinks', ...defaults.slice(5)];
+    const migrated = [...defaults.slice(0, 5), 'portalCounts', 'portalsList', 'scoreboard', ...defaults.slice(5)];
     expect(loadPinnedTools()).toEqual(migrated);
     for (const malformed of ['not-json', 'null', '[]', '{"pinnedTools":null}']) {
       stored.set(MENU_PREFERENCES_STORAGE_KEY, malformed);

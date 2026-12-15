@@ -1,3 +1,4 @@
+import {getPortalDrawToolsItems} from './map/draw-tools/draw-tools';
 import {useShellViewport} from './shell/use-shell-viewport';
 import {useUiTextSize} from './shell/ui-text-size';
 import {AppearancePanel} from './system/appearance-panel/appearance-panel';
@@ -19,6 +20,8 @@ import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from
 import './iitc-iris.css';
 import {PORTAL_HIGHLIGHTER_REGISTRY} from './map/layers/highlighter-registry';
 import {
+  DRAWING_TOOL_IDS,
+  DEFAULT_DRAWING_TOOL_AVAILABILITY,
   getPrimaryMenuId,
   SIDE_PANEL_REGISTRY,
   type IitcIrisPrimaryMenuId,
@@ -201,10 +204,16 @@ function App(): h.JSX.Element {
   const [passcodeDraft, setPasscodeDraft] = useState('');
   const layers = useLayerSettingsWorkflow(postIitcMessage);
   const {baseLayerId, baseLayerNotice, dismissBaseLayerNotice, handleBaseLayerStatus,
-    layerSettings, highlighterSettings, setBaseLayerId, toggleLayerSetting, restoreLayerSettings, selectPortalHighlighter} = layers;
+    layerSettings, drawingTools, highlighterSettings, setBaseLayerId, toggleLayerSetting, toggleDrawingTool,
+    restoreDrawingTools, setPortalInsights, restoreLayerSettings, selectPortalHighlighter} = layers;
+  const {drawLinks: drawLinksEnabled, drawMarkers: drawMarkersEnabled} = drawingTools;
+  const disabledDrawingTools = useMemo(() => DRAWING_TOOL_IDS.filter(id => !drawingTools[id]), [drawingTools]);
+  const enabledDrawToolsItems = useMemo(() => drawToolsItems.filter(item =>
+    item.type === 'polyline' ? drawLinksEnabled : drawMarkersEnabled), [drawToolsItems, drawLinksEnabled, drawMarkersEnabled]);
   const restoreSettings = (backup: SettingsBackup): void => {
     if (backup.pinnedTools) setPinnedTools(backup.pinnedTools);
     if (backup.layers) restoreLayerSettings(backup.layers);
+    if (backup.drawingTools) restoreDrawingTools(backup.drawingTools);
     if (backup.highlighter) selectPortalHighlighter(backup.highlighter);
     if (backup.appearance?.theme) setUiTheme(backup.appearance.theme);
     if (backup.appearance?.textSize) setTextSize(backup.appearance.textSize);
@@ -498,6 +507,7 @@ function App(): h.JSX.Element {
     setEditingDrawToolsMarkerIndex,
     addDrawToolsMarker,
     saveDrawToolsMarkerLabel,
+    saveDrawToolsLinkColor,
     addDrawToolsLinkPoint,
     deleteDrawToolsAtContext,
     deleteDrawToolsItem,
@@ -507,7 +517,8 @@ function App(): h.JSX.Element {
     copyDrawToolsItems,
     importDrawToolsItems,
   } = useDrawToolsWorkflow({
-    drawToolsItems,
+    drawToolsItems: enabledDrawToolsItems,
+    importItemType: drawLinksEnabled && drawMarkersEnabled ? undefined : drawLinksEnabled ? 'polyline' : 'marker',
     selectedPortal: entityFetch.selectedPortal,
     mapContext,
     cameraCenter: {lat: camera.lat, lng: camera.lng},
@@ -516,6 +527,16 @@ function App(): h.JSX.Element {
     setMapView,
     setStatus,
   });
+
+  useEffect(() => {
+    if (!drawLinksEnabled) setDrawToolsLinkStart(null);
+    if (!drawMarkersEnabled) setEditingDrawToolsMarkerIndex(null);
+    if ((!drawLinksEnabled && activeSheet === 'drawLinks') || (!drawMarkersEnabled && activeSheet === 'drawMarkers')) closeSheetToMap();
+  }, [activeSheet, closeSheetToMap, drawLinksEnabled, drawMarkersEnabled, setDrawToolsLinkStart, setEditingDrawToolsMarkerIndex]);
+
+  useEffect(() => {
+    postIitcMessage({type: IITC_IRIS_MESSAGES.drawTools, drawToolsAction: 'clearPreview'});
+  }, [drawLinksEnabled, drawMarkersEnabled, postIitcMessage]);
 
   const setPortalSectionOpen = (section: PortalSectionId, open: boolean): void => {
     setPortalSectionOpenAction(portalSections, section, open, setPortalSections);
@@ -740,7 +761,7 @@ function App(): h.JSX.Element {
           retryAuthRequest={retryAuthRequest}
         />
         <BaseLayerNotice message={baseLayerNotice} dismiss={dismissBaseLayerNotice} />
-        {activeSheet === 'map' && <ActiveMapFilters layerSettings={layerSettings} toggleLayerSetting={toggleLayerSetting}
+        {activeSheet === 'map' && <ActiveMapFilters layerSettings={layerSettings} toggleLayerSetting={toggleLayerSetting} setPortalInsights={setPortalInsights}
           inspect={() => openSheet('layers')} />}
         {activeSheet === 'map' && geolocationStatus && <span className="iitc-iris-location-feedback" role="status">Location: {geolocationStatus}</span>}
       </div>
@@ -776,7 +797,9 @@ function App(): h.JSX.Element {
         copyMapContextUrl={copyMapContextUrl}
         copyStatus={contextCopyStatus}
         selectMapContextAnchor={selectMapContextAnchor}
-        drawToolsItems={drawToolsItems}
+        drawToolsItems={enabledDrawToolsItems}
+        drawLinksEnabled={drawLinksEnabled}
+        drawMarkersEnabled={drawMarkersEnabled}
         drawToolsClearConfirm={drawToolsClearConfirm}
         editingDrawToolsMarkerIndex={editingDrawToolsMarkerIndex}
         drawToolsImportMerge={drawToolsImportMerge}
@@ -822,16 +845,19 @@ function App(): h.JSX.Element {
         layerSettings={layerSettings}
         selectPortalHighlighter={selectPortalHighlighter}
         toggleLayerSetting={toggleLayerSetting}
+        setPortalInsights={setPortalInsights}
       />
       {activeSheet === 'about' && <AboutPanel closeAbout={closeSheetToMap} />}
       {activeSheet === 'panelSettings' && <CustomizePanel
         pinnedTools={pinnedTools}
+        disabledDrawingTools={disabledDrawingTools}
+        toggleDrawingTool={toggleDrawingTool}
         togglePin={togglePin}
         applyPinPreset={applyPinPreset}
-        restoreDefaults={restoreDefaults}
+        restoreDefaults={() => {restoreDefaults(); restoreDrawingTools(DEFAULT_DRAWING_TOOL_AVAILABILITY);}}
         hasDefaultPins={hasDefaultPins}
         closePanels={closeSheets}
-        settings={{pinnedTools, layers: layerSettings, highlighter: highlighterSettings.active,
+        settings={{pinnedTools, layers: layerSettings, drawingTools, highlighter: highlighterSettings.active,
           appearance: {theme: uiTheme, textSize, baseLayer: baseLayerId}}}
         restoreSettings={restoreSettings}
       />}
@@ -882,6 +908,7 @@ function App(): h.JSX.Element {
       )}
       <IitcIrisSheetTabBar
         pinnedTools={pinnedTools}
+        disabledDrawingTools={disabledDrawingTools}
         closeToolMenuRef={closeToolMenuRef}
         activePrimaryMenu={activePrimaryMenu}
         togglePrimaryMenu={togglePrimaryMenu}
@@ -906,6 +933,26 @@ function App(): h.JSX.Element {
           copySelectedPortalTitle={copySelectedPortalTitle}
           copyStatus={portalCopyStatus}
           focusSelectedPortal={focusSelectedPortal}
+          openConnectedPortal={zoomToAndShowPortal}
+          showPortalLink={guid => {
+            closeSheetToMap();
+            postIitcMessage({type: IITC_IRIS_MESSAGES.showPortalLink, contextGuid: guid});
+          }}
+          drawings={(drawLinksEnabled || drawMarkersEnabled) ? getPortalDrawToolsItems(enabledDrawToolsItems, entityFetch.selectedPortal).map(item => ({
+            item, endpoints: item.type === 'polyline' ? drawToolsLinkEndpointLabelsByStorageIndex[item.storageIndex] : undefined,
+          })) : undefined}
+          showDrawing={(item) => {closeSheetToMap(); centerDrawToolsItem(item, true);}}
+          deleteDrawing={deleteDrawToolsItem}
+          editDrawing={(item, value) => {
+            if (item.type === 'marker') saveDrawToolsMarkerLabel(item, value);
+            else saveDrawToolsLinkColor(item, value);
+          }}
+          startDrawing={drawLinksEnabled ? (): void => {
+            const portal = entityFetch.selectedPortal;
+            if (!portal) return;
+            setDrawToolsLinkStart({lat: portal.latE6 / 1e6, lng: portal.lngE6 / 1e6, label: portal.title});
+            openSheet('drawLinks');
+          } : undefined}
           inlineAuthActions={inlineAuthActions}
           openPortalImage={() => setPortalImageOpen(true)}
           openSelectedPortalMissions={openSelectedPortalMissions}

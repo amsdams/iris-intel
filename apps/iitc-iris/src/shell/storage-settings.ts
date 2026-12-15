@@ -5,8 +5,10 @@ import {getExtensionUrl} from '../platform/assets';
 import { DEFAULT_LAYER_SETTINGS } from '../map/layers/layer-registry';
 import { normalizePortalHighlighterId } from '../map/layers/highlighter-registry';
 import {
+  DEFAULT_DRAWING_TOOL_AVAILABILITY,
   isSheetId,
   isSidePanelId,
+  type DrawingToolAvailability,
   type IitcIrisSheetId as SheetId,
   type IitcIrisSidePanelId as SidePanelId,
 } from './menu-registry';
@@ -113,6 +115,8 @@ type LegacyStoredLayerSettings = Partial<IitcIrisLayerSettings> & {
   historyScoutControlled?: unknown;
 };
 
+const LEGACY_DISABLED_DRAWING_TOOLS_KEY = 'iitc-iris:disabled-drawing-tools';
+
 export function loadStoredLayerSettings(): IitcIrisLayerSettings {
   return readLocalStorage(storage => {
     const value = storage?.getItem(LAYER_SETTINGS_STORAGE_KEY);
@@ -207,8 +211,29 @@ export function loadStoredLifecycleSettings(): IitcIrisLifecycleSettings {
   }, () => ({ iitcMovementDelay: false }));
 }
 
-export function storeLayerSettings(value: IitcIrisLayerSettings): void {
-  writeLocalStorage(storage => storage?.setItem(LAYER_SETTINGS_STORAGE_KEY, JSON.stringify(value)));
+export function loadStoredLayerPreferences(): {layers: IitcIrisLayerSettings; drawingTools: DrawingToolAvailability} {
+  const layers = loadStoredLayerSettings();
+  const drawingTools = readLocalStorage(storage => {
+    const stored = JSON.parse(storage?.getItem(LAYER_SETTINGS_STORAGE_KEY) ?? 'null') as
+      {drawingTools?: Partial<DrawingToolAvailability>} | null;
+    if (stored?.drawingTools && typeof stored.drawingTools.drawLinks === 'boolean' &&
+      typeof stored.drawingTools.drawMarkers === 'boolean') {
+      return {drawLinks: stored.drawingTools.drawLinks, drawMarkers: stored.drawingTools.drawMarkers};
+    }
+    const disabled: unknown = JSON.parse(storage?.getItem(LEGACY_DISABLED_DRAWING_TOOLS_KEY) ?? 'null');
+    return Array.isArray(disabled) ? {drawLinks: !disabled.includes('drawLinks'), drawMarkers: !disabled.includes('drawMarkers')} : null;
+  }, () => null);
+  return {layers, drawingTools: drawingTools ?? {...DEFAULT_DRAWING_TOOL_AVAILABILITY}};
+}
+
+export function storeLayerSettings(value: IitcIrisLayerSettings,
+  drawingTools: DrawingToolAvailability = DEFAULT_DRAWING_TOOL_AVAILABILITY): void {
+  writeLocalStorage(storage => {
+    if (!storage) return;
+    storage.setItem(LAYER_SETTINGS_STORAGE_KEY, JSON.stringify({...value, drawingTools}, (key, entry: unknown) =>
+      key === 'portalInsights' ? undefined : entry));
+    storage.removeItem(LEGACY_DISABLED_DRAWING_TOOLS_KEY);
+  });
 }
 
 export function storeHighlighterSettings(value: IitcIrisHighlighterSettings): void {

@@ -104,6 +104,23 @@ function toLatLngE6(latLng: IitcIrisDrawToolsLatLng): {latE6: number; lngE6: num
   };
 }
 
+export type DrawToolsLinkStart = IitcIrisDrawToolsLatLng & {label?: string};
+
+export function isSameDrawToolsPoint(first: IitcIrisDrawToolsLatLng, second: IitcIrisDrawToolsLatLng): boolean {
+  const a = toLatLngE6(first);
+  const b = toLatLngE6(second);
+  return a.latE6 === b.latE6 && (a.lngE6 - b.lngE6) % 360_000_000 === 0;
+}
+
+export function getPortalDrawToolsItems(items: readonly IitcIrisDrawToolsItem[],
+  portal: {latE6: number; lngE6: number}): IitcIrisDrawToolsItem[] {
+  const isPortalPoint = (point: IitcIrisDrawToolsLatLng): boolean => {
+    const {latE6, lngE6} = toLatLngE6(point);
+    return latE6 === portal.latE6 && (lngE6 - portal.lngE6) % 360_000_000 === 0;
+  };
+  return items.filter(item => item.type === 'marker' ? isPortalPoint(item.latLng) : item.latLngs.some(isPortalPoint));
+}
+
 function formatDrawToolsLatLngCacheKey(latE6: number, lngE6: number): string {
   return `${latE6},${lngE6}`;
 }
@@ -322,12 +339,13 @@ export interface DrawToolsImportPreparation {
   skippedCount: number;
 }
 
-export function prepareDrawToolsImport(jsonText: string): DrawToolsImportPreparation {
+export function prepareDrawToolsImport(jsonText: string, itemType?: IitcIrisDrawToolsItem['type']): DrawToolsImportPreparation {
   const parsedItems = parseIitcDrawToolsLayer(jsonText);
-  const supportedItems = parsedItems.filter(isSupportedDrawToolsItem);
+  const supportedItems = parsedItems.filter(isSupportedDrawToolsItem).filter(item => !itemType || item.type === itemType);
   const skippedCount = parsedItems.length - supportedItems.length;
   if (supportedItems.length === 0) {
-    throw new Error('no supported links or markers');
+    throw new Error(itemType === 'polyline' ? 'no drawn links to import' : itemType === 'marker'
+      ? 'no drawn markers to import' : 'no supported links or markers');
   }
   return {
     supportedItems,

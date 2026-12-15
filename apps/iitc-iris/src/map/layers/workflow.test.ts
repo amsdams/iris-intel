@@ -8,12 +8,13 @@ import {
   LAYER_SETTINGS_STORAGE_KEY,
 } from '../../shell/storage-settings';
 import {DEFAULT_LAYER_SETTINGS} from './layer-registry';
+import {DEFAULT_PORTAL_INSIGHTS} from './portal-insights';
 import {useLayerSettingsEffects, useLayerSettingsWorkflow} from './workflow';
 
 describe('Layer settings workflow lifecycle', () => {
   let root: Element;
   let layers: ReturnType<typeof useLayerSettingsWorkflow>;
-  let storage: Pick<Storage, 'getItem' | 'setItem'>;
+  let storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   const postMessage = vi.fn<(message: IitcIrisMessage) => void>();
 
   function Host(): null {
@@ -28,6 +29,7 @@ describe('Layer settings workflow lifecycle', () => {
     storage = {
       getItem: (key): string | null => values.get(key) ?? null,
       setItem: (key, value): void => { values.set(key, value); },
+      removeItem: (key): void => { values.delete(key); },
     };
     vi.stubGlobal('document', {});
     vi.stubGlobal('window', {localStorage: storage});
@@ -54,9 +56,43 @@ describe('Layer settings workflow lifecycle', () => {
       {type: IITC_IRIS_MESSAGES.layerSettings, sentAt: 100, layerSettings: settings, baseLayerId: 'osm'},
       {type: IITC_IRIS_MESSAGES.layerSettings, sentAt: 100, highlighterSettings: {active: 'level-color'}},
     ]);
-    expect(JSON.parse(storage.getItem(LAYER_SETTINGS_STORAGE_KEY) ?? 'null')).toEqual(settings);
+    expect(JSON.parse(storage.getItem(LAYER_SETTINGS_STORAGE_KEY) ?? 'null')).toEqual({...settings, drawingTools: layers.drawingTools});
     await act(() => render(h(Host, {}), root));
     expect(postMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps drawing visibility and global availability independent in storage and on the map', async () => {
+    await act(() => render(h(Host, {}), root));
+    await act(() => layers.toggleLayerSetting('drawnLinks'));
+    expect(layers.drawingTools.drawLinks).toBe(true);
+    expect(postMessage.mock.lastCall?.[0].layerSettings?.drawnLinks).toBe(false);
+
+    await act(() => layers.toggleDrawingTool('drawMarkers'));
+    expect(layers.layerSettings.drawnMarkers).toBe(true);
+    expect(postMessage.mock.lastCall?.[0].layerSettings?.drawnMarkers).toBe(false);
+    await act(() => layers.toggleDrawingTool('drawMarkers'));
+    expect(postMessage.mock.lastCall?.[0].layerSettings).toMatchObject({drawnLinks: false, drawnMarkers: true});
+
+    await act(() => layers.toggleDrawingTool('drawLinks'));
+    await act(() => layers.toggleDrawingTool('drawLinks'));
+    expect(postMessage.mock.lastCall?.[0].layerSettings?.drawnLinks).toBe(false);
+    expect(JSON.parse(storage.getItem(LAYER_SETTINGS_STORAGE_KEY) ?? 'null')).toMatchObject({
+      drawnLinks: false, drawnMarkers: true, drawingTools: {drawLinks: true, drawMarkers: true},
+    });
+  });
+
+  it('sends portal insights to the map without persisting them', async () => {
+    await act(() => render(h(Host, {}), root));
+    const insights = {...DEFAULT_PORTAL_INSIGHTS, badge: 'ap', factionScope: 'friendly', minAp: 2500} as const;
+    await act(() => layers.setPortalInsights(insights));
+    expect(postMessage.mock.lastCall?.[0].layerSettings?.portalInsights).toEqual(insights);
+    await act(() => layers.toggleLayerSetting('drawnLinks'));
+    expect(JSON.parse(storage.getItem(LAYER_SETTINGS_STORAGE_KEY) ?? 'null')).toMatchObject({drawnLinks: false});
+    expect(JSON.parse(storage.getItem(LAYER_SETTINGS_STORAGE_KEY) ?? 'null')).not.toHaveProperty('portalInsights');
+    await act(() => render(null, root));
+    await act(() => render(h(Host, {}), root));
+    expect(postMessage.mock.calls.at(-2)?.[0].layerSettings).toMatchObject({drawnLinks: false});
+    expect(layers.layerSettings.portalInsights).toBeUndefined();
   });
 
   it('preserves separate user intent times and uses a fresh time for a subsequent base-layer change', async () => {

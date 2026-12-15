@@ -62,4 +62,48 @@ describe('Draw Tools runtime ownership', () => {
     expect(addLayer).toHaveBeenCalledTimes(2);
     expect(stored).toBe(original);
   });
+
+  it('updates the intended drawing and rejects stale indexes after another drawing is deleted', () => {
+    const link = {type: 'polyline' as const, latLngs: [{lat: 52, lng: 4}, {lat: 53, lng: 5}], color: '#ff0000'};
+    const otherLink = {...link, latLngs: [{lat: 52, lng: 4}, {lat: 54, lng: 6}]};
+    action({drawToolsAction: 'import', drawToolsJson: JSON.stringify([link, otherLink])});
+    const expectedLink = {...link, storageIndex: 2};
+    action({drawToolsAction: 'deleteIndex', drawToolsIndex: 1, drawToolsExpectedItem: {...marker, storageIndex: 1}});
+    action({drawToolsAction: 'recolorLink', drawToolsIndex: 2, drawToolsExpectedItem: expectedLink, drawToolsColor: '#00ff00'});
+    expect(postMessage.mock.lastCall?.[0].drawToolsError).toBe('This drawing changed. Choose it again.');
+    action({drawToolsAction: 'deleteIndex', drawToolsIndex: 2, drawToolsExpectedItem: expectedLink});
+    expect(parseIitcDrawToolsLayer(stored).slice(1)).toEqual([link, otherLink]);
+    action({drawToolsAction: 'recolorLink', drawToolsIndex: 1,
+      drawToolsExpectedItem: {...expectedLink, storageIndex: 1}, drawToolsColor: '#00ff00'});
+    expect(parseIitcDrawToolsLayer(stored).slice(1)).toEqual([{...link, color: '#00ff00'}, otherLink]);
+  });
+
+  it('preserves existing links during a marker-only replacement import', () => {
+    const link = {type: 'polyline' as const, latLngs: [{lat: 52, lng: 4}, {lat: 53, lng: 5}], color: '#ff0000'};
+    action({drawToolsAction: 'import', drawToolsJson: JSON.stringify([link])});
+    const replacement = {...marker, label: 'Imported'};
+    action({drawToolsAction: 'import', drawToolsItemType: 'marker', drawToolsMerge: false,
+      drawToolsJson: JSON.stringify([replacement, {...link, color: '#0000ff'}])});
+    expect(parseIitcDrawToolsLayer(stored).slice(1)).toEqual([link, replacement]);
+  });
+
+  it('temporarily previews a hidden drawing without turning on its layer', () => {
+    vi.useFakeTimers();
+    try {
+      settings = {...settings, drawnMarkers: false};
+      const original = stored;
+      action({drawToolsAction: 'previewIndex', drawToolsIndex: 1});
+      expect(leaflet.marker).not.toHaveBeenCalled();
+      expect(leaflet.circleMarker).toHaveBeenCalledOnce();
+      expect(settings.drawnMarkers).toBe(false);
+      expect(stored).toBe(original);
+      clearLayers.mockClear();
+      addLayer.mockClear();
+      vi.advanceTimersByTime(5000);
+      expect(clearLayers).toHaveBeenCalledOnce();
+      expect(addLayer).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

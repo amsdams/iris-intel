@@ -1,6 +1,11 @@
 import {IITC_IRIS_COMM_TABS} from '../comm/tabs';
 import type {IitcIrisCommTab} from '../messages';
 
+export const DRAWING_TOOL_IDS = ['drawLinks', 'drawMarkers'] as const;
+export type DrawingToolId = typeof DRAWING_TOOL_IDS[number];
+export type DrawingToolAvailability = Record<DrawingToolId, boolean>;
+export const DEFAULT_DRAWING_TOOL_AVAILABILITY: DrawingToolAvailability = {drawLinks: true, drawMarkers: true};
+
 export type IitcIrisPrimaryMenuId = 'selected' | 'map' | 'agent' | 'comm' | 'system';
 export type IitcIrisSidePanelId = 'agent' | 'comm' | 'scores' | 'missions' | 'inventory' | 'passcode';
 export type IitcIrisSelectedKind = 'portal' | 'link' | 'field';
@@ -66,8 +71,8 @@ export const SHEET_REGISTRY: IitcIrisSheetRegistryEntry[] = [
   {id: 'portalCounts', label: 'Counts', title: 'Portal counts', primaryMenu: 'map', pinnable: true, legacyOptional: true},
   {id: 'portalsList', label: 'List', title: 'Portals list', primaryMenu: 'map', pinnable: true, legacyOptional: true},
   {id: 'scoreboard', label: 'Viewport scores', title: 'Viewport scores', primaryMenu: 'map', pinnable: true, legacyOptional: true},
-  {id: 'drawLinks', label: 'Links', title: 'Drawn links', primaryMenu: 'map', pinnable: true, legacyOptional: true},
-  {id: 'drawMarkers', label: 'Markers', title: 'Drawn markers', primaryMenu: 'map', pinnable: true, legacyOptional: true},
+  {id: 'drawLinks', label: 'Links', title: 'Drawn links', primaryMenu: 'map'},
+  {id: 'drawMarkers', label: 'Markers', title: 'Drawn markers', primaryMenu: 'map'},
   {id: 'view', label: 'Controls', title: 'Controls', primaryMenu: 'map', pinnable: true, defaultPinned: true},
   {id: 'portal', label: 'Details', title: 'Portal details', primaryMenu: 'selected', selectedKind: 'portal'},
   {id: 'selectedLink', label: 'Details', title: 'Link details', primaryMenu: 'selected', selectedKind: 'link'},
@@ -92,9 +97,15 @@ export const MAP_MENU_SHEET_REGISTRY = SHEET_REGISTRY.filter((entry) => entry.pr
 export const SELECTED_MENU_SHEET_REGISTRY = SHEET_REGISTRY.filter((entry) => entry.primaryMenu === 'selected');
 export const AGENT_MENU_SHEET_REGISTRY = SHEET_REGISTRY.filter((entry) => entry.primaryMenu === 'agent' && entry.id !== 'scores');
 export const SYSTEM_MENU_SHEET_REGISTRY = SHEET_REGISTRY.filter((entry) => entry.primaryMenu === 'system');
-const SHEET_TOOLS = SHEET_REGISTRY.filter(entry => entry.pinnable).map(entry => ({...entry, sheet: entry.id}));
 
-export const PINNABLE_TOOL_REGISTRY: IitcIrisMenuTool[] = [
+export function isDrawingTool(id: IitcIrisToolId): id is DrawingToolId {
+  return DRAWING_TOOL_IDS.some(tool => tool === id);
+}
+
+const SHEET_TOOLS = SHEET_REGISTRY.filter(entry => entry.pinnable || isDrawingTool(entry.id))
+  .map(entry => ({...entry, sheet: entry.id}));
+
+export const MENU_TOOL_REGISTRY: IitcIrisMenuTool[] = [
   ...SHEET_TOOLS.filter(entry => entry.primaryMenu === 'map').flatMap<IitcIrisMenuTool>(entry => entry.id === 'layers'
     ? [entry, {id: 'locate', label: 'Locate', title: 'Pan to current location', primaryMenu: 'map', defaultPinned: true}]
     : [entry]),
@@ -106,6 +117,8 @@ export const PINNABLE_TOOL_REGISTRY: IitcIrisMenuTool[] = [
   })),
   ...SHEET_TOOLS.filter(entry => entry.primaryMenu === 'system'),
 ];
+
+export const PINNABLE_TOOL_REGISTRY = MENU_TOOL_REGISTRY.filter(entry => !isDrawingTool(entry.id));
 
 export function isPrimaryMenuId(value: unknown): value is IitcIrisPrimaryMenuId {
   return PRIMARY_MENU_REGISTRY.some((entry) => entry.id === value);

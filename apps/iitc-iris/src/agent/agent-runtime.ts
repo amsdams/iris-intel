@@ -15,6 +15,7 @@ interface IitcPagePlayer {
 
 interface AgentRuntime {
   getIitcAgentState: () => IitcIrisAgentState;
+  getPlayerTeam: () => IitcIrisAgentState['team'];
   postAgentState: () => void;
 }
 
@@ -29,6 +30,11 @@ export function createAgentRuntime(getSubscriptionState: () => IitcIrisSubscript
     if (team === 'ENLIGHTENED' || team === 'E') return 'E';
     if (team === 'RESISTANCE' || team === 'R') return 'R';
     return 'N';
+  }
+
+  function getPlayerTeam(): IitcIrisAgentState['team'] {
+    const player = (window as Window & {PLAYER?: IitcPagePlayer}).PLAYER;
+    return typeof player?.nickname === 'string' && player.nickname ? getAgentTeam(player.team) : undefined;
   }
 
   function getIitcAgentState(): IitcIrisAgentState {
@@ -80,5 +86,5 @@ export function createAgentRuntime(getSubscriptionState: () => IitcIrisSubscript
     } satisfies IitcIrisMessage, '*');
   }
 
-  return {getIitcAgentState, postAgentState};
+  return {getIitcAgentState, getPlayerTeam, postAgentState};
 }

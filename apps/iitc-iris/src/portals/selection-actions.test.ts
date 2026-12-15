@@ -35,6 +35,7 @@ describe('content-portal-selection-actions', () => {
     const current: Record<PortalSectionId, boolean> = {
       mods: false,
       resonators: true,
+      details: true,
       facts: true,
     };
 

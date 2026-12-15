@@ -12,6 +12,7 @@ import {
   type DrawToolsMarkerPortalInfoCache,
   type DrawToolsMarkerPortalInfo,
   type DrawToolsTarget,
+  type DrawToolsLinkStart,
 } from './draw-tools';
 import {
   addDrawToolsLinkPointAction,
@@ -31,6 +32,7 @@ type StateSetter<T> = (value: T | ((current: T) => T)) => void;
 
 export interface UseDrawToolsWorkflowParams {
   drawToolsItems: IitcIrisDrawToolsItem[];
+  importItemType?: IitcIrisDrawToolsItem['type'];
   selectedPortal: {latE6: number; lngE6: number; title?: string; guid: string} | null;
   mapContext: {lat: number; lng: number} | null;
   cameraCenter: IitcIrisDrawToolsLatLng;
@@ -50,7 +52,7 @@ export interface DrawToolsWorkflowDerivedState {
 }
 
 export interface UseDrawToolsWorkflowResult {
-  drawToolsLinkStart: IitcIrisDrawToolsLatLng | null;
+  drawToolsLinkStart: DrawToolsLinkStart | null;
   drawToolsImportText: string;
   drawToolsImportMerge: boolean;
   drawToolsImportStatus: string;
@@ -62,7 +64,7 @@ export interface UseDrawToolsWorkflowResult {
   drawToolsLinkEndpointLabelsByStorageIndex: Record<number, DrawToolsLinkEndpointLabels>;
   drawToolsMarkerItems: Extract<IitcIrisDrawToolsItem, {type: 'marker'}>[];
   drawToolsMarkerPortalInfoByStorageIndex: Record<number, DrawToolsMarkerPortalInfo>;
-  setDrawToolsLinkStart: StateSetter<IitcIrisDrawToolsLatLng | null>;
+  setDrawToolsLinkStart: StateSetter<DrawToolsLinkStart | null>;
   setDrawToolsImportText: StateSetter<string>;
   setDrawToolsImportMerge: StateSetter<boolean>;
   setDrawToolsImportStatus: StateSetter<string>;
@@ -70,12 +72,13 @@ export interface UseDrawToolsWorkflowResult {
   setEditingDrawToolsMarkerIndex: StateSetter<number | null>;
   addDrawToolsMarker: (color: string) => void;
   saveDrawToolsMarkerLabel: (item: Extract<IitcIrisDrawToolsItem, {type: 'marker'}>, label: string) => void;
+  saveDrawToolsLinkColor: (item: Extract<IitcIrisDrawToolsItem, {type: 'polyline'}>, color: string) => void;
   addDrawToolsLinkPoint: () => void;
   deleteDrawToolsAtContext: (itemType?: 'polyline' | 'marker') => void;
   deleteDrawToolsItem: (item: IitcIrisDrawToolsItem) => void;
   undoDrawToolsItem: (itemType?: 'polyline' | 'marker') => void;
   clearDrawToolsItems: (itemType?: 'polyline' | 'marker') => void;
-  centerDrawToolsItem: (item: IitcIrisDrawToolsItem) => void;
+  centerDrawToolsItem: (item: IitcIrisDrawToolsItem, preview?: boolean) => void;
   copyDrawToolsItems: (itemType?: 'polyline' | 'marker') => void;
   importDrawToolsItems: () => void;
 }
@@ -119,9 +122,9 @@ export function getDrawToolsWorkflowDerivedState(
 }
 
 export function useDrawToolsWorkflow(params: UseDrawToolsWorkflowParams): UseDrawToolsWorkflowResult {
-  const {drawToolsItems, selectedPortal, mapContext, cameraCenter, cameraZoom, portalAnalysis, setMapView, setStatus} = params;
+  const {drawToolsItems, importItemType, selectedPortal, mapContext, cameraCenter, cameraZoom, portalAnalysis, setMapView, setStatus} = params;
 
-  const [drawToolsLinkStart, setDrawToolsLinkStart] = useState<IitcIrisDrawToolsLatLng | null>(null);
+  const [drawToolsLinkStart, setDrawToolsLinkStart] = useState<DrawToolsLinkStart | null>(null);
   const [drawToolsImportText, setDrawToolsImportText] = useState('');
   const [drawToolsImportMerge, setDrawToolsImportMerge] = useState(true);
   const [drawToolsImportStatus, setDrawToolsImportStatus] = useCopyFeedbackStatus();
@@ -155,11 +158,6 @@ export function useDrawToolsWorkflow(params: UseDrawToolsWorkflowParams): UseDra
     setDrawToolsMarkerPortalInfoCache((current) => mergeDrawToolsMarkerPortalInfoCache(current, portalAnalysis.portalslist));
   }, [portalAnalysis]);
 
-  const getTargetLatLng = useCallback((): IitcIrisDrawToolsLatLng | null => {
-    if (!drawToolsTarget) return null;
-    return {lat: drawToolsTarget.lat, lng: drawToolsTarget.lng};
-  }, [drawToolsTarget]);
-
   const addDrawToolsMarker = useCallback((color: string): void => {
     addDrawToolsMarkerAction(drawToolsTarget, drawToolsMarkerLabel, color, setDrawToolsClearConfirm, postDrawToolsAction, setStatus);
   }, [drawToolsMarkerLabel, drawToolsTarget, setStatus]);
@@ -173,13 +171,22 @@ export function useDrawToolsWorkflow(params: UseDrawToolsWorkflowParams): UseDra
     setEditingDrawToolsMarkerIndex(null);
   }, [renameDrawToolsMarker]);
 
+  function saveDrawToolsLinkColor(item: Extract<IitcIrisDrawToolsItem, {type: 'polyline'}>, color: string): void {
+    postDrawToolsAction({
+      drawToolsAction: 'recolorLink',
+      drawToolsIndex: item.storageIndex,
+      drawToolsExpectedItem: item,
+      drawToolsColor: color,
+    });
+  }
+
   const addDrawToolsLinkPoint = useCallback((): void => {
-    addDrawToolsLinkPointAction(getTargetLatLng(), drawToolsLinkStart, setDrawToolsLinkStart, setDrawToolsClearConfirm, postDrawToolsAction, setStatus);
-  }, [drawToolsLinkStart, getTargetLatLng, setStatus]);
+    addDrawToolsLinkPointAction(drawToolsTarget, drawToolsLinkStart, setDrawToolsLinkStart, setDrawToolsClearConfirm, postDrawToolsAction, setStatus);
+  }, [drawToolsLinkStart, drawToolsTarget, setStatus]);
 
   const deleteDrawToolsAtContext = useCallback((itemType?: 'polyline' | 'marker'): void => {
-    deleteDrawToolsAtContextAction(getTargetLatLng(), itemType, setDrawToolsClearConfirm, postDrawToolsAction, setStatus);
-  }, [getTargetLatLng, setStatus]);
+    deleteDrawToolsAtContextAction(drawToolsTarget, itemType, setDrawToolsClearConfirm, postDrawToolsAction, setStatus);
+  }, [drawToolsTarget, setStatus]);
 
   const deleteDrawToolsItem = useCallback((item: IitcIrisDrawToolsItem): void => {
     deleteDrawToolsItemAction(item, setDrawToolsClearConfirm, postDrawToolsAction, setStatus);
@@ -193,8 +200,8 @@ export function useDrawToolsWorkflow(params: UseDrawToolsWorkflowParams): UseDra
     clearDrawToolsItemsAction(itemType, drawToolsClearConfirm, setDrawToolsClearConfirm, setDrawToolsLinkStart, postDrawToolsAction, setStatus);
   }, [drawToolsClearConfirm, setStatus]);
 
-  const centerDrawToolsItem = useCallback((item: IitcIrisDrawToolsItem): void => {
-    centerDrawToolsItemAction(item, cameraZoom, setMapView, postDrawToolsAction);
+  const centerDrawToolsItem = useCallback((item: IitcIrisDrawToolsItem, preview = false): void => {
+    centerDrawToolsItemAction(item, cameraZoom, setMapView, postDrawToolsAction, preview);
   }, [cameraZoom, setMapView]);
 
   const copyDrawToolsItems = useCallback((itemType?: 'polyline' | 'marker'): void => {
@@ -207,8 +214,9 @@ export function useDrawToolsWorkflow(params: UseDrawToolsWorkflowParams): UseDra
   }, [drawToolsItems, setDrawToolsImportStatus]);
 
   const importDrawToolsItems = useCallback((): void => {
-    importDrawToolsItemsAction(drawToolsImportText, drawToolsImportMerge, setDrawToolsClearConfirm, postDrawToolsAction, setDrawToolsImportStatus);
-  }, [drawToolsImportMerge, drawToolsImportText, setDrawToolsImportStatus]);
+    importDrawToolsItemsAction(drawToolsImportText, drawToolsImportMerge, setDrawToolsClearConfirm,
+      postDrawToolsAction, setDrawToolsImportStatus, importItemType);
+  }, [drawToolsImportMerge, drawToolsImportText, importItemType, setDrawToolsImportStatus]);
 
   return {
     drawToolsLinkStart,
@@ -231,6 +239,7 @@ export function useDrawToolsWorkflow(params: UseDrawToolsWorkflowParams): UseDra
     setEditingDrawToolsMarkerIndex,
     addDrawToolsMarker,
     saveDrawToolsMarkerLabel,
+    saveDrawToolsLinkColor,
     addDrawToolsLinkPoint,
     deleteDrawToolsAtContext,
     deleteDrawToolsItem,

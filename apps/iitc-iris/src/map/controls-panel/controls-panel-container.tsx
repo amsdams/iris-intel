@@ -12,7 +12,7 @@ import {type IitcIrisSheetId} from '../../shell/menu-registry';
 import {type IitcIrisPanDirection} from '../../shell/keyboard-shortcuts';
 import {type IitcIrisMapContextSelection} from '../../portals/selection-lifecycle';
 import {type IitcIrisBooleanLayerSettingKey} from '../layers/layer-registry';
-import {type DrawToolsLinkEndpointLabels, type DrawToolsMarkerPortalInfo, type DrawToolsTarget} from '../draw-tools/draw-tools';
+import {type DrawToolsLinkEndpointLabels, type DrawToolsLinkStart, type DrawToolsMarkerPortalInfo, type DrawToolsTarget} from '../draw-tools/draw-tools';
 import {
   type PortalsListLevelFilter,
   type PortalsListSortField,
@@ -22,9 +22,9 @@ import {
 import type {IitcPortalsListEntry, IitcPortalsListSummary} from '@iris/iitc-core';
 import {
   type IitcIrisDrawToolsItem,
-  type IitcIrisDrawToolsLatLng,
   type IitcIrisHighlighterSettings,
   type IitcIrisLayerSettings,
+  type IitcIrisPortalInsights,
   type IitcIrisMapContextPortalAnchor,
   type IitcIrisPortalAnalysis,
   type IitcIrisPortalHighlighterId,
@@ -55,6 +55,8 @@ export interface IitcIrisMapControlsPanelContainerProps {
   selectMapContextAnchor: (anchor: IitcIrisMapContextPortalAnchor) => void;
 
   drawToolsItems: IitcIrisDrawToolsItem[];
+  drawLinksEnabled: boolean;
+  drawMarkersEnabled: boolean;
   drawToolsClearConfirm: 'polyline' | 'marker' | null;
   editingDrawToolsMarkerIndex: number | null;
   drawToolsImportMerge: boolean;
@@ -62,7 +64,7 @@ export interface IitcIrisMapControlsPanelContainerProps {
   drawToolsImportText: string;
   drawToolsLinkItems: Extract<IitcIrisDrawToolsItem, {type: 'polyline'}>[];
   drawToolsLinkEndpointLabelsByStorageIndex: Record<number, DrawToolsLinkEndpointLabels>;
-  drawToolsLinkStart: IitcIrisDrawToolsLatLng | null;
+  drawToolsLinkStart: DrawToolsLinkStart | null;
   drawToolsMarkerItems: Extract<IitcIrisDrawToolsItem, {type: 'marker'}>[];
   drawToolsMarkerLabel: string;
   drawToolsMarkerPortalInfoByStorageIndex: Record<number, DrawToolsMarkerPortalInfo>;
@@ -79,7 +81,7 @@ export interface IitcIrisMapControlsPanelContainerProps {
   setEditingMarkerIndex: (index: number | null) => void;
   setImportMerge: (value: boolean) => void;
   setImportText: (value: string) => void;
-  setLinkStart: (value: IitcIrisDrawToolsLatLng | null) => void;
+  setLinkStart: (value: DrawToolsLinkStart | null) => void;
   setMarkerLabel: (value: string) => void;
   undoDrawToolsItem: (itemType?: 'polyline' | 'marker') => void;
 
@@ -101,6 +103,7 @@ export interface IitcIrisMapControlsPanelContainerProps {
   highlighterSettings: IitcIrisHighlighterSettings;
   layerSettings: IitcIrisLayerSettings;
   selectPortalHighlighter: (active: IitcIrisPortalHighlighterId) => void;
+  setPortalInsights: (settings: IitcIrisPortalInsights) => void;
   toggleLayerSetting: (key: IitcIrisBooleanLayerSettingKey) => void;
 }
 
@@ -147,6 +150,8 @@ export function IitcIrisMapControlsPanelContainer(props: IitcIrisMapControlsPane
     copyStatus,
     selectMapContextAnchor,
     drawToolsItems,
+    drawLinksEnabled,
+    drawMarkersEnabled,
     drawToolsClearConfirm,
     editingDrawToolsMarkerIndex,
     drawToolsImportMerge,
@@ -191,13 +196,14 @@ export function IitcIrisMapControlsPanelContainer(props: IitcIrisMapControlsPane
     highlighterSettings,
     layerSettings,
     selectPortalHighlighter,
+    setPortalInsights,
     toggleLayerSetting,
   } = props;
 
   const showTopBar = activeSheet === 'view' ||
     activeSheet === 'layers' ||
-    activeSheet === 'drawLinks' ||
-    activeSheet === 'drawMarkers' ||
+    (activeSheet === 'drawLinks' && drawLinksEnabled) ||
+    (activeSheet === 'drawMarkers' && drawMarkersEnabled) ||
     activeSheet === 'portalCounts' ||
     activeSheet === 'portalsList' ||
     activeSheet === 'scoreboard' ||
@@ -248,7 +254,7 @@ export function IitcIrisMapControlsPanelContainer(props: IitcIrisMapControlsPane
             selectMapContextAnchor={selectMapContextAnchor}
           />
         )}
-        {activeSheet === 'drawLinks' && (
+        {activeSheet === 'drawLinks' && drawLinksEnabled && (
           <IitcIrisDrawToolsPanel
             allItemsCount={drawToolsItems.length}
             clearConfirm={drawToolsClearConfirm}
@@ -281,7 +287,7 @@ export function IitcIrisMapControlsPanelContainer(props: IitcIrisMapControlsPane
             undoItem={undoDrawToolsItem}
           />
         )}
-        {activeSheet === 'drawMarkers' && (
+        {activeSheet === 'drawMarkers' && drawMarkersEnabled && (
           <IitcIrisDrawToolsPanel
             allItemsCount={drawToolsItems.length}
             clearConfirm={drawToolsClearConfirm}
@@ -343,11 +349,14 @@ export function IitcIrisMapControlsPanelContainer(props: IitcIrisMapControlsPane
         )}
         {activeSheet === 'layers' && (
           <IitcIrisDisplayPanel
+            drawLinksEnabled={drawLinksEnabled}
+            drawMarkersEnabled={drawMarkersEnabled}
             cameraZoom={cameraZoom}
             highlighterSettings={highlighterSettings}
             layerSettings={layerSettings}
             selectPortalHighlighter={selectPortalHighlighter}
             toggleLayerSetting={toggleLayerSetting}
+            setPortalInsights={setPortalInsights}
           />
         )}
       </PanelBody>

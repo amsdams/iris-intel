@@ -22,6 +22,12 @@ It uses live Intel with OSM/OpenFreeMap base maps; UI theme and text size are in
 
 - In **Agent → Inventory**, search loaded portal keys, sort by distance from the map center, and see loose and capsule counts.
 - In **Map → Controls → Saved places**, save named views and bookmark selected portals on this device.
+- In **Map → Layers → Portal insights**, show badges for loaded links, anchored fields, or estimated AP, and filter
+  portals by those metrics, faction, health, and missing resonators. Attack + capture AP on a friendly portal
+  estimates what an opponent could earn.
+- In **Portal Details**, preview live links in **Linked portals** and edit or remove matching saved drawings in
+  **Draw Tools**. Enable the drawing tools under **System → Customize → Map** and control their map visibility under
+  **Map → Layers → Detail overlays**.
 - In **COMM → Filters → Watched agents**, mark chat and activity rows in the current view. Use **Map → Layers → Detail overlays → Track players** to pause player tracking while keeping COMM available.
 
 ### Screenshots

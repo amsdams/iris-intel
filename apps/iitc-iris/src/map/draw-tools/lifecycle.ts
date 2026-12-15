@@ -12,7 +12,7 @@ export function buildAddPolylinePayload(
   return {
     drawToolsAction: 'addPolyline',
     drawToolsColor: color,
-    drawToolsLatLngs: [drawToolsLinkStart, latLng],
+    drawToolsLatLngs: [{lat: drawToolsLinkStart.lat, lng: drawToolsLinkStart.lng}, {lat: latLng.lat, lng: latLng.lng}],
   };
 }
 
@@ -23,7 +23,7 @@ export function buildDeleteAtPayload(
   return {
     drawToolsAction: 'deleteAt',
     drawToolsItemType: itemType,
-    drawToolsLatLngs: [latLng],
+    drawToolsLatLngs: [{lat: latLng.lat, lng: latLng.lng}],
   };
 }
 
@@ -34,6 +34,7 @@ export function buildDeleteIndexPayload(
     payload: {
       drawToolsAction: 'deleteIndex',
       drawToolsIndex: item.storageIndex,
+      drawToolsExpectedItem: item,
     },
     statusText: `${item.type === 'polyline' ? 'draw link' : 'draw marker'} delete requested`,
   };

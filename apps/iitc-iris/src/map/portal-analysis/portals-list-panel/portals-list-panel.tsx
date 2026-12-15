@@ -1,4 +1,5 @@
 import {Button} from '../../../ui/button';
+import '../../../ui/shared/section-summary.css';
 import { h } from 'preact';
 import './portal-list-title.css';
 import '../portal-analysis.css';
@@ -196,8 +197,15 @@ export function IitcIrisPortalsListPanel({
                 <td>{formatInteger(portal.resCount)}</td>
                 <td title={`In: ${portal.links.in}\nOut: ${portal.links.out}`}>{formatInteger(portal.links.count)}</td>
                 <td>{formatInteger(portal.fields)}</td>
-                <td title={`Destroy AP: ${portal.ap.destroyAp}\nCapture AP: ${portal.ap.captureAp}${portal.ap.reclaimAp > 0 ? `\nReclaim AP: ${portal.ap.reclaimAp}` : ''}`}>
-                  {formatInteger(portal.ap.enemyAp)}
+                <td>
+                  <details className="iitc-iris-portal-list-ap">
+                    <summary className="iitc-iris-section-summary" aria-label={`Attack + capture AP for ${portal.title}: ${formatInteger(portal.ap.enemyAp)}`}>
+                      {formatInteger(portal.ap.enemyAp)}
+                    </summary>
+                    <div>Destroy {formatInteger(portal.ap.destroyAp)}</div>
+                    <div>Capture {formatInteger(portal.ap.captureAp)}</div>
+                    {portal.ap.reclaimAp > 0 && <div>Reclaim {formatInteger(portal.ap.reclaimAp)}</div>}
+                  </details>
                 </td>
                 <td>{portal.keyCount === undefined ? '-' : formatInteger(portal.keyCount)}</td>
                 <td>{formatPortalHistory(portal)}</td>

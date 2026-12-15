@@ -37,14 +37,17 @@ for (const android of [false, true]) {
       await page.evaluate(() => window.postMessage({type: 'IITC_IRIS_ENTITY_STATUS', portalDetails: {
         status: 'ready', guid: 'directions', mods: [], resonators: [],
       }}, '*'));
-      await expect(panel.locator('summary')).toHaveText(['Mods', 'Resonators', 'Advanced statistics', 'Facts', 'Map links', 'Portal activity']);
+      await expect(panel.locator('summary')).toHaveText([
+        'Mods', 'Resonators', 'Details', 'Advanced statistics', 'Linked portals · 0 in / 0 out', 'Facts', 'Draw Tools', 'Map links', 'Portal activity',
+      ]);
       await expect(panel.locator('details').filter({has: page.locator('summary', {hasText: /^Map links$/})})).not.toHaveAttribute('open');
       await panel.locator('summary').filter({hasText: /^Map links$/}).click();
-      const google = panel.getByRole('link', {name: 'Google Maps', exact: true});
+      await expect(panel.getByRole('table', {name: 'Portal map links'})).toBeVisible();
+      const google = panel.getByRole('link', {name: 'Open map in Google Maps', exact: true});
       await expect(google).toBeVisible();
-      await expect(panel.getByRole('link', {name: 'Bing Maps', exact: true})).toHaveAttribute('href', 'https://www.bing.com/maps/?v=2&cp=52.370123~4.893123&lvl=16&sp=Point.52.370123_4.893123_Portal%20destination___');
-      await expect(panel.getByRole('link', {name: 'OpenStreetMap', exact: true})).toHaveAttribute('href', 'https://www.openstreetmap.org/?mlat=52.370123&mlon=4.893123&zoom=16');
-      const osmDirections = panel.getByRole('link', {name: 'OSM directions', exact: true});
+      await expect(panel.getByRole('link', {name: 'Open map in Bing Maps', exact: true})).toHaveAttribute('href', 'https://www.bing.com/maps/?v=2&cp=52.370123~4.893123&lvl=16&sp=Point.52.370123_4.893123_Portal%20destination___');
+      await expect(panel.getByRole('link', {name: 'Open map in OpenStreetMap', exact: true})).toHaveAttribute('href', 'https://www.openstreetmap.org/?mlat=52.370123&mlon=4.893123&zoom=16');
+      const osmDirections = panel.getByRole('link', {name: 'Directions in OpenStreetMap', exact: true});
       await expect(osmDirections).toHaveAttribute('href', 'https://www.openstreetmap.org/directions?to=52.370123%2C4.893123#map=16/52.370123/4.893123');
       await expect(osmDirections).toHaveAttribute('target', android ? '_self' : '_blank');
       await expect(google).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=52.370123%2C4.893123');
@@ -54,7 +57,7 @@ for (const android of [false, true]) {
         links.map(link => ({text: link.textContent.trim(), fits: link.scrollWidth <= link.clientWidth})));
       expect(linksLayout).toEqual(linksLayout.map(link => ({...link, fits: true})));
       await page.setViewportSize({width: 412, height: 780});
-      const other = panel.getByRole('link', {name: 'Other maps…', exact: true});
+      const other = panel.getByRole('link', {name: 'Choose app for this location', exact: true});
       if (android) {
         await expect(other).toBeVisible();
         await expect(other).toHaveAttribute('href', 'geo:52.370123,4.893123');

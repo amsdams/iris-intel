@@ -19,7 +19,7 @@ import type {IitcIrisDrawToolsLatLng, IitcIrisDrawToolsItem} from './messages/dr
 
 // Keep existing bridge imports stable; feature payload declarations live with their domain.
 export type {
-  IitcIrisRenderArtifact, IitcIrisPortalSummary, IitcIrisRenderPortal, IitcIrisSelectedPortal,
+  IitcIrisRenderArtifact, IitcIrisPortalSummary, IitcIrisRenderPortal, IitcIrisSelectedPortal, IitcIrisPortalConnection,
   IitcIrisPortalMod, IitcIrisPortalResonator, IitcIrisPortalDetailsState, IitcIrisRenderLink,
   IitcIrisRenderField, IitcIrisRenderEntities, IitcIrisPortalAnalysis,
 } from './messages/entities';
@@ -30,7 +30,7 @@ export type {
   IitcIrisInteractionUpdateTimingDiagnostics, IitcIrisMapTimingDiagnostics, IitcIrisPlayerTrackerDiagnostics,
   IitcIrisLifecycleSettings, IitcIrisLayerRegistryGroup, IitcIrisLayerRegistryKind, IitcIrisPortalHighlighterId,
   IitcIrisHighlighterSettings, IitcIrisLayerRegistryEntry, IitcIrisLayerSettings, IitcIrisBaseLayerId,
-  IitcIrisDataSourceSettings, IitcIrisRenderPolicy,
+  IitcIrisDataSourceSettings, IitcIrisRenderPolicy, IitcIrisPortalInsights,
 } from './messages/map';
 export type {
   IitcIrisCommTab, IitcIrisCommState, IitcIrisCommMessage, IitcIrisCommMessagePart,
@@ -65,6 +65,7 @@ export const IITC_IRIS_MESSAGES = {
   setUserLocation: 'IITC_IRIS_SET_USER_LOCATION',
   zoomToAndShowPortal: 'IITC_IRIS_ZOOM_TO_AND_SHOW_PORTAL',
   zoomPortalRange: 'IITC_IRIS_ZOOM_PORTAL_RANGE',
+  showPortalLink: 'IITC_IRIS_SHOW_PORTAL_LINK',
   clearPortalSelection: 'IITC_IRIS_CLEAR_PORTAL_SELECTION',
   mapContext: 'IITC_IRIS_MAP_CONTEXT',
   requestComm: 'IITC_IRIS_REQUEST_COMM',
@@ -205,13 +206,14 @@ export interface IitcIrisMessage {
   searchTerm?: string;
   searchConfirmed?: boolean;
   searchResult?: IitcIrisSearchResult;
-  drawToolsAction?: 'addMarker' | 'addPolyline' | 'deleteAt' | 'deleteIndex' | 'rename' | 'clear' | 'undo' | 'import' | 'snapToPortals' | 'requestStatus' | 'highlightIndex';
+  drawToolsAction?: 'addMarker' | 'addPolyline' | 'deleteAt' | 'deleteIndex' | 'rename' | 'recolorLink' | 'clear' | 'undo' | 'import' | 'snapToPortals' | 'requestStatus' | 'highlightIndex' | 'previewIndex' | 'clearPreview';
   drawToolsItemType?: 'polyline' | 'marker';
   drawToolsColor?: string;
   drawToolsLabel?: string;
   drawToolsLatLngs?: IitcIrisDrawToolsLatLng[];
   drawToolsItems?: IitcIrisDrawToolsItem[];
   drawToolsIndex?: number;
+  drawToolsExpectedItem?: IitcIrisDrawToolsItem;
   drawToolsJson?: string;
   drawToolsMerge?: boolean;
   drawToolsError?: string;

@@ -3,10 +3,26 @@ import {parseSettingsBackup, serializeSettingsBackup} from './settings-backup';
 
 describe('settings backup', () => {
   it('round-trips snapshots including an intentionally empty set of pins', () => {
-    const settings = {pinnedTools: [], layers: {fields: false, keyCount: true}, highlighter: 'none',
+    const settings = {pinnedTools: [], layers: {fields: false, keyCount: true, drawnLinks: true, drawnMarkers: false},
+      drawingTools: {drawLinks: false, drawMarkers: true}, highlighter: 'none',
       appearance: {theme: 'system', textSize: 'larger', baseLayer: 'osm'}} as const;
     expect(parseSettingsBackup(serializeSettingsBackup(settings))).toEqual({
-      settings, applied: ['menu pins', 'layers', 'portal highlighter', 'appearance'], skipped: 0,
+      settings, applied: ['menu pins', 'layers', 'Draw Tools availability', 'portal highlighter', 'appearance'], skipped: 0,
+    });
+  });
+
+  it('preserves both kinds of drawing disables in older backups', () => {
+    const input = {format: 'iris-settings', version: 1, disabledDrawingTools: ['drawMarkers'],
+      layers: {drawnLinks: false, drawnMarkers: true}};
+    expect(parseSettingsBackup(JSON.stringify(input))?.settings).toEqual({
+      layers: {drawnLinks: false, drawnMarkers: true}, drawingTools: {drawLinks: true, drawMarkers: false},
+    });
+  });
+
+  it('restores an overlay-only backup without changing drawing tool availability', () => {
+    const input = {format: 'iris-settings', version: 1, layers: {drawnLinks: false}};
+    expect(parseSettingsBackup(JSON.stringify(input))?.settings).toEqual({
+      layers: {drawnLinks: false},
     });
   });
 

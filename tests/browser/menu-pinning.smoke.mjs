@@ -29,25 +29,28 @@ test('Customize pins Map and Agent tools, persists placement and keeps drawings 
   await expect(panel.getByRole('button', {name: 'Restore defaults'})).toBeDisabled();
   await expect(panel.getByRole('group', {name: 'Pin Map tools'}).getByRole('checkbox', {name: 'Missions', exact: true})).toBeChecked();
   await expect(panel.getByRole('checkbox', {name: 'Regional scores', exact: true})).toBeChecked();
-  await expect(panel.getByRole('checkbox', {name: 'Markers', exact: true})).not.toBeChecked();
+  await expect(panel.getByRole('checkbox', {name: 'Counts', exact: true})).not.toBeChecked();
+  await expect(panel.getByRole('checkbox', {name: 'Markers', exact: true})).toHaveCount(0);
 
-  await panel.getByRole('checkbox', {name: 'Markers', exact: true}).check();
+  await panel.getByRole('checkbox', {name: 'Counts', exact: true}).check();
   await panel.getByRole('checkbox', {name: 'Passcode', exact: true}).uncheck();
-  await expect.poll(() => preferences(page)).toEqual(expect.arrayContaining(['missions', 'scores', 'inventory', 'drawMarkers']));
+  await expect.poll(() => preferences(page)).toEqual(expect.arrayContaining(['missions', 'scores', 'inventory', 'portalCounts']));
   expect(await preferences(page)).not.toContain('passcode');
   expect(await getDrawingsAndLayers()).toEqual(original);
   await expect.poll(() => page.evaluate(() => window.__iitcIrisLayers.drawnItems
     .filter(layer => window.__iitcIrisMap.hasLayer(layer)).length)).toBe(2);
 
   await page.reload();
-  await expect(panel.getByRole('checkbox', {name: 'Markers', exact: true})).toBeChecked();
+  await expect(panel.getByRole('checkbox', {name: 'Counts', exact: true})).toBeChecked();
   await expect(panel.getByRole('checkbox', {name: 'Passcode', exact: true})).not.toBeChecked();
   await open(page, 'Map', 'Layers');
-  await expect(secondary(page).getByRole('button', {name: 'Markers', exact: true})).toBeVisible();
+  await expect(secondary(page).getByRole('button', {name: 'Counts', exact: true})).toBeVisible();
   await more(page).click();
   const mapTools = page.getByRole('group', {name: 'More Map tools'});
-  await expect(mapTools.getByRole('button', {name: 'Counts', exact: true})).toBeVisible();
+  await expect(mapTools.getByRole('button', {name: 'Counts', exact: true})).toHaveCount(0);
   await expect(mapTools.getByRole('button', {name: 'Markers', exact: true})).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(secondary(page).getByRole('button', {name: 'Markers', exact: true})).toBeVisible();
   await open(page, 'Map', 'Markers');
   await expect(page.getByText('Saved marker', {exact: true})).toBeVisible();
 
@@ -62,31 +65,33 @@ test('Customize pins Map and Agent tools, persists placement and keeps drawings 
 
   await open(page, 'System', 'Customize');
   await panel.getByRole('button', {name: 'Restore defaults'}).click();
-  await expect(panel.getByRole('checkbox', {name: 'Markers', exact: true})).not.toBeChecked();
+  await expect(panel.getByRole('checkbox', {name: 'Counts', exact: true})).not.toBeChecked();
   await expect(panel.getByRole('checkbox', {name: 'Passcode', exact: true})).toBeChecked();
   await expect.poll(() => preferences(page)).toEqual(expect.arrayContaining(['missions', 'scores', 'inventory', 'passcode']));
-  expect(await preferences(page)).not.toContain('drawMarkers');
+  expect(await preferences(page)).not.toContain('portalCounts');
   expect(await getDrawingsAndLayers()).toEqual(original);
   await open(page, 'Agent', 'Profile');
   await expect(more(page)).toHaveCount(0);
 });
 
-test('legacy hidden tools stay reachable through More tools and keep their saved active panel', async ({page}) => {
+test('enabled drawing tools remain in the Map menu with legacy menu preferences', async ({page}) => {
   await page.addInitScript(() => {
     localStorage.setItem('iitc-iris:active-sheet', 'drawMarkers');
     localStorage.setItem('iitc-iris:hidden-panels', JSON.stringify(['drawMarkers', 'layers', 'panelSettings', 'unknown']));
   });
   await page.goto('/');
   await expect(page.locator('.iitc-iris-shell')).toHaveClass(/iitc-iris-sheet-drawMarkers(?:\s|$)/);
-  await expect(secondary(page).getByRole('button', {name: 'Markers', exact: true})).toHaveCount(0);
+  await expect(secondary(page).getByRole('button', {name: 'Markers', exact: true})).toHaveAttribute('aria-pressed', 'true');
   await expect(secondary(page).getByRole('button', {name: 'Links', exact: true})).toBeVisible();
   await expect(secondary(page).getByRole('button', {name: 'Layers', exact: true})).toBeVisible();
   await more(page).click();
-  const tool = page.getByRole('group', {name: 'More Map tools'}).getByRole('button', {name: 'Markers', exact: true});
-  await expect(tool).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', {name: 'More Map tools'})
+    .getByRole('button', {name: /^(Links|Markers)$/})).toHaveCount(0);
   await open(page, 'System', 'Customize');
-  await expect(settings(page).getByRole('checkbox', {name: 'Markers', exact: true})).not.toBeChecked();
-  await expect(settings(page).getByRole('checkbox', {name: 'Links', exact: true})).toBeChecked();
+  await expect(settings(page).getByRole('checkbox', {name: 'Markers', exact: true})).toHaveCount(0);
+  await expect(settings(page).getByRole('checkbox', {name: 'Links', exact: true})).toHaveCount(0);
+  await expect(settings(page).getByRole('checkbox', {name: 'Drawn markers', exact: true})).toBeChecked();
+  await expect(settings(page).getByRole('checkbox', {name: 'Drawn links', exact: true})).toBeChecked();
   expect(await preferences(page)).toBeUndefined();
 });
 

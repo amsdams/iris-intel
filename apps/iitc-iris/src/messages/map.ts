@@ -165,6 +165,17 @@ export interface IitcIrisLayerRegistryEntry {
   defaultValue: boolean;
 }
 
+export interface IitcIrisPortalInsights {
+  badge: 'off' | 'links' | 'fields' | 'ap' | 'deployAp';
+  factionScope?: 'opposing' | 'friendly' | 'all';
+  linkDirection: 'all' | 'incoming' | 'outgoing';
+  minLinks: number;
+  minFields: number;
+  minAp: number;
+  maxHealth: number;
+  missingResonators: boolean;
+}
+
 export interface IitcIrisLayerSettings {
   fields: boolean;
   links: boolean;
@@ -193,6 +204,7 @@ export interface IitcIrisLayerSettings {
   playerTrackerEnlightened: boolean;
   playerTrackerMachina: boolean;
   keyCount: boolean;
+  portalInsights?: IitcIrisPortalInsights;
 }
 
 export type IitcIrisBaseLayerId = 'osm' | 'openfreemap-dark' | 'openfreemap-positron';

@@ -6,6 +6,8 @@ import {
   isSheetId,
   isSidePanelId,
   MAP_MENU_SHEET_REGISTRY,
+  MENU_TOOL_REGISTRY,
+  PINNABLE_TOOL_REGISTRY,
   PRIMARY_MENU_REGISTRY,
   SELECTED_MENU_SHEET_REGISTRY,
   SHEET_REGISTRY,
@@ -84,5 +86,12 @@ describe('IITC IRIS menu registry', () => {
     expect(getPrimaryMenuId('comm')).toBe('comm');
     expect(getPrimaryMenuId('scores')).toBe('map');
     expect(getPrimaryMenuId('layers')).toBe('map');
+  });
+
+  it('includes drawing tools in the Map menu without offering pin controls', () => {
+    for (const id of ['drawLinks', 'drawMarkers']) {
+      expect(MENU_TOOL_REGISTRY.find(entry => entry.id === id)).toMatchObject({primaryMenu: 'map', sheet: id});
+      expect(PINNABLE_TOOL_REGISTRY.some(entry => entry.id === id)).toBe(false);
+    }
   });
 });

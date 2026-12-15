@@ -54,6 +54,7 @@ describe('content-draw-tools-panel-actions', () => {
     expect(postAction).toHaveBeenCalledWith({
       drawToolsAction: 'rename',
       drawToolsIndex: 2,
+      drawToolsExpectedItem: marker,
       drawToolsLabel: 'New',
     });
     expect(setStatus).toHaveBeenCalledWith('draw marker renamed');
@@ -124,6 +125,17 @@ describe('content-draw-tools-panel-actions', () => {
     expect(setStatus).toHaveBeenCalledWith('draw item delete requested');
   });
 
+  it('keeps the origin selected when the destination is the same point in a wrapped world', () => {
+    const setStart = vi.fn();
+    const postAction = vi.fn();
+    const setStatus = vi.fn();
+    addDrawToolsLinkPointAction({lat: 52, lng: 364}, {lat: 52, lng: 4, label: 'Origin'},
+      setStart, vi.fn(), postAction, setStatus);
+    expect(postAction).not.toHaveBeenCalled();
+    expect(setStart).not.toHaveBeenCalled();
+    expect(setStatus).toHaveBeenCalledWith('Choose a different destination portal.');
+  });
+
   it('deletes specific draw item by index', () => {
     const setClearConfirm = vi.fn();
     const postAction = vi.fn();
@@ -139,6 +151,7 @@ describe('content-draw-tools-panel-actions', () => {
     expect(postAction).toHaveBeenCalledWith({
       drawToolsAction: 'deleteIndex',
       drawToolsIndex: 3,
+      drawToolsExpectedItem: {type: 'marker', storageIndex: 3, latLng: {lat: 52.3, lng: 4.9}, color: '#f00'},
     });
     expect(setStatus).toHaveBeenCalledWith('draw marker delete requested');
   });

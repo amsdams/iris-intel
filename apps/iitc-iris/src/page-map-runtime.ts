@@ -81,7 +81,7 @@ const diagnostics = createMapDiagnostics({
 });
 const {postEntityStatus, repostLatestEntityStatus, getIitcRequestDiagnostics, beginIitcRequest,
   recordStaleGenerationCacheWarmTileKeys} = diagnostics;
-const {postAgentState, getIitcAgentState} = createAgentRuntime(() => inventory.getSubscriptionState());
+const {postAgentState, getIitcAgentState, getPlayerTeam} = createAgentRuntime(() => inventory.getSubscriptionState());
 const {fetchIitcEndpointText, postIntelEndpoint} = createIntelRequest({getLifetime: () => mapLifetime, beginRequest: beginIitcRequest});
 const portalDetails = createPortalDetailsRuntime({
   getPlayer: getIitcAgentState,
@@ -151,6 +151,7 @@ const {
   hasPendingPortalSelection: selection.hasPendingPortalSelection,
   getPortalHistory: (guid) => portalHistoryByGuid.get(guid),
   getPortalKeyCount,
+  getPlayerTeam,
   isPortalClickSuppressed,
   selectPortal, openPortalContext, renderSelectedPortal, renderSelectedMapObject,
   renderIitcDrawTools: () => renderIitcDrawTools(),
@@ -413,6 +414,9 @@ function handleMessage(event: MessageEvent<IitcIrisMessage>): void {
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.zoomPortalRange) {
     selection.zoomSelectedPortalRange();
+  }
+  if (event.data?.type === IITC_IRIS_MESSAGES.showPortalLink && typeof event.data.contextGuid === 'string') {
+    selection.showSelectedPortalLink(event.data.contextGuid);
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.cancelPanelRequests) {
     cancelActivePanelRequests();

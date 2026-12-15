@@ -144,6 +144,7 @@ export function getSecondaryEntityRenderUpdate(layerSettings: IitcIrisLayerSetti
   const changedKeySet = new Set(changedLayerKeys);
   const changesPortalVisibility = changedLayerKeys.some((key) => (
     key === 'portals' ||
+    key === 'portalInsights' ||
     key === 'unclaimedPortals' ||
     key === 'resistance' ||
     key === 'enlightened' ||
@@ -152,9 +153,11 @@ export function getSecondaryEntityRenderUpdate(layerSettings: IitcIrisLayerSetti
   ));
   const enabledPortalOverlay = layerSettings.labels ||
     layerSettings.keyCount ||
+    (layerSettings.portalInsights !== undefined && layerSettings.portalInsights.badge !== 'off') ||
     layerSettings.ornaments ||
     layerSettings.artifacts;
   const needsPortalOverlayUpdate = (changesPortalVisibility && enabledPortalOverlay) ||
+    changedKeySet.has('portalInsights') ||
     changedKeySet.has('labels') ||
     changedKeySet.has('keyCount') ||
     changedKeySet.has('ornaments') ||
@@ -280,7 +283,7 @@ export function getCoreEntityRenderScope(changedLayerKeys?: (keyof IitcIrisLayer
       scope.links = true;
       scope.allLinks = true;
       scope.linkTeams.clear();
-    } else if (key === 'portals') {
+    } else if (key === 'portals' || key === 'portalInsights') {
       scope.portals = true;
       scope.allPortals = true;
       scope.portalTeams.clear();
