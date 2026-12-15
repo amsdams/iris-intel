@@ -10,43 +10,45 @@ Done/release history lives in [CHANGELOG](../CHANGELOG.md); goals and completion
 
 The [release audit](iitc-iris/release-audit.md) verified the published APK, update metadata and browser archives
 and exercised settings backup restoration. It also records the successful Gradle dependency submission and alert
-resolution. Device checks and a permanent Firefox distribution path remain open.
+resolution. The maintainer accepted the current small-screen menus, settings backup, live COMM, and session recovery
+based on prior hands-on testing and the automated coverage review.
 
 ## Next
 
-Complete the device acceptance steps and select a Firefox signing and update route before broader delivery. Keep major
-Preact/Vite/Vitest/TypeScript/Stylelint upgrades separate, including peer ranges and Leaflet's private canvas seam.
+Keep major Preact/Vite/Vitest/TypeScript/Stylelint upgrades separate, including peer ranges and Leaflet's private
+canvas seam.
 
-- **Automate Android security pin cleanup.** On Android Gradle Plugin (AGP) upgrade PRs, including Dependabot PRs,
-  resolve the AGP build-script and Android Lint classpaths in a temporary checkout with each security override removed
-  in turn. Report which overrides can be removed and generate a cleanup patch for the same PR when every affected
+## Later
+
+- **Automate Android security pin cleanup after the next stable Android Gradle Plugin (AGP) release.** On an AGP
+  upgrade PR, resolve the AGP build-script and Android Lint classpaths in a temporary checkout with each override
+  removed in turn. Report which overrides can be removed and generate a cleanup patch for the same PR when every affected
   classpath resolves a patched version or drops the affected dependency. Use the existing Android checks to validate
   the cleanup. Start with HttpClient, which resolved to 4.5.14 for AGP while Lint still resolved 4.5.6 through HttpMime.
   Confirm the patched dependency graph after the change lands on `main`. [Dependency submission workflow](../.github/workflows/gradle-dependency-submission.yml)
 
-## Later
+- **Android release checks.** Check the update prompt from build `1978` when the next signed APK ships. The signing
+  key is backed up, and the restore test is deferred. [Release audit](iitc-iris/release-audit.md)
+- **Browser distribution.** The Firefox signing and update decision is deferred.
 
 Keep the current feature set focused. Defer Draw Tools parity, mission planning and additional map analysis until
 user feedback identifies a concrete need. Prioritize making existing tools easier to find and use on small screens.
 
-Recovery and test-gap follow-ups are deferred until relevant changes or a reproducible problem justify them.
+Revisit accepted workflows when a relevant change or a reproducible problem justifies it.
 
 | Area | Remaining options / constraints |
 | --- | --- |
-| Request recovery | Verify live session expiry/logout/subscription transitions, retaining preferences and pausing automatic work during auth recovery. |
 | Test gaps | Expand CI browser coverage when needed. Add visual baselines and workbench compositions for concrete gaps. |
 | Tracker | Nearby marker overlaps and player-level inference remain optional. |
-| Saved data | Verify cross-device copying and restoration for settings backups. Saved views and bookmarks are stored locally outside the settings backup. |
 | Missions | Personal completion/waypoint checklist, distance-to-start, uniques/history and consistent First/waypoint focus. |
 | Draw Tools | Polygon/circle UI, edit events/handles, Snap import cleanup, palette/options, stock `pls` and dependent APIs. |
-| COMM | Compare live send and history, measure catch-up and retention, and consider grouped events. |
+| COMM | Consider grouped events if testers identify a need. |
 | Map / planning | Distance, minimap/scale/zoom controls, privacy/KML, richer search/context actions, and link direction/linked portals/tidy/fly/done workflows. If testers want multi-stop planning, consider a reorderable list of selected portals that builds on the existing directions handoff. [Portal Route](https://github.com/mdiehn/iitc-plugin-portal-route) |
 | Analysis / styles | Additional columns/export; missing-resonator, high-level, ornament, ownership/weakness, inactive/moved, bookmark/uniques highlighters. |
 | Extensibility | Public plugin/hooks/toolbox/layer/highlighter/Leaflet.draw APIs only for a concrete consumer; compare core/plugins and guard consequential bridge payloads. |
 
 ## Evidence and regression watch
 
-- Verify Search and Passcode keyboard labels and Enter actions on an Android device.
 - The [picomatch advisory](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) was withdrawn. The separate minimatch override
   still covers an older transitive consumer. Current npm advisory evidence is in the [release audit](iitc-iris/release-audit.md).
 - Inventory: observe valid-empty/C.O.R.E./cross-device availability without inventing shared quota or cooldown rules.
