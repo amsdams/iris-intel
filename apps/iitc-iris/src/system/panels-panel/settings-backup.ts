@@ -3,7 +3,7 @@ import {isPortalHighlighterId} from '../../map/layers/highlighter-registry';
 import {BOOLEAN_LAYER_REGISTRY, type IitcIrisBooleanLayerSettingKey} from '../../map/layers/layer-registry';
 import type {IitcIrisBaseLayerId, IitcIrisPortalHighlighterId} from '../../messages';
 import {normalizePinnedTools} from '../../shell/menu-preferences';
-import {DRAWING_TOOL_IDS, OPTIONAL_TOOL_IDS, type OptionalToolAvailability, type IitcIrisToolId} from '../../shell/menu-registry';
+import {OPTIONAL_TOOL_IDS, type OptionalToolAvailability, type IitcIrisToolId} from '../../shell/menu-registry';
 import type {UiTextSize} from '../../shell/ui-text-size';
 import type {UiThemePreference} from '../../shell/ui-theme';
 
@@ -42,10 +42,6 @@ export function parseSettingsBackup(text: string): {settings: SettingsBackup; ap
 
   const settings: SettingsBackup = {};
   const applied: string[] = [];
-  let legacyDrawingTools: Partial<OptionalToolAvailability> | undefined;
-  const markToolsApplied = (): void => {
-    if (!applied.includes('optional tools')) applied.push('optional tools');
-  };
   let skipped = 0;
   for (const [key, entry] of Object.entries(value)) {
     switch (key) {
@@ -63,29 +59,13 @@ export function parseSettingsBackup(text: string): {settings: SettingsBackup; ap
         }
         break;
       }
-      case 'disabledDrawingTools': {
-        if (!Array.isArray(entry)) {skipped += 1; break;}
-        const disabled = DRAWING_TOOL_IDS.filter(id => entry.includes(id));
-        const supplied = new Set<unknown>(entry);
-        skipped += supplied.size - disabled.length;
-        if (disabled.length || !supplied.size) {
-          legacyDrawingTools ??= {drawLinks: !disabled.includes('drawLinks'), drawMarkers: !disabled.includes('drawMarkers')};
-          markToolsApplied();
-        }
-        break;
-      }
-      case 'drawingTools':
       case 'optionalTools': {
         if (!isRecord(entry)) {skipped += 1; break;}
         const tools: Partial<OptionalToolAvailability> = {};
-        for (const id of key === 'drawingTools' ? DRAWING_TOOL_IDS : OPTIONAL_TOOL_IDS) if (typeof entry[id] === 'boolean') tools[id] = entry[id];
+        for (const id of OPTIONAL_TOOL_IDS) if (typeof entry[id] === 'boolean') tools[id] = entry[id];
         const count = Object.keys(tools).length;
         skipped += Object.keys(entry).length - count;
-        if (count) {
-          if (key === 'drawingTools') legacyDrawingTools = tools;
-          else settings.optionalTools = tools;
-          markToolsApplied();
-        }
+        if (count) {settings.optionalTools = tools; applied.push('optional tools');}
         break;
       }
       case 'layers': {
@@ -116,6 +96,5 @@ export function parseSettingsBackup(text: string): {settings: SettingsBackup; ap
         skipped += 1;
     }
   }
-  if (legacyDrawingTools) settings.optionalTools = {...legacyDrawingTools, ...settings.optionalTools};
   return {settings, applied, skipped};
 }

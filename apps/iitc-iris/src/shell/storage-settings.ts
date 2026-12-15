@@ -116,8 +116,6 @@ type LegacyStoredLayerSettings = Partial<IitcIrisLayerSettings> & {
   historyScoutControlled?: unknown;
 };
 
-const LEGACY_DISABLED_DRAWING_TOOLS_KEY = 'iitc-iris:disabled-drawing-tools';
-
 export function loadStoredLayerSettings(): IitcIrisLayerSettings {
   return readLocalStorage(storage => {
     const value = storage?.getItem(LAYER_SETTINGS_STORAGE_KEY);
@@ -216,20 +214,11 @@ export function loadStoredLayerPreferences(): {layers: IitcIrisLayerSettings; op
   const layers = loadStoredLayerSettings();
   const optionalTools = readLocalStorage(storage => {
     const stored = JSON.parse(storage?.getItem(LAYER_SETTINGS_STORAGE_KEY) ?? 'null') as
-      {optionalTools?: Partial<OptionalToolAvailability>; drawingTools?: {drawLinks?: boolean; drawMarkers?: boolean}} | null;
+      {optionalTools?: Partial<OptionalToolAvailability>} | null;
     const availability = {...DEFAULT_OPTIONAL_TOOL_AVAILABILITY};
-    if (stored?.optionalTools || stored?.drawingTools) {
-      for (const id of OPTIONAL_TOOL_IDS) {
-        const enabled = stored.optionalTools?.[id] ??
-          (id === 'drawLinks' || id === 'drawMarkers' ? stored.drawingTools?.[id] : undefined);
-        if (typeof enabled === 'boolean') availability[id] = enabled;
-      }
-      return availability;
-    }
-    const disabled: unknown = JSON.parse(storage?.getItem(LEGACY_DISABLED_DRAWING_TOOLS_KEY) ?? 'null');
-    if (Array.isArray(disabled)) {
-      availability.drawLinks = !disabled.includes('drawLinks');
-      availability.drawMarkers = !disabled.includes('drawMarkers');
+    for (const id of OPTIONAL_TOOL_IDS) {
+      const enabled = stored?.optionalTools?.[id];
+      if (typeof enabled === 'boolean') availability[id] = enabled;
     }
     return availability;
   }, () => ({...DEFAULT_OPTIONAL_TOOL_AVAILABILITY}));
@@ -242,7 +231,6 @@ export function storeLayerSettings(value: IitcIrisLayerSettings,
     if (!storage) return;
     storage.setItem(LAYER_SETTINGS_STORAGE_KEY, JSON.stringify({...value, optionalTools}, (key, entry: unknown) =>
       key === 'portalInsights' ? undefined : entry));
-    storage.removeItem(LEGACY_DISABLED_DRAWING_TOOLS_KEY);
   });
 }
 

@@ -84,36 +84,20 @@ describe('content-storage-settings', () => {
     expect(loadStoredLayerSettings()).toEqual(customSettings);
   });
 
-  it('preserves separate drawing availability from older preferences', () => {
-    window.localStorage.setItem('iitc-iris:disabled-drawing-tools', JSON.stringify(['drawMarkers']));
-    window.localStorage.setItem('iitc-iris:layer-settings', JSON.stringify({drawnLinks: false, drawnMarkers: true}));
-    const migrated = loadStoredLayerPreferences();
-    expect(migrated).toMatchObject({layers: {drawnLinks: false, drawnMarkers: true},
-      optionalTools: {drawLinks: true, drawMarkers: false}});
-    storeLayerSettings(migrated.layers, {...migrated.optionalTools, drawMarkers: true});
-    expect(window.localStorage.getItem('iitc-iris:disabled-drawing-tools')).toBeNull();
-    expect(loadStoredLayerPreferences()).toMatchObject({layers: {drawnLinks: false, drawnMarkers: true},
-      optionalTools: {drawLinks: true, drawMarkers: true}});
-  });
-
-  it('keeps prior drawing availability and enables new optional tools on upgrade', () => {
+  it('loads current optional tool preferences independently of overlay visibility', () => {
     window.localStorage.setItem('iitc-iris:layer-settings', JSON.stringify({
-      drawnLinks: false, drawingTools: {drawLinks: true, drawMarkers: false},
+      drawnLinks: false, optionalTools: {drawMarkers: false, scoreboard: false, portalsList: 'off'},
     }));
-    expect(loadStoredLayerPreferences()).toMatchObject({
-      layers: {drawnLinks: false},
-      optionalTools: {drawLinks: true, drawMarkers: false, portalCounts: true, portalsList: true, scoreboard: true},
+    const saved = loadStoredLayerPreferences();
+    expect(saved).toMatchObject({
+      layers: {drawnLinks: false, drawnMarkers: true},
+      optionalTools: {drawLinks: true, drawMarkers: false, portalCounts: true, portalsList: true, scoreboard: false},
     });
-  });
-
-  it('keeps existing overlay preferences and enables drawing tools by default on upgrade', () => {
-    window.localStorage.setItem('iitc-iris:layer-settings', JSON.stringify({drawnLinks: false, drawnMarkers: true}));
-    const migrated = loadStoredLayerPreferences();
-    expect(migrated).toMatchObject({layers: {drawnLinks: false, drawnMarkers: true},
-      optionalTools: {drawLinks: true, drawMarkers: true}});
-    storeLayerSettings(migrated.layers, {...migrated.optionalTools, drawMarkers: false});
-    expect(loadStoredLayerPreferences()).toMatchObject({layers: {drawnLinks: false, drawnMarkers: true},
-      optionalTools: {drawLinks: true, drawMarkers: false}});
+    storeLayerSettings(saved.layers, {...saved.optionalTools, drawMarkers: true});
+    expect(loadStoredLayerPreferences()).toMatchObject({
+      layers: {drawnLinks: false, drawnMarkers: true},
+      optionalTools: {drawLinks: true, drawMarkers: true, scoreboard: false},
+    });
   });
 
   it('persists and loads active sheet and boolean flags', () => {

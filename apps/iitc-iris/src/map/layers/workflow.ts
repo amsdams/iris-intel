@@ -17,7 +17,8 @@ import {
 import type {IitcIrisBooleanLayerSettingKey} from './layer-registry';
 import {IITC_IRIS_MESSAGES} from '../../messages';
 import {isBaseLayerId} from './base-layer-settings';
-import {isDrawingTool, type OptionalToolAvailability, type OptionalToolId} from '../../shell/menu-registry';
+import {isDrawingTool, isToolEnabled, type OptionalToolAvailability, type OptionalToolId} from '../../shell/menu-registry';
+import {DRAWING_CONTROLS} from '../draw-tools/draw-tools-controls';
 
 interface LayerSettingsWorkflow {
   baseLayerId: IitcIrisBaseLayerId;
@@ -91,15 +92,17 @@ export function useLayerSettingsWorkflow(postMessage: (message: IitcIrisMessage)
     setHighlighterSettings(buildHighlighterSettingsValue(active));
   };
 
-  const {drawLinks, drawMarkers} = optionalTools;
+  const {polyline: linkControl, marker: markerControl} = DRAWING_CONTROLS;
+  const drawLinks = isToolEnabled(linkControl.tool, optionalTools);
+  const drawMarkers = isToolEnabled(markerControl.tool, optionalTools);
   const syncLayerSettings = useCallback(() => {
     const sentAt = layerSettingsIntentAtRef.current ?? performance.now();
     layerSettingsIntentAtRef.current = undefined;
     postMessage(buildLayerSettingsMessage({...layerSettings,
-      drawnLinks: layerSettings.drawnLinks && drawLinks,
-      drawnMarkers: layerSettings.drawnMarkers && drawMarkers,
+      [linkControl.layer]: layerSettings[linkControl.layer] && drawLinks,
+      [markerControl.layer]: layerSettings[markerControl.layer] && drawMarkers,
     }, baseLayerId, sentAt));
-  }, [baseLayerId, drawLinks, drawMarkers, layerSettings, postMessage]);
+  }, [baseLayerId, drawLinks, drawMarkers, layerSettings, linkControl, markerControl, postMessage]);
 
   const syncHighlighterSettings = useCallback(() => {
     storeHighlighterSettings(highlighterSettings);

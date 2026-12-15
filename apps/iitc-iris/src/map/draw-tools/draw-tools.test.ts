@@ -312,7 +312,9 @@ describe('IITC IRIS Draw Tools helpers', () => {
 
   it('filters and serializes items by type for copy action', () => {
     const jsonAll = filterAndSerializeDrawToolsItems([marker, link]);
-    expect(jsonAll).toContain('Target');
+    const imported = prepareDrawToolsImport(jsonAll);
+    expect(imported.supportedItems).toEqual([stripDrawToolsStorageIndex(marker), stripDrawToolsStorageIndex(link)]);
+    expect(imported.skippedCount).toBe(0);
     const jsonMarkers = filterAndSerializeDrawToolsItems([marker, link], 'marker');
     expect(jsonMarkers).toContain('Target');
     const jsonLinks = filterAndSerializeDrawToolsItems([marker, link], 'polyline');

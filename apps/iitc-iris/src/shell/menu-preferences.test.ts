@@ -3,7 +3,7 @@ import {MENU_PREFERENCES_STORAGE_KEY, loadPinnedTools} from './menu-preferences'
 
 const LEGACY_KEY = 'iitc-iris:hidden-panels';
 const V1_KEY = 'iitc-iris:menu-preferences:v1';
-const defaults = ['search', 'missions', 'scores', 'layers', 'locate', 'view', 'selectedDetails', 'portalMissions',
+const defaults = ['search', 'missions', 'scores', 'layers', 'locate', 'drawLinks', 'drawMarkers', 'view', 'selectedDetails', 'portalMissions',
   'agent', 'inventory', 'passcode', 'comm:all', 'comm:faction', 'comm:alerts', 'appearance', 'system', 'help', 'about'];
 
 function mockStorage(entries: [string, string][] = []): Map<string, string> {
@@ -22,7 +22,7 @@ describe('menu preferences', () => {
 
   it('deduplicates known tools in registry order and honors an explicit empty selection', () => {
     const stored = mockStorage([[MENU_PREFERENCES_STORAGE_KEY, '{"pinnedTools":["drawMarkers","missions","drawMarkers","comm:faction","panelSettings","other",false]}']]);
-    expect(loadPinnedTools()).toEqual(['missions', 'comm:faction']);
+    expect(loadPinnedTools()).toEqual(['missions', 'drawMarkers', 'comm:faction']);
     stored.set(LEGACY_KEY, '[]');
     stored.set(MENU_PREFERENCES_STORAGE_KEY, '{"pinnedTools":[]}');
     expect(loadPinnedTools()).toEqual([]);
@@ -30,7 +30,7 @@ describe('menu preferences', () => {
 
   it('preserves v1 placement while keeping newly customizable shortcuts pinned', () => {
     const stored = mockStorage([[V1_KEY, '{"pinnedTools":["drawMarkers","scores","locate"]}']]);
-    expect(loadPinnedTools()).toEqual(['search', 'scores', 'layers', 'locate', 'view', 'selectedDetails', 'portalMissions',
+    expect(loadPinnedTools()).toEqual(['search', 'scores', 'layers', 'locate', 'drawLinks', 'drawMarkers', 'view', 'selectedDetails', 'portalMissions',
       'agent', 'inventory', 'comm:all', 'comm:faction', 'comm:alerts', 'appearance', 'system', 'help', 'about']);
     stored.set(MENU_PREFERENCES_STORAGE_KEY, '{"pinnedTools":[]}');
     expect(loadPinnedTools()).toEqual([]);

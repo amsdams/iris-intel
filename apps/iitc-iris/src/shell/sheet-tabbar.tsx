@@ -63,7 +63,7 @@ export function IitcIrisSheetTabBar({
     && isToolEnabled(entry.id, optionalTools)
     && (entry.id !== 'selectedDetails' || selectedDetails)
     && (entry.id !== 'portalMissions' || selectedKind === 'portal'));
-  const shownInMenuRow = (entry: IitcIrisMenuTool): boolean => entry.pinnable === false || pinnedTools.includes(entry.id);
+  const shownInMenuRow = (entry: IitcIrisMenuTool): boolean => pinnedTools.includes(entry.id);
   const menuRowTools = tools.filter(shownInMenuRow);
   const moreTools = tools.filter(entry => !shownInMenuRow(entry));
   const showToolMenu = group === activePrimaryMenu && moreTools.length > 0;

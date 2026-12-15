@@ -10,7 +10,6 @@ import {
   MAP_MENU_SHEET_REGISTRY,
   MENU_TOOL_REGISTRY,
   OPTIONAL_TOOL_REGISTRY,
-  PINNABLE_TOOL_REGISTRY,
   PRIMARY_MENU_REGISTRY,
   SELECTED_MENU_SHEET_REGISTRY,
   SHEET_REGISTRY,
@@ -102,10 +101,9 @@ describe('IITC IRIS menu registry', () => {
     expect(isToolEnabled('passcode', DEFAULT_OPTIONAL_TOOL_AVAILABILITY)).toBe(true);
   });
 
-  it('includes drawing tools in the Map menu without offering pin controls', () => {
+  it('offers both drawing shortcuts in the Map menu and pins them by default', () => {
     for (const id of ['drawLinks', 'drawMarkers']) {
-      expect(MENU_TOOL_REGISTRY.find(entry => entry.id === id)).toMatchObject({primaryMenu: 'map', sheet: id});
-      expect(PINNABLE_TOOL_REGISTRY.some(entry => entry.id === id)).toBe(false);
+      expect(MENU_TOOL_REGISTRY.find(entry => entry.id === id)).toMatchObject({primaryMenu: 'map', sheet: id, defaultPinned: true});
     }
   });
 });

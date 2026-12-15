@@ -2,7 +2,7 @@ import {h, render} from 'preact';
 import {act} from 'preact/test-utils';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {IITC_IRIS_MESSAGES, type IitcIrisMessage} from '../messages';
-import {DEFAULT_OPTIONAL_TOOL_AVAILABILITY, type OptionalToolAvailability} from './menu-registry';
+import {DEFAULT_OPTIONAL_TOOL_AVAILABILITY, OPTIONAL_TOOL_IDS, type OptionalToolAvailability} from './menu-registry';
 import {MENU_PREFERENCES_STORAGE_KEY} from './menu-preferences';
 import {useShellNavigation, useShellNavigationEffects} from './use-shell-navigation';
 
@@ -71,17 +71,18 @@ describe('shell navigation ownership', () => {
     expect(navigation.activeSheet).toBe('map');
   });
 
-  it('blocks restoring and opening disabled tools and closes a tool when disabled', async () => {
-    const disabled = {...DEFAULT_OPTIONAL_TOOL_AVAILABILITY, scoreboard: false};
-    stored.set('iitc-iris:active-sheet', 'scoreboard');
+  it.each(OPTIONAL_TOOL_IDS)('blocks restoring and opening disabled %s and closes it when disabled', async (id) => {
+    const disabled = {...DEFAULT_OPTIONAL_TOOL_AVAILABILITY, [id]: false};
+    stored.set('iitc-iris:active-sheet', id);
     await act(() => render(h(Host, {optionalTools: disabled}), root));
     expect(navigation.activeSheet).toBe('map');
-    await act(() => navigation.openSheet('scoreboard'));
-    await act(() => navigation.toggleSheet('scoreboard'));
+    expect(stored.get('iitc-iris:active-sheet')).toBe('map');
+    await act(() => navigation.openSheet(id));
+    await act(() => navigation.toggleSheet(id));
     expect(navigation.activeSheet).toBe('map');
     await act(() => render(h(Host, {optionalTools: DEFAULT_OPTIONAL_TOOL_AVAILABILITY}), root));
-    await act(() => navigation.openSheet('scoreboard'));
-    expect(navigation.activeSheet).toBe('scoreboard');
+    await act(() => navigation.openSheet(id));
+    expect(navigation.activeSheet).toBe(id);
     await act(() => render(h(Host, {optionalTools: disabled}), root));
     expect(navigation.activeSheet).toBe('map');
     expect(stored.get('iitc-iris:active-sheet')).toBe('map');

@@ -1,3 +1,4 @@
+import {DRAWING_CONTROLS} from '../draw-tools/draw-tools-controls';
 import type {IitcIrisLayerSettings} from '../../messages';
 
 const ENTITY_RENDER_LAYER_SETTING_KEYS = new Set<keyof IitcIrisLayerSettings>([
@@ -22,7 +23,7 @@ const ENTITY_RENDER_LAYER_SETTING_KEYS = new Set<keyof IitcIrisLayerSettings>([
   'keyCount',
   'portalInsights',
 ]);
-const DRAW_TOOLS_LAYER_SETTING_KEYS = new Set<keyof IitcIrisLayerSettings>(['drawnLinks', 'drawnMarkers']);
+const DRAW_TOOLS_LAYER_SETTING_KEYS = new Set<keyof IitcIrisLayerSettings>(Object.values(DRAWING_CONTROLS).map(({layer}) => layer));
 const PLAYER_TRACKER_LAYER_SETTING_KEYS = new Set<keyof IitcIrisLayerSettings>([
   'playerTracker',
   'playerTrackerActive',

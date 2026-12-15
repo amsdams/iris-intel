@@ -58,7 +58,14 @@ test('Scores, Inventory/Profile and Passcode panels use their real request workf
   await expect.poll(() => page.evaluate(() => window.panelFixture.inventory?.portalKeysForSelectedPortal?.total)).toBe(1);
   panel = await openPanel(page, 'Agent', 'Profile');
   await expect(panel.getByLabel('C.O.R.E. active', {exact: true})).toBeVisible();
+  const customize = await openPanel(page, 'System', 'Customize');
+  const agentPins = customize.getByRole('group', {name: 'Pin default shortcuts'}).getByRole('group', {name: 'Agent', exact: true});
+  await agentPins.getByRole('checkbox', {name: 'Passcode', exact: true}).uncheck();
+  await openPanel(page, 'Agent', 'Profile');
+  const shortcuts = page.locator('.iitc-iris-sheet-tabbar-secondary');
+  await expect(shortcuts.getByRole('button', {name: 'Passcode', exact: true})).toHaveCount(0);
   panel = await openPanel(page, 'Agent', 'Passcode');
+  await expect(shortcuts.getByRole('button', {name: 'More tools', exact: true})).toHaveClass(/is-active/);
   const passcode = panel.getByPlaceholder('passcode', {exact: true});
   await expect(passcode).toHaveAttribute('enterkeyhint', 'go');
   await passcode.fill(' test\u200bcode ');

@@ -1,4 +1,5 @@
 import {getPortalDrawToolsItems} from './map/draw-tools/draw-tools';
+import {DRAWING_CONTROLS} from './map/draw-tools/draw-tools-controls';
 import {useShellViewport} from './shell/use-shell-viewport';
 import {useUiTextSize} from './shell/ui-text-size';
 import {AppearancePanel} from './system/appearance-panel/appearance-panel';
@@ -22,6 +23,7 @@ import {PORTAL_HIGHLIGHTER_REGISTRY} from './map/layers/highlighter-registry';
 import {
   DEFAULT_OPTIONAL_TOOL_AVAILABILITY,
   getPrimaryMenuId,
+  isToolEnabled,
   SIDE_PANEL_REGISTRY,
   type IitcIrisPrimaryMenuId,
 } from './shell/menu-registry';
@@ -174,7 +176,8 @@ function App(): h.JSX.Element {
   const {baseLayerId, baseLayerNotice, dismissBaseLayerNotice, handleBaseLayerStatus,
     layerSettings, optionalTools, highlighterSettings, setBaseLayerId, toggleLayerSetting, toggleOptionalTool,
     restoreOptionalTools, setPortalInsights, restoreLayerSettings, selectPortalHighlighter} = layers;
-  const {drawLinks: drawLinksEnabled, drawMarkers: drawMarkersEnabled} = optionalTools;
+  const drawLinksEnabled = isToolEnabled(DRAWING_CONTROLS.polyline.tool, optionalTools);
+  const drawMarkersEnabled = isToolEnabled(DRAWING_CONTROLS.marker.tool, optionalTools);
   const navigation = useShellNavigation(postIitcMessage, optionalTools);
   const {activeSheet, activeSidePanel, portalImageOpen, setActiveSheet, setActiveSidePanel, setPortalImageOpen,
     openSheet, toggleSheet, closeSheetToMap, closeSheets, openSearch} = navigation;
@@ -207,7 +210,7 @@ function App(): h.JSX.Element {
     requestOlderComm, handleCommScroll, jumpCommToLatest, sendComm, addCommNickname} = commUi;
   const [passcodeDraft, setPasscodeDraft] = useState('');
   const enabledDrawToolsItems = useMemo(() => drawToolsItems.filter(item =>
-    item.type === 'polyline' ? drawLinksEnabled : drawMarkersEnabled), [drawToolsItems, drawLinksEnabled, drawMarkersEnabled]);
+    isToolEnabled(DRAWING_CONTROLS[item.type].tool, optionalTools)), [drawToolsItems, optionalTools]);
   const restoreSettings = (backup: SettingsBackup): void => {
     if (backup.pinnedTools) setPinnedTools(backup.pinnedTools);
     if (backup.layers) restoreLayerSettings(backup.layers);
@@ -795,8 +798,7 @@ function App(): h.JSX.Element {
         copyStatus={contextCopyStatus}
         selectMapContextAnchor={selectMapContextAnchor}
         drawToolsItems={enabledDrawToolsItems}
-        drawLinksEnabled={drawLinksEnabled}
-        drawMarkersEnabled={drawMarkersEnabled}
+        optionalTools={optionalTools}
         drawToolsClearConfirm={drawToolsClearConfirm}
         editingDrawToolsMarkerIndex={editingDrawToolsMarkerIndex}
         drawToolsImportMerge={drawToolsImportMerge}
@@ -948,7 +950,7 @@ function App(): h.JSX.Element {
             const portal = entityFetch.selectedPortal;
             if (!portal) return;
             setDrawToolsLinkStart({lat: portal.latE6 / 1e6, lng: portal.lngE6 / 1e6, label: portal.title});
-            openSheet('drawLinks');
+            openSheet(DRAWING_CONTROLS.polyline.tool);
           } : undefined}
           inlineAuthActions={inlineAuthActions}
           openPortalImage={() => setPortalImageOpen(true)}

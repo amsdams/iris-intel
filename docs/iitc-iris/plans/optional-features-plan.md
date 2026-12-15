@@ -8,9 +8,9 @@
   Agent, COMM, and System can be pinned or moved into More tools. More tools sits at the trailing edge while the
   shortcuts scroll beside it on narrow screens. It appears when a tool is available there in the current context.
 - Customize lists Drawn links, Drawn markers, Portal counts, Portals list, and Viewport scores under Optional tools.
-  All five start enabled. Counts, List, and Viewport scores start under Map → More tools and can be pinned
-  under Pin optional shortcuts → Map. Pin default shortcuts groups its controls by menu as well.
-  Enabled Links and Markers appear directly in Map. Their saved drawings and overlay preferences survive disabling.
+  All five start enabled and can be pinned under Pin optional shortcuts → Map. Links and Markers start pinned.
+  Counts, List, and Viewport scores start under Map → More tools. Pin default shortcuts groups its controls by menu as well.
+  Saved drawings and overlay preferences survive disabling a drawing tool.
 - Default tools are available from their menus. The Details pin applies to portals, links, and fields. Map and portal
   Missions have separate pins.
 - The `iitc-iris:menu-preferences:v2` preference stores `{pinnedTools}` in registry order and accepts an empty list.
@@ -24,7 +24,8 @@
 - Compact clears the pin list, Planning pins all configurable shortcuts, and other combinations display as Custom.
   Restore defaults restores the original shortcuts and enables the five optional tools.
 - Settings backup copies pins, optional tool availability, layer toggles, the portal highlighter, theme, text size, and base layer as local JSON.
-  Paste a backup and select Restore settings to apply recognized values. The panel reports restored groups and skipped entries.
+  Paste a current IRIS settings backup and select Restore settings to apply recognized values. The panel reports restored
+  groups and skipped entries. Draw Tools copies and imports links and markers using its separate IITC Draw Tools JSON format.
   [IITC options](https://github.com/IITC-CE/ingress-intel-total-conversion/pull/980)
 
 ## Player Tracker activation

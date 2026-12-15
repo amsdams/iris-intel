@@ -53,7 +53,7 @@ test('portal insight badges and filters follow loaded links without hiding links
   await expect.poll(() => counts(page)).toEqual([3, 1, 1]);
 
   await badge.selectOption({label: 'Attack + capture AP'});
-  const targets = page.getByLabel('Portal faction', {exact: true});
+  const targets = page.getByRole('combobox', {name: 'Portal faction', exact: true});
   await expect(targets).toHaveValue('all');
   await expect.poll(insightBadges).toHaveLength(2);
   await targets.selectOption({label: 'Opposing faction and Machina'});

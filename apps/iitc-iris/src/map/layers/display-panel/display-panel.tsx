@@ -18,6 +18,7 @@ import {Section} from '../../../ui/section';
 import {MapDataNotice} from '../../map-data-notice';
 import {ActiveMapFilters} from '../active-map-filters';
 import {PortalInsightsControls} from './portal-insights-controls';
+import {isToolEnabled, type OptionalToolAvailability} from '../../../shell/menu-registry';
 
 interface BooleanLayerToggleEntry {
   id: IitcIrisBooleanLayerSettingKey;
@@ -26,8 +27,6 @@ interface BooleanLayerToggleEntry {
 
 const CORE_OVERLAY_LAYER_TOGGLE_LABELS: BooleanLayerToggleEntry[] = CORE_LAYER_TOGGLE_REGISTRY.filter((entry) => entry.kind === 'overlay').map((entry) => ({ id: entry.id, title: entry.title }));
 const PORTAL_FILTER_LAYER_TOGGLE_LABELS: BooleanLayerToggleEntry[] = CORE_LAYER_TOGGLE_REGISTRY.filter((entry) => entry.kind === 'filter').map((entry) => ({ id: entry.id, title: entry.title }));
-const DETAIL_LAYER_TOGGLE_LABELS: BooleanLayerToggleEntry[] = DETAIL_LAYER_TOGGLE_REGISTRY
-  .map(({id, title}) => ({id, title}));
 
 const PORTAL_HIGHLIGHTER_OPTIONS = PORTAL_HIGHLIGHTER_REGISTRY.map((entry) => ({
   id: entry.id,
@@ -36,8 +35,7 @@ const PORTAL_HIGHLIGHTER_OPTIONS = PORTAL_HIGHLIGHTER_REGISTRY.map((entry) => ({
 }));
 
 export interface IitcIrisDisplayPanelProps {
-  drawLinksEnabled: boolean;
-  drawMarkersEnabled: boolean;
+  optionalTools: OptionalToolAvailability;
   cameraZoom: number;
   highlighterSettings: IitcIrisHighlighterSettings;
   layerSettings: IitcIrisLayerSettings;
@@ -47,8 +45,7 @@ export interface IitcIrisDisplayPanelProps {
 }
 
 export function IitcIrisDisplayPanel({
-  drawLinksEnabled,
-  drawMarkersEnabled,
+  optionalTools,
   cameraZoom,
   highlighterSettings,
   layerSettings,
@@ -107,8 +104,7 @@ export function IitcIrisDisplayPanel({
       </details>
       <details className="iitc-iris-layer-secondary"><summary className="iitc-iris-section-summary">Detail overlays</summary>
         <div className="iitc-iris-layer-choice-grid" role="group" aria-label="Detail overlay layers">
-          {DETAIL_LAYER_TOGGLE_LABELS.filter(({id}) =>
-            (id !== 'drawnLinks' || drawLinksEnabled) && (id !== 'drawnMarkers' || drawMarkersEnabled))
+          {DETAIL_LAYER_TOGGLE_REGISTRY.filter(({requiresTool}) => !requiresTool || isToolEnabled(requiresTool, optionalTools))
             .map(renderBooleanLayerCheckbox)}
         </div>
       </details>

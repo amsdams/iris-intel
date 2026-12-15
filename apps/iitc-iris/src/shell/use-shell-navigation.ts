@@ -26,14 +26,10 @@ export function useShellNavigation(
   optionalTools: OptionalToolAvailability,
 ): ShellNavigation {
   const [portalImageOpen, setPortalImageOpen] = useState(false);
-  const [activeSheet, updateActiveSheet] = useState<IitcIrisSheetId>(() => {
-    const sheet = loadStoredActiveSheet();
-    return isToolEnabled(sheet, optionalTools) ? sheet : 'map';
-  });
-  const [activeSidePanel, setActiveSidePanel] = useState<IitcIrisSidePanelId | null>(() => {
-    const sheet = loadStoredActiveSheet();
-    return isSidePanelId(sheet) ? sheet : null;
-  });
+  const [selectedSheet, updateActiveSheet] = useState(loadStoredActiveSheet);
+  const activeSheet = isToolEnabled(selectedSheet, optionalTools) ? selectedSheet : 'map';
+  const [activeSidePanel, setActiveSidePanel] = useState<IitcIrisSidePanelId | null>(() =>
+    isSidePanelId(activeSheet) ? activeSheet : null);
   const searchFocusFrame = useRef<number | undefined>(undefined);
   const cancelSearchFocus = useCallback((): void => {
     if (searchFocusFrame.current !== undefined) window.cancelAnimationFrame(searchFocusFrame.current);
@@ -58,8 +54,8 @@ export function useShellNavigation(
       {setActiveSheet, setActiveSidePanel, storeActiveSheet, storeSidePanelId});
   }, [activeSheet, activeSidePanel, optionalTools, postMessage, setActiveSheet]);
   useEffect(() => {
-    if (!isToolEnabled(activeSheet, optionalTools)) closeSheetToMap();
-  }, [activeSheet, closeSheetToMap, optionalTools]);
+    if (selectedSheet !== activeSheet) closeSheetToMap();
+  }, [activeSheet, closeSheetToMap, selectedSheet]);
   const closeSheets = useCallback((): void => {
     setPortalImageOpen(false);
     openSheet('map');

@@ -1,5 +1,5 @@
 import {h} from 'preact';
-import {isOptionalTool, OPTIONAL_TOOL_REGISTRY, PINNABLE_TOOL_REGISTRY, PRIMARY_MENU_REGISTRY,
+import {isOptionalTool, OPTIONAL_TOOL_REGISTRY, MENU_TOOL_REGISTRY, PRIMARY_MENU_REGISTRY,
   type IitcIrisMenuTool,
   type OptionalToolAvailability, type OptionalToolId, type IitcIrisToolId} from '../../shell/menu-registry';
 import {ActionButton} from '../../ui/action-button';
@@ -28,7 +28,7 @@ interface CustomizePanelProps {
 export function CustomizePanel({pinnedTools, optionalTools, toggleOptionalTool, togglePin, applyPinPreset, restoreDefaults, hasDefaultPins, closePanels,
   settings, restoreSettings}: CustomizePanelProps): h.JSX.Element {
   const compact = pinnedTools.length === 0;
-  const planning = pinnedTools.length === PINNABLE_TOOL_REGISTRY.length;
+  const planning = pinnedTools.length === MENU_TOOL_REGISTRY.length;
   const renderShortcutGroups = (title: string, shortcuts: readonly IitcIrisMenuTool[]): h.JSX.Element => (
     <Section titleHeading={title} role="group" aria-label={title}>
       {PRIMARY_MENU_REGISTRY.map(menu => {
@@ -69,10 +69,10 @@ export function CustomizePanel({pinnedTools, optionalTools, toggleOptionalTool, 
                 label={title} checked={optionalTools[id]} onChange={() => toggleOptionalTool(id)} />)}
             </ControlRow>
           </Section>
-          {renderShortcutGroups('Pin optional shortcuts', PINNABLE_TOOL_REGISTRY.filter(entry => isOptionalTool(entry.id)))}
+          {renderShortcutGroups('Pin optional shortcuts', MENU_TOOL_REGISTRY.filter(entry => isOptionalTool(entry.id)))}
         </Section>
         <Section titleHeading="Default tools" role="group" aria-label="Default tools">
-          {renderShortcutGroups('Pin default shortcuts', PINNABLE_TOOL_REGISTRY.filter(entry => !isOptionalTool(entry.id)))}
+          {renderShortcutGroups('Pin default shortcuts', MENU_TOOL_REGISTRY.filter(entry => !isOptionalTool(entry.id)))}
         </Section>
         <SettingsBackupControls settings={settings} restore={restoreSettings} />
       </PanelBody>

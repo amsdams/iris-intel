@@ -1,13 +1,13 @@
 import {useCallback, useState} from 'preact/hooks';
 import {readLocalStorage, writeLocalStorage} from '../platform/storage';
-import {PINNABLE_TOOL_REGISTRY, type IitcIrisToolId} from './menu-registry';
+import {MENU_TOOL_REGISTRY, type IitcIrisToolId} from './menu-registry';
 
 export const MENU_PREFERENCES_STORAGE_KEY = 'iitc-iris:menu-preferences:v2';
 const V1_MENU_PREFERENCES_STORAGE_KEY = 'iitc-iris:menu-preferences:v1';
 const LEGACY_HIDDEN_PANELS_STORAGE_KEY = 'iitc-iris:hidden-panels';
 const V1_DEFAULT_PINS = new Set<IitcIrisToolId>(['missions', 'scores', 'passcode']);
-const DEFAULT_PINS = PINNABLE_TOOL_REGISTRY.filter(entry => entry.defaultPinned).map(entry => entry.id);
-const ALL_PINS = PINNABLE_TOOL_REGISTRY.map(entry => entry.id);
+const DEFAULT_PINS = MENU_TOOL_REGISTRY.filter(entry => entry.defaultPinned).map(entry => entry.id);
+const ALL_PINS = MENU_TOOL_REGISTRY.map(entry => entry.id);
 export function normalizePinnedTools(tools: readonly unknown[]): IitcIrisToolId[] {
   const selected = new Set(tools);
   return ALL_PINS.filter(id => selected.has(id));
@@ -23,11 +23,11 @@ function readSavedPins(key: string): Set<unknown> | null {
 
 export function loadPinnedTools(): IitcIrisToolId[] {
   const pins = readSavedPins(MENU_PREFERENCES_STORAGE_KEY);
-  if (pins) return PINNABLE_TOOL_REGISTRY.filter(entry => pins.has(entry.id)).map(entry => entry.id);
+  if (pins) return MENU_TOOL_REGISTRY.filter(entry => pins.has(entry.id)).map(entry => entry.id);
 
   const v1Pins = readSavedPins(V1_MENU_PREFERENCES_STORAGE_KEY);
   if (v1Pins) {
-    return PINNABLE_TOOL_REGISTRY.filter(entry => entry.legacyOptional || V1_DEFAULT_PINS.has(entry.id)
+    return MENU_TOOL_REGISTRY.filter(entry => entry.legacyOptional || V1_DEFAULT_PINS.has(entry.id)
       ? v1Pins.has(entry.id)
       : entry.defaultPinned).map(entry => entry.id);
   }
@@ -36,7 +36,7 @@ export function loadPinnedTools(): IitcIrisToolId[] {
     const value: unknown = JSON.parse(storage?.getItem(LEGACY_HIDDEN_PANELS_STORAGE_KEY) ?? 'null');
     if (!Array.isArray(value)) return DEFAULT_PINS;
     const hidden = new Set<unknown>(value);
-    return PINNABLE_TOOL_REGISTRY.filter(entry => entry.defaultPinned || (entry.legacyOptional && !hidden.has(entry.id)))
+    return MENU_TOOL_REGISTRY.filter(entry => entry.defaultPinned || (entry.legacyOptional && !hidden.has(entry.id)))
       .map(entry => entry.id);
   }, () => DEFAULT_PINS);
 }
@@ -61,7 +61,7 @@ export function useMenuPreferences(): {
   }, []);
   const togglePin = useCallback((tool: IitcIrisToolId): void => {
     updatePinnedTools(current => {
-      const next = PINNABLE_TOOL_REGISTRY.filter(({id}) => current.includes(id) !== (id === tool)).map(({id}) => id);
+      const next = MENU_TOOL_REGISTRY.filter(({id}) => current.includes(id) !== (id === tool)).map(({id}) => id);
       storePinnedTools(next);
       return next;
     });

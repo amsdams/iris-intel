@@ -8,7 +8,8 @@ import {IitcIrisPortalsListPanel} from '../portal-analysis/portals-list-panel';
 import {IitcIrisScoreboardPanel} from '../portal-analysis/scoreboard-panel';
 import {IitcIrisDisplayPanel} from '../layers/display-panel';
 import {formatMapObjectDistance, formatTeamLabel} from '../map-status';
-import {type IitcIrisSheetId} from '../../shell/menu-registry';
+import type {IitcIrisSheetId, OptionalToolAvailability} from '../../shell/menu-registry';
+import {DRAWING_CONTROLS} from '../draw-tools/draw-tools-controls';
 import {type IitcIrisPanDirection} from '../../shell/keyboard-shortcuts';
 import {type IitcIrisMapContextSelection} from '../../portals/selection-lifecycle';
 import {type IitcIrisBooleanLayerSettingKey} from '../layers/layer-registry';
@@ -55,8 +56,7 @@ export interface IitcIrisMapControlsPanelContainerProps {
   selectMapContextAnchor: (anchor: IitcIrisMapContextPortalAnchor) => void;
 
   drawToolsItems: IitcIrisDrawToolsItem[];
-  drawLinksEnabled: boolean;
-  drawMarkersEnabled: boolean;
+  optionalTools: OptionalToolAvailability;
   drawToolsClearConfirm: 'polyline' | 'marker' | null;
   editingDrawToolsMarkerIndex: number | null;
   drawToolsImportMerge: boolean;
@@ -150,8 +150,7 @@ export function IitcIrisMapControlsPanelContainer(props: IitcIrisMapControlsPane
     copyStatus,
     selectMapContextAnchor,
     drawToolsItems,
-    drawLinksEnabled,
-    drawMarkersEnabled,
+    optionalTools,
     drawToolsClearConfirm,
     editingDrawToolsMarkerIndex,
     drawToolsImportMerge,
@@ -200,13 +199,14 @@ export function IitcIrisMapControlsPanelContainer(props: IitcIrisMapControlsPane
     toggleLayerSetting,
   } = props;
 
+  const showDrawLinksPanel = activeSheet === DRAWING_CONTROLS.polyline.tool;
+  const showDrawMarkersPanel = activeSheet === DRAWING_CONTROLS.marker.tool;
+  const showAnalysisPanel = activeSheet === 'portalCounts' || activeSheet === 'portalsList' || activeSheet === 'scoreboard';
   const showTopBar = activeSheet === 'view' ||
     activeSheet === 'layers' ||
-    (activeSheet === 'drawLinks' && drawLinksEnabled) ||
-    (activeSheet === 'drawMarkers' && drawMarkersEnabled) ||
-    activeSheet === 'portalCounts' ||
-    activeSheet === 'portalsList' ||
-    activeSheet === 'scoreboard' ||
+    showDrawLinksPanel ||
+    showDrawMarkersPanel ||
+    showAnalysisPanel ||
     activeSheet === 'selectedLink' ||
     activeSheet === 'selectedField';
 
@@ -254,7 +254,7 @@ export function IitcIrisMapControlsPanelContainer(props: IitcIrisMapControlsPane
             selectMapContextAnchor={selectMapContextAnchor}
           />
         )}
-        {activeSheet === 'drawLinks' && drawLinksEnabled && (
+        {showDrawLinksPanel && (
           <IitcIrisDrawToolsPanel
             allItemsCount={drawToolsItems.length}
             clearConfirm={drawToolsClearConfirm}
@@ -287,7 +287,7 @@ export function IitcIrisMapControlsPanelContainer(props: IitcIrisMapControlsPane
             undoItem={undoDrawToolsItem}
           />
         )}
-        {activeSheet === 'drawMarkers' && drawMarkersEnabled && (
+        {showDrawMarkersPanel && (
           <IitcIrisDrawToolsPanel
             allItemsCount={drawToolsItems.length}
             clearConfirm={drawToolsClearConfirm}
@@ -320,7 +320,7 @@ export function IitcIrisMapControlsPanelContainer(props: IitcIrisMapControlsPane
             undoItem={undoDrawToolsItem}
           />
         )}
-        {(activeSheet === 'portalCounts' || activeSheet === 'portalsList' || activeSheet === 'scoreboard') && (
+        {showAnalysisPanel && (
           <MapDataNotice cameraZoom={cameraZoom} analysis />
         )}
         {activeSheet === 'portalCounts' && (
@@ -349,8 +349,7 @@ export function IitcIrisMapControlsPanelContainer(props: IitcIrisMapControlsPane
         )}
         {activeSheet === 'layers' && (
           <IitcIrisDisplayPanel
-            drawLinksEnabled={drawLinksEnabled}
-            drawMarkersEnabled={drawMarkersEnabled}
+            optionalTools={optionalTools}
             cameraZoom={cameraZoom}
             highlighterSettings={highlighterSettings}
             layerSettings={layerSettings}
