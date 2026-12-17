@@ -14,7 +14,7 @@ buildscript {
             classpath("org.apache.commons:commons-lang3:${providers.gradleProperty('commonsLangVersion').get()}") {
                 because 'CVE-2025-48924 in Commons Compress dependencies'
             }
-            classpath('org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21') {
+            classpath('org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0') {
                 because 'CVE-2026-53914 in the Kotlin Gradle plugin required by AGP'
             }
         }
