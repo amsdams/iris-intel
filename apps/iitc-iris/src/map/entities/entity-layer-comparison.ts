@@ -38,5 +38,6 @@ export function arePortalLayersEqual(
     a.level === b.level &&
     a.health === b.health &&
     a.isPlaceholder === b.isPlaceholder &&
+    a.fromMapTile === b.fromMapTile &&
     arePortalHistoriesEqual(a.history ?? getPortalHistory(a.guid), b.history ?? getPortalHistory(b.guid));
 }

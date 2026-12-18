@@ -62,7 +62,7 @@ test('wide views explain missing map data and style only known portal details wi
   await page.evaluate(() => window.__iitcIrisMap.setZoom(13, {animate: false}));
   await expect.poll(() => page.evaluate(() => window.entityFixture.status?.renderPolicy?.detailedPortals)).toBe(false);
   await expect(notice).toContainText('including unclaimed portals and portal levels');
-  await expect(notice).toContainText('Enabled level labels and highlights use only known portal data');
+  await expect(notice).toContainText('Enabled level labels and highlights use the available portal data');
   await expect(page.getByRole('checkbox', {name: 'Level labels', exact: true})).toBeChecked();
   await expect(page.getByRole('radio', {name: 'Level color', exact: true})).toBeChecked();
 

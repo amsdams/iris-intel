@@ -34,17 +34,19 @@ export function adaptMapEntities(
 ): MapEntityAdaptation {
   const historyUpdates = new Map<string, PortalHistory>();
   const decoded = decodeIitcGetEntitiesResponse(response);
-  if (artifactEntities.length > 0) {
-    const artifactDecoded = decodeIitcGameEntities(artifactEntities);
-    Object.assign(decoded.portals, artifactDecoded.portals);
-  }
+  const tilePortals = decoded.portals;
+  const portals = artifactEntities.length
+    ? {...tilePortals, ...decodeIitcGameEntities(artifactEntities).portals}
+    : tilePortals;
 
   const entities: IitcIrisRenderEntities = {
     generation,
     ...(decoded.deletedGameEntityGuids.length ? {deletedEntityGuids: decoded.deletedGameEntityGuids} : {}),
-    portals: Object.values(decoded.portals).map((portal) => {
-      const history = portal.history ?? portalHistoryByGuid.get(portal.guid);
-      if (portal.history) historyUpdates.set(portal.guid, portal.history);
+    portals: Object.values(portals).map((portal) => {
+      const tilePortal = tilePortals[portal.guid];
+      const reportedHistory = portal.history ?? tilePortal?.history;
+      const history = reportedHistory ?? portalHistoryByGuid.get(portal.guid);
+      if (reportedHistory) historyUpdates.set(portal.guid, reportedHistory);
       return {
         guid: portal.guid,
         title: portal.title,
@@ -59,6 +61,7 @@ export function adaptMapEntities(
         mission50plus: portal.mission50plus,
         ornaments: portal.ornaments,
         artifacts: toRenderArtifacts(getIitcPortalArtifacts(portal.artifactBrief)),
+        ...(tilePortal?.isPlaceholder === false ? {fromMapTile: true as const} : {}),
         history,
         isPlaceholder: portal.isPlaceholder,
       };

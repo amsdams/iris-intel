@@ -25,6 +25,7 @@ export interface IitcIrisPortalSummary {
 export interface IitcIrisRenderPortal extends IitcIrisPortalSummary {
   ornaments?: string[];
   artifacts?: IitcIrisRenderArtifact[];
+  fromMapTile?: true;
   history?: {
     visited: boolean;
     captured: boolean;

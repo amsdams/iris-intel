@@ -18,6 +18,13 @@ export interface IitcIrisPortalHighlighterRegistryEntry {
 const IITC_HISTORY_MARKED_STYLE: Partial<CircleMarkerOptions> = {fillColor: 'red', fillOpacity: 1};
 const IITC_HISTORY_SEMI_MARKED_STYLE: Partial<CircleMarkerOptions> = {fillColor: 'yellow', fillOpacity: 1};
 
+function getNegativeHistoryStyle({portal, history}: IitcIrisPortalHighlighterStyleContext,
+  flag: keyof NonNullable<IitcIrisRenderPortal['history']>): Partial<CircleMarkerOptions> {
+  // IITC decodes map tiles in extended mode, where an omitted history field has zero flags.
+  const matches = history ? !history[flag] : portal.fromMapTile === true;
+  return matches ? IITC_HISTORY_MARKED_STYLE : {};
+}
+
 export const PORTAL_HIGHLIGHTER_REGISTRY: IitcIrisPortalHighlighterRegistryEntry[] = [
   {id: 'none', label: 'None', title: 'No portal highlighter'},
   {id: 'level-color', label: 'Level color', title: 'Color portal bodies by level', levelFill: true},
@@ -32,7 +39,7 @@ export const PORTAL_HIGHLIGHTER_REGISTRY: IitcIrisPortalHighlighterRegistryEntry
     id: 'history-not-visited',
     label: 'Not visited',
     title: 'Highlight unvisited portals',
-    getStyle: ({history}): Partial<CircleMarkerOptions> => history?.visited === false ? IITC_HISTORY_MARKED_STYLE : {},
+    getStyle: (context): Partial<CircleMarkerOptions> => getNegativeHistoryStyle(context, 'visited'),
   },
   {
     id: 'history-captured',
@@ -44,7 +51,7 @@ export const PORTAL_HIGHLIGHTER_REGISTRY: IitcIrisPortalHighlighterRegistryEntry
     id: 'history-not-captured',
     label: 'Not captured',
     title: 'Highlight uncaptured portals',
-    getStyle: ({history}): Partial<CircleMarkerOptions> => history?.captured === false ? IITC_HISTORY_MARKED_STYLE : {},
+    getStyle: (context): Partial<CircleMarkerOptions> => getNegativeHistoryStyle(context, 'captured'),
   },
   {
     id: 'history-scout-controlled',
@@ -56,7 +63,7 @@ export const PORTAL_HIGHLIGHTER_REGISTRY: IitcIrisPortalHighlighterRegistryEntry
     id: 'history-not-scout-controlled',
     label: 'Not scout controlled',
     title: 'Highlight portals not scout controlled',
-    getStyle: ({history}): Partial<CircleMarkerOptions> => history?.scoutControlled === false ? IITC_HISTORY_MARKED_STYLE : {},
+    getStyle: (context): Partial<CircleMarkerOptions> => getNegativeHistoryStyle(context, 'scoutControlled'),
   },
 ];
 

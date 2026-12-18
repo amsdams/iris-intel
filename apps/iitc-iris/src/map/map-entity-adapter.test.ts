@@ -25,9 +25,10 @@ describe('map response adaptation', () => {
     expect(result.entities.portals.find(p => p.guid === 'a')).toEqual({
       guid: 'a', title: 'a', image: 'image', team: 'E', latE6: 52373000, lngE6: 4895000,
       level: 6, health: 80, resCount: 8, mission: true, mission50plus: false, ornaments: ['ornament'],
-      artifacts: undefined, history: undefined, isPlaceholder: false,
+      artifacts: undefined, fromMapTile: true, history: undefined, isPlaceholder: false,
     });
     expect(result.entities.portals.filter(p => p.isPlaceholder).map(p => p.guid)).toEqual(['b', 'c']);
+    expect(result.entities.portals.filter(p => p.fromMapTile).map(p => p.guid)).toEqual(['a']);
     expect(result.entities.links).toEqual([{guid: 'link', team: 'R', oGuid: 'a', oLatE6: 52373000, oLngE6: 4895000,
       dGuid: 'b', dLatE6: 52374000, dLngE6: 4896000}]);
     expect(result.entities.fields).toEqual([{guid: 'field', team: 'E', points: [
@@ -48,7 +49,7 @@ describe('map response adaptation', () => {
     expect(cached).toEqual(before);
   });
 
-  it('keeps artifact portal override priority, artifact metadata and cached-history fallback', () => {
+  it('keeps artifact metadata and the tile history when the artifact record omits history', () => {
     const artifact = portal('same', undefined, [[['jarvis', 'fragment-1']], [['jarvis']]]);
     artifact[1] = 1;
     artifact[2][13] = 1;
@@ -56,10 +57,11 @@ describe('map response adaptation', () => {
     const {entities, historyUpdates} = adaptMapEntities(response(portal('same', 7)), 5,
       new Map([['same', history(3)]]), [artifact, portal('outside', 0)]);
     expect(entities.portals).toHaveLength(2);
-    expect(entities.portals[0]).toMatchObject({guid: 'same', title: 'Artifact portal', history: history(3), artifacts: [
+    expect(entities.portals.filter(p => p.fromMapTile).map(p => p.guid)).toEqual(['same']);
+    expect(entities.portals[0]).toMatchObject({guid: 'same', title: 'Artifact portal', history: history(7), artifacts: [
       {role: 'fragment', type: 'jarvis', ids: ['fragment-1']}, {role: 'target', type: 'jarvis', ids: []},
     ]});
-    expect(historyUpdates).toEqual(new Map([['outside', history(0)]]));
+    expect(historyUpdates).toEqual(new Map([['same', history(7)], ['outside', history(0)]]));
   });
 
   it('keeps empty responses empty without clearing cached history', () => {
