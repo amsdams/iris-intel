@@ -16,6 +16,12 @@
 
 .iitc-iris-layer-secondary > .iitc-iris-layer-choice-grid { margin-top: 6px; }
 
+.iitc-iris-highlighter-legend {
+  margin-block: 0.35rem 0;
+  color: var(--iitc-iris-color-secondary);
+  font-size: var(--iitc-iris-text-sm);
+}
+
 @media (pointer: coarse) {
     .iitc-iris-portal-level-grid .iitc-iris-layer-choice { min-height: 44px; box-sizing: border-box; }
 }

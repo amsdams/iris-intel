@@ -50,6 +50,33 @@ test('overlay, faction and level filters restore layers; highlighters restyle ex
   await expect.poll(marker).toEqual(originalStyle);
 });
 
+test('combined visit and capture highlighters show IITC colors and explain their legend', async ({page}) => {
+  const visited = portal('visited', 'R', 8);
+  const captured = {...portal('captured', 'R', 8, 1000), history: {...visited.history, captured: true}};
+  const unvisited = {...portal('unvisited', 'R', 8, 2000), history: {...visited.history, visited: false}};
+  const summary = {...portal('summary', 'R', 8, 3000), history: undefined, fromMapTile: true};
+  const anchor = {...portal('anchor', 'R', 8, 4000), history: undefined, isPlaceholder: true};
+  await render(page, {...entities, generation: 951, portals: [visited, captured, unvisited, summary, anchor]});
+  await openPanel(page, 'Map', 'Layers');
+  await page.locator('.iitc-iris-layer-secondary > summary').filter({hasText: /^Portal highlighter$/}).click();
+  const choices = page.getByRole('radiogroup', {name: 'Portal highlighter'});
+  const fills = () => page.evaluate(() => {
+    const portals = window.__iitcIrisLayers.entityLayerIndex.portals;
+    return ['visited', 'captured', 'unvisited', 'summary', 'anchor']
+      .map(guid => portals.get(guid)?.[0].options.fillColor);
+  });
+  const base = '#0088ff';
+  await choices.getByRole('radio', {name: 'Visited / captured', exact: true}).check();
+  await expect(choices).toHaveAccessibleDescription('Red means captured. Yellow means visited but not captured.');
+  await expect.poll(fills).toEqual(['yellow', 'red', base, base, base]);
+  await choices.getByRole('radio', {name: 'Not visited / captured', exact: true}).check();
+  await expect(choices).toHaveAccessibleDescription('Red means not visited. Yellow means visited but not captured.');
+  await expect.poll(fills).toEqual(['yellow', base, 'red', 'red', base]);
+  await choices.getByRole('radio', {name: 'Captured', exact: true}).check();
+  await expect(choices).toHaveAccessibleDescription('');
+  await expect.poll(fills).toEqual([base, 'yellow', base, base, base]);
+});
+
 test('wide views explain missing map data and style only known portal details without changing enabled settings', async ({page}) => {
   const open = name => openPanel(page, 'Map', name);
   const notice = page.getByLabel('Map data availability', {exact: true});
@@ -62,7 +89,7 @@ test('wide views explain missing map data and style only known portal details wi
   await page.evaluate(() => window.__iitcIrisMap.setZoom(13, {animate: false}));
   await expect.poll(() => page.evaluate(() => window.entityFixture.status?.renderPolicy?.detailedPortals)).toBe(false);
   await expect(notice).toContainText('including unclaimed portals and portal levels');
-  await expect(notice).toContainText('Enabled level labels and highlights use only known portal data');
+  await expect(notice).toContainText('Enabled level labels and highlights use the available portal data');
   await expect(page.getByRole('checkbox', {name: 'Level labels', exact: true})).toBeChecked();
   await expect(page.getByRole('radio', {name: 'Level color', exact: true})).toBeChecked();
 

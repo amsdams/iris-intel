@@ -7,6 +7,21 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 
 ## Unreleased
 
+- Move the menu and panels to either side of wide screens under System → Appearance.
+- Show visited and captured portals together, or show both visit and capture targets, under Map → Layers → Portal highlighter.
+  Each combined mode includes a color legend.
+- Match IITC's capture, visit, and scout history highlighters when a map tile omits history. Portal Details can
+  refine the highlight after selection.
+
+## 0.7.1 — 2026-12-18
+
+- Install the Mozilla-signed extension directly in desktop Firefox 140 or later. The README, project site,
+  and release notes link to the signed download.
+- Keep feedback from the newest Jump submission visible for its full duration.
+
+## 0.7.0 — 2026-12-18
+
+- Find direct Android and Chrome downloads in the README, project site, and release notes.
 - Check for Android or browser extension updates in System → About and see the installed version.
 - Scan linked portals, local drawings and external map links in Portal Details tables. Rename saved markers,
   change drawn link colors, or delete drawings from the selected portal.
@@ -49,6 +64,10 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
   when web code or its shared build and test inputs change.
 - Run manual builds separately from releases and build unsigned APKs for those runs. Verify release assets before
   publishing each build and use the verified build's download page for update checks.
+- Sign numbered Firefox releases through a manual GitHub Actions workflow. It can update the public signed XPI
+  after verifying the package and its upload digest.
+- Wait for GitHub to expose release metadata and Pages artifacts, give Pages retries unique artifact names,
+  and retry Android builds when Maven Central rate-limits dependency resolution.
 - Validate Draw Tools bridge commands and keep portal drawing actions in the drawing workflow. Let the page runtime
   own map auth recovery while Diagnostics reports the current state.
 

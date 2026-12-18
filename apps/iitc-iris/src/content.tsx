@@ -1,4 +1,5 @@
 import {useShellViewport} from './shell/use-shell-viewport';
+import {useUiPanelPosition} from './shell/ui-panel-position';
 import {useUiTextSize} from './shell/ui-text-size';
 import {AppearancePanel} from './system/appearance-panel/appearance-panel';
 import {CustomizePanel} from './system/panels-panel/panels-panel';
@@ -158,6 +159,7 @@ function App(): h.JSX.Element {
   const savedPlaces = useSavedPlaces();
   useShellViewport();
   const {textSize, setTextSize} = useUiTextSize();
+  const {panelPosition, setPanelPosition} = useUiPanelPosition();
   const {uiTheme, setUiTheme} = useUiTheme();
   const {pinnedTools, setPinnedTools, togglePin, applyPinPreset, restoreDefaults, hasDefaultPins} = useMenuPreferences();
   const closeToolMenuRef = useRef<(() => boolean) | null>(null);
@@ -211,6 +213,7 @@ function App(): h.JSX.Element {
     if (backup.highlighter) selectPortalHighlighter(backup.highlighter);
     if (backup.appearance?.theme) setUiTheme(backup.appearance.theme);
     if (backup.appearance?.textSize) setTextSize(backup.appearance.textSize);
+    if (backup.appearance?.panelPosition) setPanelPosition(backup.appearance.panelPosition);
     if (backup.appearance?.baseLayer) setBaseLayerId(backup.appearance.baseLayer);
   };
   const [dataSourceId] = useState(() => loadStoredDataSourceId());
@@ -750,7 +753,8 @@ function App(): h.JSX.Element {
   }), [activeSheet, closeSheets, hasSelectedObject, portalImageOpen, postIitcMessage, setPortalImageOpen]);
 
   return (
-    <div className={`iitc-iris-shell iitc-iris-sheet-${activeSheet} ${entityFetch.selectedPortal ? 'iitc-iris-has-selected-portal' : ''}`}>
+    <div className={`iitc-iris-shell iitc-iris-sheet-${activeSheet} ${entityFetch.selectedPortal ? 'iitc-iris-has-selected-portal' : ''}`}
+      data-panel-position={panelPosition}>
       <div id="iitc-iris-map" className="iitc-iris-map" />
       <div className="iitc-iris-map-notices">
         <IitcIrisAuthRecoveryBanner
@@ -855,13 +859,15 @@ function App(): h.JSX.Element {
         hasDefaultPins={hasDefaultPins}
         closePanels={closeSheets}
         settings={{pinnedTools, layers: layerSettings, optionalTools, highlighter: highlighterSettings.active,
-          appearance: {theme: uiTheme, textSize, baseLayer: baseLayerId}}}
+          appearance: {theme: uiTheme, textSize, panelPosition, baseLayer: baseLayerId}}}
         restoreSettings={restoreSettings}
       />}
       {activeSheet === 'appearance' && <AppearancePanel
         closeAppearance={closeSheetToMap}
         textSize={textSize}
         setTextSize={setTextSize}
+        panelPosition={panelPosition}
+        setPanelPosition={setPanelPosition}
         uiTheme={uiTheme}
         setUiTheme={setUiTheme}
         baseLayerId={baseLayerId}

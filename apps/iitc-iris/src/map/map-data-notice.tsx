@@ -19,7 +19,7 @@ export function MapDataNotice({cameraZoom, analysis = false, enabledPortalDetail
       <EmptyState>
         {`${analysis ? 'Results use loaded map data. ' : ''}Zoom in to load full portal data, including unclaimed portals and portal levels.${
           analysis && params.minLinkLength > 0 ? ' Shorter links are also omitted at this zoom.' : ''
-        }${enabledPortalDetails ? ' Enabled level labels and highlights use only known portal data.' : ''}`}
+        }${enabledPortalDetails ? ' Enabled level labels and highlights use the available portal data.' : ''}`}
       </EmptyState>
     </Section>
   );

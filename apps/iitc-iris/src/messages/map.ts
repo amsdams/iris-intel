@@ -144,6 +144,8 @@ export type IitcIrisPortalHighlighterId =
   | 'none'
   | 'level-color'
   | 'needs-recharge'
+  | 'history-visited-captured'
+  | 'history-not-visited-captured'
   | 'history-visited'
   | 'history-not-visited'
   | 'history-captured'

@@ -1,5 +1,41 @@
 import {test, expect, entities, render, counts} from './entity-fixture.mjs';
 
+test('negative history highlighters use the map-tile default until portal details report history', async ({page}) => {
+  const summary = ['p', 'R', 52000000, 4000000, 8, 100, 8, '', 'Summary portal', [], false, false, null, 1000];
+  await page.route('**/history-fixture.json', route => route.fulfill({json: {result: {map: {fixture: {
+    gameEntities: [
+      ['summary', 1000, summary],
+      ['edge', 1000, ['e', 'R', 'summary', 52000000, 4000000, 'anchor', 52001000, 4001000]],
+    ],
+  }}}}}));
+  await page.evaluate(result => {
+    window.entityFixture.historyRequests = 0;
+    window.__irisRpcHandlers.getPortalDetails = () => {
+      window.entityFixture.historyRequests += 1;
+      return Response.json({result});
+    };
+    window.postMessage({type: 'IITC_IRIS_DATA_SOURCE_SETTINGS', dataSource: {
+      mode: 'fixture', id: 'history', label: 'history', url: '/history-fixture.json',
+    }}, '*');
+    window.postMessage({type: 'IITC_IRIS_LAYER_SETTINGS', highlighterSettings: {active: 'history-not-captured'}}, '*');
+  }, [...summary, [], [], 'Owner', null, 3]);
+  const fills = () => page.evaluate(() => {
+    const portals = window.__iitcIrisLayers.entityLayerIndex.portals;
+    return ['summary', 'anchor'].map(guid => portals.get(guid)?.[0].options.fillColor);
+  });
+  await expect.poll(fills).toEqual(['red', '#0088ff']);
+  expect(await page.evaluate(() => window.entityFixture.historyRequests)).toBe(0);
+  await page.evaluate(() => window.postMessage({
+    type: 'IITC_IRIS_ZOOM_TO_AND_SHOW_PORTAL', portalGuid: 'summary',
+  }, '*'));
+  await expect.poll(fills).toEqual(['#0088ff', '#0088ff']);
+  expect(await page.evaluate(() => window.entityFixture.historyRequests)).toBe(1);
+  await page.evaluate(() => window.postMessage({
+    type: 'IITC_IRIS_LAYER_SETTINGS', highlighterSettings: {active: 'history-captured'},
+  }, '*'));
+  await expect.poll(fills).toEqual(['yellow', '#0088ff']);
+});
+
 test('portal details promote shared entities, reuse cached state and reject a cancelled late response', async ({page}) => {
   // Keep the portal in fixture refreshes triggered by the first zoom.
   await page.route('**/entity-fixture.json', route => route.fulfill({json: {result: {map: {fixture: {

@@ -4,6 +4,7 @@ import {BOOLEAN_LAYER_REGISTRY, type IitcIrisBooleanLayerSettingKey} from '../..
 import type {IitcIrisBaseLayerId, IitcIrisPortalHighlighterId} from '../../messages';
 import {normalizePinnedTools} from '../../shell/menu-preferences';
 import {OPTIONAL_TOOL_IDS, type OptionalToolAvailability, type IitcIrisToolId} from '../../shell/menu-registry';
+import {isUiPanelPosition, type UiPanelPosition} from '../../shell/ui-panel-position';
 import type {UiTextSize} from '../../shell/ui-text-size';
 import type {UiThemePreference} from '../../shell/ui-theme';
 
@@ -11,6 +12,7 @@ type LayerSettings = Partial<Record<IitcIrisBooleanLayerSettingKey, boolean>>;
 interface AppearanceSettings {
   theme: UiThemePreference;
   textSize: UiTextSize;
+  panelPosition: UiPanelPosition;
   baseLayer: IitcIrisBaseLayerId;
 }
 export interface SettingsBackup {
@@ -86,6 +88,7 @@ export function parseSettingsBackup(text: string): {settings: SettingsBackup; ap
         const appearance: Partial<AppearanceSettings> = {};
         if (entry.theme === 'system' || entry.theme === 'dark' || entry.theme === 'light') appearance.theme = entry.theme;
         if (entry.textSize === 'normal' || entry.textSize === 'larger') appearance.textSize = entry.textSize;
+        if (isUiPanelPosition(entry.panelPosition)) appearance.panelPosition = entry.panelPosition;
         if (isBaseLayerId(entry.baseLayer)) appearance.baseLayer = entry.baseLayer;
         const count = Object.keys(appearance).length;
         skipped += Object.keys(entry).length - count;
