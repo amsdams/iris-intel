@@ -23,7 +23,7 @@ describe('Location workflow lifecycle', () => {
     vi.useFakeTimers();
     vi.clearAllMocks();
     vi.stubGlobal('document', {});
-    vi.stubGlobal('window', {setTimeout});
+    vi.stubGlobal('window', {setTimeout, clearTimeout});
     vi.stubGlobal('navigator', {});
     root = {firstChild: null, childNodes: []} as unknown as Element;
   });
@@ -51,6 +51,21 @@ describe('Location workflow lifecycle', () => {
     expect(location.viewInputStatus).toBe('bad view');
     expect(setMapView).not.toHaveBeenCalled();
     await act(() => { vi.advanceTimersByTime(1600); });
+    expect(location.viewInputStatus).toBe('');
+  });
+
+  it('keeps newer Jump feedback when the previous submission would have expired', async () => {
+    await act(() => render(h<HostProps>(Host, {}), root));
+    await act(() => location.setViewInput('bad coordinates'));
+    await act(() => location.jumpToViewInput());
+    expect(location.viewInputStatus).toBe('bad view');
+
+    await act(() => { vi.advanceTimersByTime(1500); });
+    await act(() => location.setViewInput('52.4, 4.8, 15'));
+    await act(() => location.jumpToViewInput());
+    await act(() => { vi.advanceTimersByTime(100); });
+    expect(location.viewInputStatus).toBe('jumped');
+    await act(() => { vi.advanceTimersByTime(1100); });
     expect(location.viewInputStatus).toBe('');
   });
 
