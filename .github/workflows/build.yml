@@ -266,22 +266,17 @@ jobs:
             <!-- iris-browser-build: ${{ steps.release.outputs.browser_version }} ${{ github.run_number }} -->
             Published ${{ steps.release.outputs.date }} UTC · Android ${{ steps.release.outputs.version }} (build ${{ steps.release.outputs.code }})
 
+            ### Downloads
+
+            - [Download Android APK](https://github.com/${{ github.repository }}/releases/download/iris-build-${{ github.sha }}/iitc-iris-android.apk) · Signed APK for Android 8.0+. See the [Android installation guide](https://github.com/${{ github.repository }}/blob/main/docs/iitc-iris/friends-testing.md).
+            - [Download Chrome ZIP](https://github.com/${{ github.repository }}/releases/download/iris-build-${{ github.sha }}/iitc-iris-chrome.zip) · Extract the ZIP and use **Load unpacked** in Chrome.
+            - [Download Firefox test XPI](https://github.com/${{ github.repository }}/releases/download/iris-build-${{ github.sha }}/iitc-iris-firefox.xpi) · Right-click and choose **Save Link As**. Load the saved XPI as a temporary add-on in Firefox.
+
+            See the [installation instructions](https://github.com/${{ github.repository }}#download-and-try) for more detail.
+            In IRIS, use **System → About → Check for updates** for browser extensions and APKs. The Android **App** menu also offers update and release actions.
+
             [Source commit](https://github.com/${{ github.repository }}/commit/${{ github.sha }}) ·
             [Download matching source ZIP](https://github.com/${{ github.repository }}/archive/${{ github.sha }}.zip)
-
-            IITC IRIS browser-extension packages and a signed Android test APK.
-
-            ### IITC IRIS (Alpha)
-            IITC-compatible port with Leaflet.
-            - Chrome: `iitc-iris-chrome.zip`
-            - Firefox: `iitc-iris-firefox.xpi`
-            - Android sideload: `iitc-iris-android.apk` (Android 8.0+, experimental WebView wrapper)
-
-            ---
-            **Installation Instructions:**
-            Refer to the [README](https://github.com/${{ github.repository }}#download-and-try) for extension installation instructions.
-            Android: see the [friends testing guide](https://github.com/${{ github.repository }}/blob/main/docs/iitc-iris/friends-testing.md).
-            In IRIS, use **System → About → Check for updates** for browser extensions and APKs. The Android **App** menu also offers update and release actions.
         run: bash scripts/stage-iris-release.sh
 
       - name: Update compatibility downloads

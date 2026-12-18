@@ -8,13 +8,13 @@ Play distribution are outside the current scope. Android sign-in uses an experim
 
 ## Download and try
 
-Get builds from [GitHub Releases](https://github.com/amsdams/iris-intel/releases/tag/latest).
+| Platform | Download | Install |
+| --- | --- | --- |
+| Android 8.0+ | [Download Android APK](https://github.com/amsdams/iris-intel/releases/download/latest/iitc-iris-android.apk) | Open the signed APK on your device. See the [Android installation guide](docs/iitc-iris/friends-testing.md). |
+| Chrome / Chromium | [Download Chrome ZIP](https://github.com/amsdams/iris-intel/releases/download/latest/iitc-iris-chrome.zip) | Extract the ZIP. In Extensions, enable Developer mode and choose Load unpacked, then select the folder containing `manifest.json`. |
+| Firefox 140+ | [Download Firefox test XPI](https://github.com/amsdams/iris-intel/releases/download/latest/iitc-iris-firefox.xpi) | Right-click the link and choose Save Link As. In `about:debugging` → This Firefox, choose Load Temporary Add-on and select the saved XPI. |
 
-| Platform | Package / installation |
-| --- | --- |
-| Android 8.0+ | `iitc-iris-android.apk` (currently under 1 MB); [installation, updates, recovery and device testing](docs/iitc-iris/friends-testing.md). |
-| Chrome / Chromium | Extract `iitc-iris-chrome.zip`; Developer mode → Load unpacked → folder containing `manifest.json`. |
-| Firefox 140+ | Development `iitc-iris-firefox.xpi`. Use `about:debugging` → This Firefox → Load Temporary Add-on. Permanent installation requires Mozilla signing. |
+[View rolling release notes](https://github.com/amsdams/iris-intel/releases/tag/latest)
 
 Open `https://intel.ingress.com/` after loading the extension. IRIS provides portal details, directions/sharing,
 missions, inventory, regional scores, COMM, player activity, drawn links/markers and viewport analysis.
