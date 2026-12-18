@@ -113,7 +113,9 @@ with an account that can manage IITC IRIS. In GitHub, store the JWT issuer as th
 
 After a new version is on `main`, run **Actions → Sign Firefox release → Run workflow** with that version.
 The workflow submits the XPI and matching sources to Mozilla for unlisted signing and uploads the signed XPI
-as the `iitc-iris-firefox-signed` Actions artifact. Use it for the numbered Firefox GitHub release.
+as the `iitc-iris-firefox-signed` Actions artifact. Enable **publish** to also update
+`iitc-iris-firefox-signed.xpi` on the explicit rolling `latest` release. The workflow checks GitHub's reported
+digest before replacing the public download. The version must be newer than any signed XPI already under that name.
 If the run times out waiting for review, check that version in Mozilla's Developer Hub and download the signed
 file there when it is available. Each version can only be submitted once.
 
