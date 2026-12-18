@@ -1,5 +1,5 @@
 import type {IitcIrisPortalDetailsState, IitcIrisSelectedPortal, IitcIrisRenderPortal} from '../messages';
-import {getCsrfToken, extractVersion, looksLikeHtml, isIitcAuthError, createIitcAuthError, type IntelRequest} from '../intel/intel-request';
+import {getCsrfToken, extractVersion, looksLikeHtml, isIitcAuthError, createIitcAuthError, createMissingCsrfError, type IntelRequest} from '../intel/intel-request';
 import {
   getIitcPortalStatistics, type IitcPortalPlayer,
   applyIitcPortalDetailsResponse,
@@ -42,7 +42,7 @@ export function createPortalDetailsRuntime({getPlayer, getSelectedPortalGuid, ge
 
   async function fetchPortalDetails(guid: string, version: string, signal?: AbortSignal): Promise<IitcPortalDetailsResponse> {
     const csrfToken = getCsrfToken();
-    if (!csrfToken) throw new Error('getPortalDetails missing csrftoken');
+    if (!csrfToken) throw createMissingCsrfError('getPortalDetails');
 
     const {response, text} = await fetchIitcEndpointText('getPortalDetails', {
       method: 'POST',

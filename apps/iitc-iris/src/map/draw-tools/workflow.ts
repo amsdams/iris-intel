@@ -1,11 +1,15 @@
-import {useCallback, useEffect, useState} from 'preact/hooks';
+import {postDrawToolsAction} from './actions';
+import {useCallback, useEffect, useMemo, useState} from 'preact/hooks';
 import {copyIitcIrisText} from '../../shell/feedback';
 import {useCopyFeedbackStatus} from '../../shell/use-copy-feedback';
 import {getDrawToolsTargetFromContext} from '../map-context';
+import {isToolEnabled, type DrawingToolId, type OptionalToolAvailability} from '../../shell/menu-registry';
+import {DRAWING_CONTROLS} from './draw-tools-controls';
 import {
   filterAndSerializeDrawToolsItems,
   getDrawToolsLinkEndpointLabelsByStorageIndex,
   getDrawToolsMarkerPortalInfoByStorageIndex,
+  getPortalDrawToolsItems,
   mergeDrawToolsMarkerPortalInfoCache,
   sortDrawToolsItemsByDistance,
   type DrawToolsLinkEndpointLabels,
@@ -25,14 +29,13 @@ import {
   renameDrawToolsMarkerAction,
   undoDrawToolsItemAction,
 } from './panel-actions';
-import {IITC_IRIS_MESSAGES, type IitcIrisDrawToolsItem, type IitcIrisDrawToolsLatLng, type IitcIrisMessage} from '../../messages';
-import type {IitcIrisPortalAnalysis} from '../../messages';
+import type {IitcIrisDrawToolsItem, IitcIrisDrawToolsLatLng, IitcIrisPortalAnalysis} from '../../messages';
 
 type StateSetter<T> = (value: T | ((current: T) => T)) => void;
 
 export interface UseDrawToolsWorkflowParams {
   drawToolsItems: IitcIrisDrawToolsItem[];
-  importItemType?: IitcIrisDrawToolsItem['type'];
+  optionalTools: OptionalToolAvailability;
   selectedPortal: {latE6: number; lngE6: number; title?: string; guid: string} | null;
   mapContext: {lat: number; lng: number} | null;
   cameraCenter: IitcIrisDrawToolsLatLng;
@@ -40,6 +43,8 @@ export interface UseDrawToolsWorkflowParams {
   portalAnalysis: IitcIrisPortalAnalysis | null;
   setMapView: (lat: number, lng: number, zoom?: number) => void;
   setStatus: (status: string) => void;
+  closePortalDetails: () => void;
+  openDrawingTool: (id: DrawingToolId) => void;
 }
 
 export interface DrawToolsWorkflowDerivedState {
@@ -51,7 +56,19 @@ export interface DrawToolsWorkflowDerivedState {
   drawToolsMarkerPortalInfoByStorageIndex: Record<number, DrawToolsMarkerPortalInfo>;
 }
 
+interface PortalDrawingControls {
+  drawings: {item: IitcIrisDrawToolsItem; endpoints?: DrawToolsLinkEndpointLabels}[] | undefined;
+  showDrawing: (item: IitcIrisDrawToolsItem) => void;
+  deleteDrawing: (item: IitcIrisDrawToolsItem) => void;
+  editDrawing: (item: IitcIrisDrawToolsItem, value: string) => void;
+  startDrawing?: () => void;
+}
+
 export interface UseDrawToolsWorkflowResult {
+  drawToolsItems: IitcIrisDrawToolsItem[];
+  drawLinksEnabled: boolean;
+  drawMarkersEnabled: boolean;
+  getPortalDrawingControls: () => PortalDrawingControls;
   drawToolsLinkStart: DrawToolsLinkStart | null;
   drawToolsImportText: string;
   drawToolsImportMerge: boolean;
@@ -72,7 +89,6 @@ export interface UseDrawToolsWorkflowResult {
   setEditingDrawToolsMarkerIndex: StateSetter<number | null>;
   addDrawToolsMarker: (color: string) => void;
   saveDrawToolsMarkerLabel: (item: Extract<IitcIrisDrawToolsItem, {type: 'marker'}>, label: string) => void;
-  saveDrawToolsLinkColor: (item: Extract<IitcIrisDrawToolsItem, {type: 'polyline'}>, color: string) => void;
   addDrawToolsLinkPoint: () => void;
   deleteDrawToolsAtContext: (itemType?: 'polyline' | 'marker') => void;
   deleteDrawToolsItem: (item: IitcIrisDrawToolsItem) => void;
@@ -81,13 +97,6 @@ export interface UseDrawToolsWorkflowResult {
   centerDrawToolsItem: (item: IitcIrisDrawToolsItem, preview?: boolean) => void;
   copyDrawToolsItems: (itemType?: 'polyline' | 'marker') => void;
   importDrawToolsItems: () => void;
-}
-
-function postDrawToolsAction(message: Omit<IitcIrisMessage, 'type'>): void {
-  window.postMessage({
-    type: IITC_IRIS_MESSAGES.drawTools,
-    ...message,
-  } satisfies IitcIrisMessage, '*');
 }
 
 export function getDrawToolsWorkflowDerivedState(
@@ -122,7 +131,13 @@ export function getDrawToolsWorkflowDerivedState(
 }
 
 export function useDrawToolsWorkflow(params: UseDrawToolsWorkflowParams): UseDrawToolsWorkflowResult {
-  const {drawToolsItems, importItemType, selectedPortal, mapContext, cameraCenter, cameraZoom, portalAnalysis, setMapView, setStatus} = params;
+  const {optionalTools, selectedPortal, mapContext, cameraCenter, cameraZoom, portalAnalysis, setMapView,
+    setStatus, closePortalDetails, openDrawingTool} = params;
+  const drawLinksEnabled = isToolEnabled(DRAWING_CONTROLS.polyline.tool, optionalTools);
+  const drawMarkersEnabled = isToolEnabled(DRAWING_CONTROLS.marker.tool, optionalTools);
+  const drawToolsItems = useMemo(() => params.drawToolsItems.filter(item =>
+    isToolEnabled(DRAWING_CONTROLS[item.type].tool, optionalTools)), [params.drawToolsItems, optionalTools]);
+  const importItemType = drawLinksEnabled && drawMarkersEnabled ? undefined : drawLinksEnabled ? 'polyline' : 'marker';
 
   const [drawToolsLinkStart, setDrawToolsLinkStart] = useState<DrawToolsLinkStart | null>(null);
   const [drawToolsImportText, setDrawToolsImportText] = useState('');
@@ -218,7 +233,30 @@ export function useDrawToolsWorkflow(params: UseDrawToolsWorkflowParams): UseDra
       postDrawToolsAction, setDrawToolsImportStatus, importItemType);
   }, [drawToolsImportMerge, drawToolsImportText, importItemType, setDrawToolsImportStatus]);
 
+  function getPortalDrawingControls(): PortalDrawingControls {
+    return {
+      drawings: selectedPortal && (drawLinksEnabled || drawMarkersEnabled)
+        ? getPortalDrawToolsItems(drawToolsItems, selectedPortal).map(item => ({
+          item, endpoints: item.type === 'polyline' ? drawToolsLinkEndpointLabelsByStorageIndex[item.storageIndex] : undefined,
+        })) : undefined,
+      showDrawing: (item): void => {closePortalDetails(); centerDrawToolsItem(item, true);},
+      deleteDrawing: deleteDrawToolsItem,
+      editDrawing: (item, value): void => {
+        if (item.type === 'marker') saveDrawToolsMarkerLabel(item, value);
+        else saveDrawToolsLinkColor(item, value);
+      },
+      startDrawing: drawLinksEnabled && selectedPortal ? (): void => {
+        setDrawToolsLinkStart({lat: selectedPortal.latE6 / 1e6, lng: selectedPortal.lngE6 / 1e6, label: selectedPortal.title});
+        openDrawingTool(DRAWING_CONTROLS.polyline.tool);
+      } : undefined,
+    };
+  }
+
   return {
+    drawToolsItems,
+    drawLinksEnabled,
+    drawMarkersEnabled,
+    getPortalDrawingControls,
     drawToolsLinkStart,
     drawToolsImportText,
     drawToolsImportMerge,
@@ -239,7 +277,6 @@ export function useDrawToolsWorkflow(params: UseDrawToolsWorkflowParams): UseDra
     setEditingDrawToolsMarkerIndex,
     addDrawToolsMarker,
     saveDrawToolsMarkerLabel,
-    saveDrawToolsLinkColor,
     addDrawToolsLinkPoint,
     deleteDrawToolsAtContext,
     deleteDrawToolsItem,

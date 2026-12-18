@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.changes.outputs.build }}
+      browser_suite: ${{ steps.changes.outputs.browser_suite }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,6 +57,14 @@ jobs:
           else
             echo 'build=true' >> "$GITHUB_OUTPUT"
           fi
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null &&
+             git diff --quiet "$BASE_SHA" HEAD -- apps/iitc-iris packages/iitc-core tests/browser \
+               playwright.config.mjs package.json package-lock.json tsconfig.json .nvmrc scripts/web-build.mjs \
+               .github/workflows/build.yml; then
+            echo 'browser_suite=smoke' >> "$GITHUB_OUTPUT"
+          else
+            echo 'browser_suite=full' >> "$GITHUB_OUTPUT"
+          fi
 
   build:
     if: needs.validate.outputs.build == 'true'
@@ -85,7 +94,12 @@ jobs:
       - name: Ensure Chrome is available
         run: google-chrome --version || npx playwright install --with-deps chrome
 
+      - name: Full browser suite (build web assets once)
+        if: needs.validate.outputs.browser_suite == 'full'
+        run: npm run test:browser
+
       - name: Browser smoke (build web assets once)
+        if: needs.validate.outputs.browser_suite == 'smoke'
         run: npm run test:browser:smoke
 
       - name: Package verified web assets

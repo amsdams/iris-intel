@@ -1,4 +1,4 @@
-import {waitForMapFrames} from './navigation-fixture.mjs';
+import {openPanel, waitForMapFrames} from './navigation-fixture.mjs';
 import {test, expect} from './smoke-fixtures.mjs';
 
 test('live request retries deliver real layers and subsequent refreshes reuse cached tiles', {tag: '@smoke'}, async ({page}) => {
@@ -42,4 +42,50 @@ test('live request retries deliver real layers and subsequent refreshes reuse ca
   expect(await page.evaluate(() => window.requestFixture.requests)).toBe(before);
   await waitForMapFrames(page);
 
+});
+
+test('map auth recovery pauses scheduled requests until an explicit retry', {tag: '@smoke'}, async ({page}) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const fixture = window.authFixture = {blocked: true, mapRequests: 0, commRequests: 0};
+    window.__irisRpcHandlers = {
+      getEntities: init => {
+        fixture.mapRequests += 1;
+        if (fixture.blocked) return new Response('<!doctype html><html>Login</html>');
+        const {tileKeys} = JSON.parse(init.body);
+        return Response.json({result: {map: Object.fromEntries(tileKeys.map(key => [key, {gameEntities: []}]))}});
+      },
+      getPlexts: () => {
+        fixture.commRequests += 1;
+        return Response.json({result: []});
+      },
+    };
+    window.addEventListener('message', ({data}) => {
+      if (data.type === 'IITC_IRIS_ENTITY_STATUS') fixture.status = data;
+    });
+  });
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => window.authFixture.status?.authRequired)).toBe(true);
+  const retry = page.getByTitle('Retry the latest affected request', {exact: true});
+  await expect(retry).toBeVisible();
+
+  const comm = await openPanel(page, 'COMM');
+  await page.clock.runFor(2_000);
+  await expect(comm).toContainText('No COMM messages for this channel and map bounds.');
+  const counts = () => page.evaluate(() => ({map: window.authFixture.mapRequests, comm: window.authFixture.commRequests}));
+  const blockedCounts = await counts();
+  await page.evaluate(() => window.__iitcIrisMap.fire('moveend'));
+  await page.clock.fastForward(40_100);
+  expect(await counts()).toEqual(blockedCounts);
+
+  await openPanel(page, 'System', 'Diagnostics');
+  expect(await counts()).toEqual(blockedCounts);
+  await page.evaluate(() => {window.authFixture.blocked = false;});
+  await retry.click();
+  await page.clock.runFor(2_000);
+  await expect.poll(() => page.evaluate(() => window.authFixture.status?.status)).toBe('entities ready');
+  await openPanel(page, 'COMM');
+  await page.clock.runFor(1_000);
+  await expect.poll(async () => (await counts()).comm).toBeGreaterThan(blockedCounts.comm);
+  expect((await counts()).map).toBeGreaterThan(blockedCounts.map);
 });

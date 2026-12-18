@@ -1,5 +1,3 @@
-import {getPortalDrawToolsItems} from './map/draw-tools/draw-tools';
-import {DRAWING_CONTROLS} from './map/draw-tools/draw-tools-controls';
 import {useShellViewport} from './shell/use-shell-viewport';
 import {useUiTextSize} from './shell/ui-text-size';
 import {AppearancePanel} from './system/appearance-panel/appearance-panel';
@@ -23,7 +21,6 @@ import {PORTAL_HIGHLIGHTER_REGISTRY} from './map/layers/highlighter-registry';
 import {
   DEFAULT_OPTIONAL_TOOL_AVAILABILITY,
   getPrimaryMenuId,
-  isToolEnabled,
   SIDE_PANEL_REGISTRY,
   type IitcIrisPrimaryMenuId,
 } from './shell/menu-registry';
@@ -176,8 +173,6 @@ function App(): h.JSX.Element {
   const {baseLayerId, baseLayerNotice, dismissBaseLayerNotice, handleBaseLayerStatus,
     layerSettings, optionalTools, highlighterSettings, setBaseLayerId, toggleLayerSetting, toggleOptionalTool,
     restoreOptionalTools, setPortalInsights, restoreLayerSettings, selectPortalHighlighter} = layers;
-  const drawLinksEnabled = isToolEnabled(DRAWING_CONTROLS.polyline.tool, optionalTools);
-  const drawMarkersEnabled = isToolEnabled(DRAWING_CONTROLS.marker.tool, optionalTools);
   const navigation = useShellNavigation(postIitcMessage, optionalTools);
   const {activeSheet, activeSidePanel, portalImageOpen, setActiveSheet, setActiveSidePanel, setPortalImageOpen,
     openSheet, toggleSheet, closeSheetToMap, closeSheets, openSearch} = navigation;
@@ -209,8 +204,6 @@ function App(): h.JSX.Element {
   const {commDraft, setCommDraft, commListRef, commNewBelow, commUserAtBottom, refreshComm,
     requestOlderComm, handleCommScroll, jumpCommToLatest, sendComm, addCommNickname} = commUi;
   const [passcodeDraft, setPasscodeDraft] = useState('');
-  const enabledDrawToolsItems = useMemo(() => drawToolsItems.filter(item =>
-    isToolEnabled(DRAWING_CONTROLS[item.type].tool, optionalTools)), [drawToolsItems, optionalTools]);
   const restoreSettings = (backup: SettingsBackup): void => {
     if (backup.pinnedTools) setPinnedTools(backup.pinnedTools);
     if (backup.layers) restoreLayerSettings(backup.layers);
@@ -488,6 +481,10 @@ function App(): h.JSX.Element {
   });
 
   const {
+    drawToolsItems: enabledDrawToolsItems,
+    drawLinksEnabled,
+    drawMarkersEnabled,
+    getPortalDrawingControls,
     drawToolsLinkStart,
     drawToolsImportText,
     drawToolsImportMerge,
@@ -508,7 +505,6 @@ function App(): h.JSX.Element {
     setEditingDrawToolsMarkerIndex,
     addDrawToolsMarker,
     saveDrawToolsMarkerLabel,
-    saveDrawToolsLinkColor,
     addDrawToolsLinkPoint,
     deleteDrawToolsAtContext,
     deleteDrawToolsItem,
@@ -518,8 +514,8 @@ function App(): h.JSX.Element {
     copyDrawToolsItems,
     importDrawToolsItems,
   } = useDrawToolsWorkflow({
-    drawToolsItems: enabledDrawToolsItems,
-    importItemType: drawLinksEnabled && drawMarkersEnabled ? undefined : drawLinksEnabled ? 'polyline' : 'marker',
+    drawToolsItems,
+    optionalTools,
     selectedPortal: entityFetch.selectedPortal,
     mapContext,
     cameraCenter: {lat: camera.lat, lng: camera.lng},
@@ -527,6 +523,8 @@ function App(): h.JSX.Element {
     portalAnalysis,
     setMapView,
     setStatus,
+    closePortalDetails: closeSheetToMap,
+    openDrawingTool: openSheet,
   });
 
   useEffect(() => {
@@ -937,21 +935,7 @@ function App(): h.JSX.Element {
             closeSheetToMap();
             postIitcMessage({type: IITC_IRIS_MESSAGES.showPortalLink, contextGuid: guid});
           }}
-          drawings={(drawLinksEnabled || drawMarkersEnabled) ? getPortalDrawToolsItems(enabledDrawToolsItems, entityFetch.selectedPortal).map(item => ({
-            item, endpoints: item.type === 'polyline' ? drawToolsLinkEndpointLabelsByStorageIndex[item.storageIndex] : undefined,
-          })) : undefined}
-          showDrawing={(item) => {closeSheetToMap(); centerDrawToolsItem(item, true);}}
-          deleteDrawing={deleteDrawToolsItem}
-          editDrawing={(item, value) => {
-            if (item.type === 'marker') saveDrawToolsMarkerLabel(item, value);
-            else saveDrawToolsLinkColor(item, value);
-          }}
-          startDrawing={drawLinksEnabled ? (): void => {
-            const portal = entityFetch.selectedPortal;
-            if (!portal) return;
-            setDrawToolsLinkStart({lat: portal.latE6 / 1e6, lng: portal.lngE6 / 1e6, label: portal.title});
-            openSheet(DRAWING_CONTROLS.polyline.tool);
-          } : undefined}
+          {...getPortalDrawingControls()}
           inlineAuthActions={inlineAuthActions}
           openPortalImage={() => setPortalImageOpen(true)}
           openSelectedPortalMissions={openSelectedPortalMissions}

@@ -5,6 +5,7 @@ import {
   type IitcDrawToolsItem, type IitcDrawToolsMarker, type IitcDrawToolsPolyline,
 } from '@iris/iitc-core';
 import {IITC_IRIS_MESSAGES, type IitcIrisMessage, type IitcIrisLayerSettings, type IitcIrisRenderEntities, type IitcIrisRenderLink} from '../../messages';
+import type {DrawToolsCommand, IitcIrisDrawToolsItem} from '../../messages/draw-tools';
 import {createIitcGeodesicPolyline} from '../leaflet-geodesic';
 import {isSameDrawToolsPoint} from './draw-tools';
 
@@ -25,7 +26,7 @@ interface DrawToolsRuntimeOptions {
 }
 
 interface DrawToolsRuntime {
-  applyIitcDrawToolsAction: (message: IitcIrisMessage) => void;
+  applyIitcDrawToolsAction: (message: DrawToolsCommand) => void;
   renderIitcDrawTools: () => void;
   postIitcDrawToolsStatus: (statusText?: string, error?: string) => void;
 }
@@ -62,7 +63,7 @@ export function createDrawToolsRuntime({
     return supportedItems;
   }
 
-  function matchesExpectedItem(item: IitcDrawToolsItem, expected: IitcIrisMessage['drawToolsExpectedItem']): boolean {
+  function matchesExpectedItem(item: IitcDrawToolsItem, expected: IitcIrisDrawToolsItem | undefined): boolean {
     if (!expected) return true;
     try {
       return JSON.stringify(item) === JSON.stringify(parseIitcDrawToolsLayer([expected])[0]);
@@ -217,9 +218,8 @@ export function createDrawToolsRuntime({
     return true;
   }
 
-  function applyIitcDrawToolsAction(message: IitcIrisMessage): void {
+  function applyIitcDrawToolsAction(message: DrawToolsCommand): void {
     const action = message.drawToolsAction;
-    if (!action) return;
 
     if (action === 'requestStatus') {
       postIitcDrawToolsStatus();
@@ -235,8 +235,8 @@ export function createDrawToolsRuntime({
     if (action === 'previewIndex' || action === 'clearPreview') {
       clearTimeout(previewTimeout);
       preview = undefined;
-      const index = message.drawToolsIndex;
-      if (action === 'previewIndex' && index !== undefined) {
+      if (action === 'previewIndex') {
+        const index = message.drawToolsIndex;
         const item = loadIitcDrawToolsItems()[index];
         if (item) {
           preview = {index, item: JSON.stringify(item)};
@@ -259,17 +259,16 @@ export function createDrawToolsRuntime({
 
     if (action === 'deleteAt') {
       highlightedDrawToolsIndex = undefined;
-      if (message.drawToolsLatLngs?.[0]) {
-        deleteIitcDrawToolsItemAt(message.drawToolsLatLngs[0].lat, message.drawToolsLatLngs[0].lng, message.drawToolsItemType);
-      }
+      const [point] = message.drawToolsLatLngs;
+      deleteIitcDrawToolsItemAt(point.lat, point.lng, message.drawToolsItemType);
       return;
     }
 
     if (action === 'deleteIndex' || action === 'rename' || action === 'recolorLink') {
       const items = loadIitcDrawToolsItems();
       const index = message.drawToolsIndex;
-      const item = index === undefined ? undefined : items[index];
-      if (index === undefined || !item || !matchesExpectedItem(item, message.drawToolsExpectedItem)) {
+      const item = items[index];
+      if (!item || !matchesExpectedItem(item, message.drawToolsExpectedItem)) {
         postIitcDrawToolsStatus(undefined, 'This drawing changed. Choose it again.');
         return;
       }
@@ -279,7 +278,7 @@ export function createDrawToolsRuntime({
       } else if (action === 'rename' && item.type === 'marker') {
         items[index] = {...item, label: normalizeIitcDrawToolsLabel(message.drawToolsLabel)};
       } else if (action === 'recolorLink' && item.type === 'polyline' &&
-        message.drawToolsColor && /^#[0-9a-f]{6}$/i.test(message.drawToolsColor)) {
+        /^#[0-9a-f]{6}$/i.test(message.drawToolsColor)) {
         items[index] = {...item, color: message.drawToolsColor};
       } else {
         return;
@@ -307,7 +306,7 @@ export function createDrawToolsRuntime({
       highlightedDrawToolsIndex = undefined;
       try {
         const itemType = message.drawToolsItemType;
-        const importedItems = parseIitcDrawToolsLayer(message.drawToolsJson ?? '')
+        const importedItems = parseIitcDrawToolsLayer(message.drawToolsJson)
           .filter(item => (item.type === 'polyline' || item.type === 'marker') && (!itemType || item.type === itemType));
         const merge = message.drawToolsMerge !== false;
         const currentItems = loadIitcDrawToolsItems();
@@ -330,7 +329,7 @@ export function createDrawToolsRuntime({
     }
 
     const items = loadIitcDrawToolsItems();
-    if (action === 'addMarker' && message.drawToolsLatLngs?.[0]) {
+    if (action === 'addMarker') {
       const latLng = message.drawToolsLatLngs[0];
       saveIitcDrawToolsItems([...items, {
         type: 'marker',
@@ -343,7 +342,7 @@ export function createDrawToolsRuntime({
       return;
     }
 
-    if (action === 'addPolyline' && message.drawToolsLatLngs && message.drawToolsLatLngs.length >= 2) {
+    if (action === 'addPolyline') {
       const [first, ...remaining] = message.drawToolsLatLngs;
       if (remaining.every(point => isSameDrawToolsPoint(first, point))) return;
       saveIitcDrawToolsItems([...items, {

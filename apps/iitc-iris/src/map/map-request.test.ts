@@ -324,6 +324,7 @@ describe('map request coordination', () => {
     expect(test.entityCalls()).toHaveLength(1);
     expect(test.clearAll).toHaveBeenCalledOnce();
     expect(test.postStatus.mock.lastCall?.[0]).toContain('getEntities returned login html');
+    expect(test.postStatus.mock.lastCall?.[3]).toBe(true);
     expect(test.renderEntities).not.toHaveBeenCalled();
   });
 
@@ -333,6 +334,7 @@ describe('map request coordination', () => {
     await test.runtime.refreshEntities();
     expect(test.fetchEndpoint).not.toHaveBeenCalled();
     expect(test.postStatus.mock.lastCall?.[0]).toBe('getEntities missing Intel version');
+    expect(test.postStatus.mock.lastCall?.[3]).toBe(true);
   });
 
   it('keeps normal entities when artifacts fail and exposes the artifact failure separately', async () => {

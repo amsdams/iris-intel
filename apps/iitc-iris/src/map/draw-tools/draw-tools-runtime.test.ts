@@ -1,7 +1,8 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {Layer, Map as LeafletMap} from 'leaflet';
 import {IITC_DRAW_TOOLS_KEY_STORAGE, parseIitcDrawToolsLayer, type IitcDrawToolsItem} from '@iris/iitc-core';
-import {IITC_IRIS_MESSAGES, type IitcIrisMessage} from '../../messages';
+import type {IitcIrisMessage} from '../../messages';
+import {isDrawToolsCommand, type DrawToolsCommand} from '../../messages/draw-tools';
 import {DEFAULT_LAYER_SETTINGS} from '../layers/layer-registry';
 import {createDrawToolsRuntime} from './draw-tools-runtime';
 
@@ -32,7 +33,22 @@ describe('Draw Tools runtime ownership', () => {
       isLinkVisible: () => true, clearLayers, addLayer, pane: 'iitc-iris-drawnItems'});
   });
   afterEach(() => vi.unstubAllGlobals());
-  const action = (message: Partial<IitcIrisMessage>): void => runtime.applyIitcDrawToolsAction({type: IITC_IRIS_MESSAGES.drawTools, ...message});
+  const action = (message: DrawToolsCommand): void => {
+    expect(isDrawToolsCommand(message)).toBe(true);
+    runtime.applyIitcDrawToolsAction(message);
+  };
+
+  it('rejects incomplete or malformed commands at the receiving boundary', () => {
+    const invalid = [
+      {drawToolsAction: 'rename', drawToolsIndex: 1},
+      {drawToolsAction: 'deleteIndex', drawToolsIndex: -1},
+      {drawToolsAction: 'addPolyline', drawToolsLatLngs: [{lat: 52, lng: 4}]},
+      {drawToolsAction: 'addMarker', drawToolsLatLngs: [{lat: Infinity, lng: 4}]},
+      {drawToolsAction: 'clear', drawToolsItemType: 'circle'},
+      {drawToolsAction: 'import', drawToolsJson: '[]', drawToolsMerge: 'false'},
+    ];
+    for (const message of invalid) expect(isDrawToolsCommand(message)).toBe(false);
+  });
 
   it('preserves hidden stored shapes and storage indexes through rename, import, undo and clear', () => {
     action({drawToolsAction: 'requestStatus'});

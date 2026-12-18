@@ -3,7 +3,6 @@ import {beginIitcRequestDiagnostics, createIitcRequestDiagnosticsSnapshot, creat
 import {IITC_IRIS_MESSAGES, type IitcIrisBaseLayerId, type IitcIrisDataSourceSettings, type IitcIrisHighlighterSettings,
   type IitcIrisInteractionUpdateTimingDiagnostics, type IitcIrisLayerUpdateTimingDiagnostics, type IitcIrisMessage,
   type IitcIrisRenderEntities, type IitcIrisRenderPortal, type IitcIrisRequestDiagnostics} from '../messages';
-import {isIitcAuthMessage} from '../intel/intel-request';
 import {PORTAL_HIGHLIGHTER_REGISTRY} from './layers/highlighter-registry';
 import type {createMapRequest} from './map-request';
 import type {TileDiagnostics} from './map-request-diagnostics';
@@ -21,7 +20,7 @@ interface MapDiagnosticsOptions {
   getRenderDiagnostics: ReturnType<typeof createMapRenderer>['getRenderDiagnostics'];
   getRenderPolicy: ReturnType<typeof createMapRenderer>['getRenderPolicy'];
   getPortalKeyCount: (guid: string) => number | undefined;
-  setAuthRecoveryActive: (active: boolean) => void;
+  isAuthRecoveryActive: () => boolean;
   getPlayerTrackerDiagnostics: ReturnType<typeof createPlayerTrackerRuntime>['getDiagnostics'];
   getHighlighterSettings: () => IitcIrisHighlighterSettings;
   getBaseLayerId: () => IitcIrisBaseLayerId;
@@ -47,7 +46,7 @@ interface MapDiagnostics {
 
 /** Retained page snapshots; frame callbacks still belong to the active map lifetime. */
 export function createMapDiagnostics(options: MapDiagnosticsOptions): MapDiagnostics {
-  const {getRenderDiagnostics, getRenderPolicy, getPortalKeyCount, setAuthRecoveryActive} = options;
+  const {getRenderDiagnostics, getRenderPolicy, getPortalKeyCount, isAuthRecoveryActive} = options;
   let latestInteractionUpdateDiagnostics: IitcIrisInteractionUpdateTimingDiagnostics[] = [];
   let requestDiagnosticsState: IitcRequestDiagnosticsState = createIitcRequestDiagnosticsState();
   let latestEntityStatus = 'idle';
@@ -222,15 +221,13 @@ export function createMapDiagnostics(options: MapDiagnosticsOptions): MapDiagnos
         getKeyCount: getPortalKeyCount,
       })
       : null;
-    const authRequired = isIitcAuthMessage(status);
-    setAuthRecoveryActive(authRequired);
     latestEntityStatus = status;
     latestTileDiagnostics = tileDiagnostics;
     window.postMessage({
       type: IITC_IRIS_MESSAGES.entityStatus,
       status,
       entitySource: tileDiagnostics.entitySource ?? 'live',
-      authRequired,
+      authRequired: isAuthRecoveryActive(),
       portals: portals.length,
       realPortals: portals.filter((portal) => !portal.isPlaceholder).length,
       placeholderPortals: portals.filter((portal) => portal.isPlaceholder).length,

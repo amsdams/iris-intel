@@ -1,20 +1,15 @@
 # Project state and roadmap
 
 **State:** friends alpha, 0.6.1 on main. User accepted general APK/XPI use on 2026-11-18.
-The current main build includes Inventory key sorting, saved places, local settings backups, tracker pause and COMM fixes.
-The changelog records the merged feature batch and Firefox Nightly feedback covered the watchlist and Machina display.
+`main` includes linked portal previews, local drawing actions in Portal Details, and Portal insights badges and filters.
+The changelog records the merged feature batches. Firefox Nightly feedback covered the watchlist and Machina display.
 Successful app builds from `main` publish to the rolling [latest release](https://github.com/amsdams/iris-intel/releases/tag/latest).
 Done/release history lives in [CHANGELOG](../CHANGELOG.md); goals and completion criteria live in [README](../README.md).
-
-## In progress
 
 The [release audit](iitc-iris/release-audit.md) verified the published APK, update metadata and browser archives
 and exercised settings backup restoration. It also records the successful Gradle dependency submission and alert
 resolution. The maintainer accepted Search and Passcode keyboard actions on Android, small-screen menus, settings
 backup, live COMM, and session recovery based on hands-on testing and the automated coverage review.
-
-- **Portal Details and Portal insights.** The feature branch adds linked portal previews, local drawing actions,
-  and map badges and filters. The full browser suite passed. A hands-on check of the feature branch remains before merging.
 
 ## Next
 
@@ -23,6 +18,10 @@ Keep major Preact/Vite/Vitest/TypeScript/Stylelint upgrades separate, including 
 canvas seam.
 
 ## Later
+
+- **Codebase maintainability.** Apply the Draw Tools bridge pattern to other commands when a change benefits from
+  stricter payload checks. Give shared workflows clear feature owners as they change and cover the affected behavior
+  with focused regression tests. [Architecture and invariants](iitc-iris/architecture.md)
 
 - **Automate Android security pin cleanup after the next stable Android Gradle Plugin (AGP) release.** On AGP
   upgrade PRs, including Dependabot PRs, resolve the AGP build-script and Android Lint classpaths in a temporary

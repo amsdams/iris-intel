@@ -50,7 +50,8 @@ npm run dev
 ```
 
 Load `apps/iitc-iris/dist` using Chrome's Load unpacked or Firefox's temporary add-on loader (`manifest.json`).
-This is an extension build, not a hosted web page. `npm run dev:wb` opens the component workbench.
+Reload the extension after the watcher reports a completed build. See [Contributing](CONTRIBUTING.md#development) for
+one-off builds and the component workbench.
 Android builds use JDK 25 and the SDK described in the Android guide below.
 
 | Location | Responsibility |

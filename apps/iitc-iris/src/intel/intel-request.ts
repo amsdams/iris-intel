@@ -35,20 +35,29 @@ export function looksLikeHtml(text: string): boolean {
   return /^\s*(?:<!doctype\s+html|<html|<head|<body)\b/i.test(text);
 }
 
-export function isIitcAuthMessage(message: string): boolean {
-  return /login html|missing csrftoken|missing Intel version|waiting for Intel version/i.test(message);
+export class IntelAuthError extends Error {
+  constructor(readonly reason: 'login-html' | 'missing-csrf' | 'missing-version', message: string) {
+    super(message);
+    this.name = 'IntelAuthError';
+  }
 }
 
 export function isIitcAuthError(error: unknown): boolean {
-  return error instanceof Error && isIitcAuthMessage(error.message);
+  // Intel can also return an auth error as a string in an RPC response.
+  return error instanceof IntelAuthError || (error instanceof Error &&
+    /login html|missing csrftoken|missing Intel version|waiting for Intel version/i.test(error.message));
 }
 
-export function createIitcAuthError(endpoint: string, response: Response): Error {
-  return new Error(`${endpoint} returned login html HTTP ${response.status}${response.redirected ? ' redirected' : ''}`);
+export function createIitcAuthError(endpoint: string, response: Response): IntelAuthError {
+  return new IntelAuthError('login-html', `${endpoint} returned login html HTTP ${response.status}${response.redirected ? ' redirected' : ''}`);
 }
 
-export function createMissingIntelVersionError(endpoint: string): Error {
-  return new Error(`${endpoint} missing Intel version`);
+export function createMissingIntelVersionError(endpoint: string): IntelAuthError {
+  return new IntelAuthError('missing-version', `${endpoint} missing Intel version`);
+}
+
+export function createMissingCsrfError(endpoint: string): IntelAuthError {
+  return new IntelAuthError('missing-csrf', `${endpoint} missing csrftoken`);
 }
 
 /** Keep authenticated requests and their diagnostics within the current map lifetime. */
@@ -70,9 +79,9 @@ export function createIntelRequest({getLifetime, beginRequest}: IntelRequestOpti
 
   async function postIntelEndpoint(endpoint: string, payload: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
     const csrfToken = getCsrfToken();
-    if (!csrfToken) throw new Error(`${endpoint} missing csrftoken`);
+    if (!csrfToken) throw createMissingCsrfError(endpoint);
     const version = extractVersion();
-    if (!version) throw new Error(`${endpoint} missing Intel version`);
+    if (!version) throw createMissingIntelVersionError(endpoint);
 
     const {response, text} = await fetchIitcEndpointText(endpoint, {
       method: 'POST',

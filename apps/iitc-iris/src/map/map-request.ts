@@ -43,7 +43,7 @@ interface MapRequestOptions {
   renderEntities: (entities: IitcIrisRenderEntities) => void;
   renderTileDebug: (plan: IitcMapDataPlan, response: IitcGetEntitiesResponse) => void;
   clearAllRenderedLayers: () => void;
-  postEntityStatus: (status: string, entities?: IitcIrisRenderEntities, diagnostics?: TileDiagnostics) => void;
+  postEntityStatus: (status: string, entities?: IitcIrisRenderEntities, diagnostics?: TileDiagnostics, authRequired?: boolean) => void;
   recordStaleGenerationCacheWarmTileKeys: (tileKeys: string[]) => void;
 }
 
@@ -432,7 +432,7 @@ export function createMapRequest({
       if (currentFetchAbortController === abortController) currentFetchAbortController = undefined;
       latestRequestKey = '';
       clearAllRenderedLayers();
-      postEntityStatus(error instanceof Error ? error.message : String(error));
+      postEntityStatus(error instanceof Error ? error.message : String(error), undefined, undefined, authError);
     } finally {
       const lifetime = getLifetime();
       if (generation === latestFetchGeneration && dataSource.mode === 'live' && !mapMoveInProgress && !currentFetchAbortController && !authError &&

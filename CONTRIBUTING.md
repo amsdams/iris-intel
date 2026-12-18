@@ -8,12 +8,15 @@ Use the Node 26 LTS version in `.nvmrc` and run `npm ci`. Commit the root lockfi
 
 | Command                               | Purpose                                                               |
 | ------------------------------------- | --------------------------------------------------------------------- |
-| `npm run dev`                         | Watch the extension build; load `apps/iitc-iris/dist` in the browser. |
+| `npm run dev`                         | Build the unpacked extension and rebuild on changes to its inputs.   |
 | `npm run dev:wb` / `npm run build:wb` | Serve/build the component workbench.                                  |
 | `npm run build`                       | Build the active core and application workspaces.                     |
 | `npm run lint` / `npm run typecheck`  | Workspace lint (including CSS) / types.                               |
 | `npm run test -w packages/iitc-core`  | Example focused workspace check.                                      |
 | `npm run clean`                       | Remove generated application output.                                  |
+
+Load `apps/iitc-iris/dist` after the watcher reports a completed build. Reload the extension after each rebuild.
+Stop the watcher before running another command that builds into the same output directory.
 
 Keep appearance, message contracts, persisted keys and lifetimes stable unless the task explicitly changes them.
 CI workflow edits must pin external actions to verified commit SHAs with version comments, avoid persisted checkout
@@ -29,6 +32,8 @@ credentials, isolate signing secrets from unsigned/PR calls and validate syntax/
 | Native host        | Appropriate debug/release Android check below; device checks for auth, permissions and WebView behavior.                                                 |
 
 `npm run check` includes release/build/architecture gates, workspace lint/types/tests, browser-test/CSS lint and workbench build.
+CI runs the full browser suite when the web app, core, browser tests, or shared build inputs change. Other application
+builds run the browser smoke suite.
 Run `git diff --check` before handoff. Use focused checks at each small checkpoint and run the applicable broad suites
 once on the combined batch. After failures, rerun affected cases first. Repeat broad suites when shared changes or
 unresolved concerns justify them. Do not write tests that only repeat markup/style constants.
