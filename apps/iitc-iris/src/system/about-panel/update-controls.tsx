@@ -3,11 +3,11 @@ import {useEffect, useRef, useState} from 'preact/hooks';
 import {ANDROID_ASSET_BASE, isAndroidHost} from '../../platform/assets';
 import {ActionButton} from '../../ui/action-button';
 import {Section} from '../../ui/section';
-import {checkBrowserUpdates, getInstalledBrowserBuild} from './browser-updates';
+import {checkBrowserUpdates, getInstalledBrowserBuild, type BrowserUpdateResult} from './browser-updates';
 
 export function UpdateControls(): h.JSX.Element {
   const android = isAndroidHost();
-  const [message, setMessage] = useState('');
+  const [result, setResult] = useState<BrowserUpdateResult>({message: ''});
   const [checking, setChecking] = useState(false);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => (): void => {
@@ -22,12 +22,12 @@ export function UpdateControls(): h.JSX.Element {
     pending.current = request;
     const timeout = window.setTimeout(() => request.abort(), 10_000);
     setChecking(true);
-    setMessage('Checking for updates…');
+    setResult({message: 'Checking for updates…'});
     try {
-      const result = await checkBrowserUpdates(request.signal);
-      if (pending.current === request) setMessage(result);
+      const update = await checkBrowserUpdates(request.signal);
+      if (pending.current === request) setResult(update);
     } catch {
-      if (pending.current === request) setMessage('Could not check for updates. Try again or open Releases.');
+      if (pending.current === request) setResult({message: 'Could not check for updates. Try again or open Releases.'});
     } finally {
       window.clearTimeout(timeout);
       if (pending.current === request) {
@@ -47,6 +47,7 @@ export function UpdateControls(): h.JSX.Element {
     {android
       ? <a href={`${ANDROID_ASSET_BASE}check-for-updates`}>Check for updates</a>
       : <ActionButton onClick={() => {void check();}} disabled={checking}>Check for updates</ActionButton>}
-    {!android && <div role="status">{message}</div>}
+    {!android && <div role="status">{result.message}{result.releaseUrl && <> <a href={result.releaseUrl}
+      target="_blank" rel="noopener noreferrer">Open release</a></>}</div>}
   </Section>;
 }

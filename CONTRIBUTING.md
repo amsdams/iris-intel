@@ -93,11 +93,15 @@ the Android alpha and source suffix. Move the release entries into a dated versi
 Compare APK codes with previously shared builds and record overrides in the Android guide. Label uncommitted builds
 `-dirty`. Preserve the app ID, signing key, and increasing codes so updates retain data.
 
-After merging, CI publishes successful app builds to the rolling [latest release](https://github.com/amsdams/iris-intel/releases/tag/latest).
-It publishes the signed `iitc-iris-android.apk`, `iitc-iris-firefox.xpi`, and `iitc-iris-chrome.zip`. Permanent Firefox
-installation requires Mozilla signing. CI runs browser smoke before packaging and caches Gradle dependencies.
-Known docs-only changes run validation and skip artifact and signing jobs. Build Play AABs locally using the
-[Play readiness guide](docs/iitc-iris/plans/play-store-readiness.md).
+Pushes to `main` publish successful app builds. CI uploads and verifies the ZIP, XPI, signed APK, and Android update
+metadata on a draft `iris-build-<commit>` release before making it public. Then it refreshes the stable download URLs
+on the [rolling release](https://github.com/amsdams/iris-intel/releases/tag/latest), verifies their digests, and advances
+the `latest` tag. Update checks use that tag to find the verified commit release. Reruns reuse an already published
+commit release. The stable download URLs remain available for earlier installations.
+
+Manual runs have a separate queue and produce unsigned test artifacts. Known docs-only changes run validation and
+skip artifact and signing jobs. Permanent Firefox installation requires Mozilla signing. Build Play AABs locally using
+the [Play readiness guide](docs/iitc-iris/plans/play-store-readiness.md).
 
 ## Dependency maintenance
 

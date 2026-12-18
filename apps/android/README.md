@@ -48,8 +48,9 @@ Codes use `1005 + git rev-list --count HEAD`; complete Git history and preserved
 above the previous UI test APK's **1905**. The next signed build must exceed **1906**.
 Record overrides here before the next integration.
 Names include source commit. Mark uncommitted builds `-dirty`. Follow the [version procedure](../../CONTRIBUTING.md#pull-requests-versions-and-releases).
-CI derives `iitc-iris-android-update.properties` from APK `output-metadata.json`; the manual checker compares codes,
-using the explicit rolling `latest` tag (including prereleases).
+CI derives `iitc-iris-android-update.properties` from APK `output-metadata.json`. The update checker resolves the
+rolling `latest` tag, then compares version codes using metadata from the matching commit release and links to that
+APK's download page. The original `latest` metadata URL also supports older installations and releases.
 
 ## Play Console app bundle
 

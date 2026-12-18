@@ -19,9 +19,17 @@ public class ReleaseUpdateTest {
     @Test public void comparesAndroidCodesRatherThanVersionNamesOrCommitHashes() throws Exception {
         ReleaseUpdate update = ReleaseUpdate.parse(metadata("1833", "0.4.1-alpha+abc1234"));
         assertEquals("0.4.1-alpha+abc1234", update.versionName());
+        assertEquals(ReleaseUpdate.RELEASES_URL, update.releaseUrl());
         assertTrue(update.isNewerThan(1832));
         assertFalse(update.isNewerThan(1833));
         assertFalse(update.isNewerThan(1834)); // A local build can be ahead of GitHub.
+    }
+
+    @Test public void snapshotTagsRequireAnExactCommitId() throws Exception {
+        String sha = "abcdef1234".repeat(4);
+        assertEquals("iris-build-" + sha, ReleaseUpdate.snapshotTag(sha));
+        assertThrows(IOException.class, () -> ReleaseUpdate.snapshotTag("latest"));
+        assertThrows(IOException.class, () -> ReleaseUpdate.snapshotTag(sha + "/other"));
     }
 
     @Test public void rejectsWrongAppSchemaAndMalformedReleaseResponses() {

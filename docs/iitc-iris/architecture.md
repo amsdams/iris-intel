@@ -80,6 +80,7 @@ patched versions; past audit counts do not establish current security. Recheck t
   Clipboard feedback belongs to its initiating area; obsolete completions cannot overwrite newer feedback.
 - Shared assets resolve through the host asset base. About includes visible credits and offline license notices in
   extension/APK builds. Do not fabricate extension APIs or privileged native bridges; see the [Android guide](../../apps/android/README.md).
-- About reads the installed browser manifest and compares it with public rolling-release metadata on demand. Browser
-  packages carry a build number in the display version. On Android, About opens the existing native update dialog
-  through a fixed user-activated navigation and the native App menu remains available during recovery.
+- About reads the installed browser manifest and compares it with public release metadata on demand. Browser packages
+  carry a build number in the display version. Both hosts resolve the rolling `latest` tag to a verified commit release
+  and offer its download link. Legacy release URLs cover builds published before commit releases. On Android, About
+  opens the existing native update dialog through a fixed user-activated navigation. The native App menu supports recovery.
