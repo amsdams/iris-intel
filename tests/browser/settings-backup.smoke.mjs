@@ -27,6 +27,7 @@ test('pin presets apply and a copied settings backup restores pins, layers and a
   expect(saved.pinnedTools).toContain('locate');
   expect(saved.pinnedTools).not.toContain('layers');
   expect(saved.optionalTools.scoreboard).toBe(false);
+  expect(saved.appearance.panelPosition).toBe('center');
   await backup.fill('not JSON');
   await panel.getByRole('button', {name: 'Restore settings', exact: true}).click();
   await expect(panel.getByRole('status')).toContainText('supported IRIS settings backup');
@@ -34,12 +35,13 @@ test('pin presets apply and a copied settings backup restores pins, layers and a
 
   await viewportScores.check();
   await backup.fill(JSON.stringify({...saved, pinnedTools: [], layers: {...saved.layers, fields: false},
-    appearance: {...saved.appearance, theme: 'light', textSize: 'larger'}, unrelated: true}));
+    appearance: {...saved.appearance, theme: 'light', textSize: 'larger', panelPosition: 'left'}, unrelated: true}));
   await panel.getByRole('button', {name: 'Restore settings', exact: true}).click();
   await expect(panel.getByRole('status')).toContainText('Skipped 1 entry.');
   await expect(compact).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-iitc-iris-theme', 'light');
   await expect(page.locator('html')).toHaveAttribute('data-iitc-iris-text-size', 'larger');
+  await expect(page.locator('.iitc-iris-shell')).toHaveAttribute('data-panel-position', 'left');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('iitc-iris:layer-settings')).fields)).toBe(false);
 
   await page.reload();

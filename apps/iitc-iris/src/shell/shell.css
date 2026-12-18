@@ -1,11 +1,12 @@
 /* shell */
 .iitc-iris-shell {
     --iitc-iris-tabbar-clearance: 120px;
+    --iitc-iris-dock-lift: 0px;
     --iitc-iris-safe-top: env(safe-area-inset-top, 0px);
     --iitc-iris-safe-right: env(safe-area-inset-right, 0px);
     --iitc-iris-safe-bottom: env(safe-area-inset-bottom, 0px);
     --iitc-iris-safe-left: env(safe-area-inset-left, 0px);
-    --iitc-iris-sheet-space: calc(var(--iitc-iris-viewport-height, 100dvh) - var(--iitc-iris-tabbar-clearance) - var(--iitc-iris-safe-top) - var(--iitc-iris-safe-bottom) - 12px);
+    --iitc-iris-sheet-space: calc(var(--iitc-iris-viewport-height, 100dvh) - var(--iitc-iris-tabbar-clearance) - var(--iitc-iris-safe-top) - var(--iitc-iris-safe-bottom) - var(--iitc-iris-dock-lift) - 12px);
 
     position: absolute;
     inset: 0;
@@ -314,13 +315,13 @@
 
 .iitc-iris-shell .iitc-iris-sheet-tabbar {
     right: max(8px, var(--iitc-iris-safe-right));
-    bottom: calc(8px + var(--iitc-iris-viewport-bottom, 0px) + var(--iitc-iris-safe-bottom));
+    bottom: calc(8px + var(--iitc-iris-viewport-bottom, 0px) + var(--iitc-iris-safe-bottom) + var(--iitc-iris-dock-lift));
     left: max(8px, var(--iitc-iris-safe-left));
 }
 
 .iitc-iris-shell :is(.iitc-iris-map-controls, .iitc-iris-portal-side-panel, .iitc-iris-request-side-panel, .iitc-iris-system-panel) {
     right: max(8px, var(--iitc-iris-safe-right));
-    bottom: calc(var(--iitc-iris-tabbar-clearance) + var(--iitc-iris-viewport-bottom, 0px) + var(--iitc-iris-safe-bottom));
+    bottom: calc(var(--iitc-iris-tabbar-clearance) + var(--iitc-iris-viewport-bottom, 0px) + var(--iitc-iris-safe-bottom) + var(--iitc-iris-dock-lift));
     left: max(8px, var(--iitc-iris-safe-left));
     max-height: min(calc(var(--iitc-iris-viewport-height, 100dvh) * 0.64), 520px, var(--iitc-iris-sheet-space));
 }
@@ -331,3 +332,18 @@
 }
 
 .iitc-iris-shell .iitc-iris-menu-choices { max-height: var(--iitc-iris-sheet-space); }
+
+@media (width >= 1200px) {
+    .iitc-iris-shell[data-panel-position="left"] :is(.iitc-iris-sheet-tabbar, .iitc-iris-map-controls, .iitc-iris-portal-side-panel, .iitc-iris-request-side-panel, .iitc-iris-system-panel) {
+        margin-left: 0;
+    }
+
+    .iitc-iris-shell[data-panel-position="right"] {
+        /* Leave the map attribution accessible below the navigation. */
+        --iitc-iris-dock-lift: 28px;
+    }
+
+    .iitc-iris-shell[data-panel-position="right"] :is(.iitc-iris-sheet-tabbar, .iitc-iris-map-controls, .iitc-iris-portal-side-panel, .iitc-iris-request-side-panel, .iitc-iris-system-panel) {
+        margin-right: 0;
+    }
+}

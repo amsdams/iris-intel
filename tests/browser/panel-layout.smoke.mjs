@@ -2,6 +2,43 @@ import {openPanel} from './navigation-fixture.mjs';
 import {test, expect} from './smoke-fixtures.mjs';
 test.setTimeout(30_000);
 
+test('wide screens position the menu and open panel together while narrow screens stay centered', async ({page}) => {
+  const wide = {width: 1440, height: 900};
+  const narrow = {width: 900, height: 700};
+  await page.setViewportSize(wide);
+  await page.goto('/');
+  const menu = page.locator('.iitc-iris-sheet-tabbar');
+  const panel = await openPanel(page, 'System', 'Appearance');
+  const positionButton = name => panel.getByRole('button', {name, exact: true});
+  const expectPosition = async (position, width) => {
+    const menuBounds = await menu.boundingBox();
+    const panelBounds = await panel.boundingBox();
+    expect(panelBounds.x).toBeCloseTo(menuBounds.x, 0);
+    expect(panelBounds.y + panelBounds.height).toBeLessThanOrEqual(menuBounds.y);
+    if (position === 'left') expect(menuBounds.x).toBeLessThan(16);
+    if (position === 'right') expect(menuBounds.x + menuBounds.width).toBeGreaterThan(width - 16);
+    if (position === 'center') expect(menuBounds.x + menuBounds.width / 2).toBeCloseTo(width / 2, 0);
+  };
+
+  await expect(positionButton('Center')).toHaveAttribute('aria-pressed', 'true');
+  await expectPosition('center', wide.width);
+  await positionButton('Left').click();
+  await openPanel(page, 'Map', 'Layers');
+  await expectPosition('left', wide.width);
+  await openPanel(page, 'System', 'Appearance');
+  await positionButton('Right').click();
+  await expectPosition('right', wide.width);
+  await page.setViewportSize(narrow);
+  await expectPosition('center', narrow.width);
+  await page.reload();
+  await openPanel(page, 'System', 'Appearance');
+  await expect(positionButton('Right')).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize(wide);
+  await expectPosition('right', wide.width);
+  await positionButton('Center').click();
+  await expectPosition('center', wide.width);
+});
+
 async function reachable(locator) {
   // scrollIntoView can scroll overflow:hidden too, so first reject clipping ancestors.
   expect(await locator.evaluate(element => {
