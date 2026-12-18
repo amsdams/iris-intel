@@ -5,7 +5,7 @@ test.use({hasTouch: true});
 test.beforeEach(installPortalFixture);
 
 for (const width of [320, 412]) {
-  test(`portal actions, expansion and map return preserve the phone reading position (${width}px)`, async ({page}) => {
+  test(`portal actions, expansion and map return preserve the phone reading position (${width}px)`, async ({page}, testInfo) => {
     await page.setViewportSize({width, height: 780});
     await setupPortalMap(page);
     await selectPortal(page, 'alpha');
@@ -63,7 +63,7 @@ for (const width of [320, 412]) {
     await expect(panel.locator('details').filter({has: page.locator('summary', {hasText: /^Advanced statistics$/})})).toHaveAttribute('open');
     await panel.getByRole('button', {name: 'Reduce', exact: true}).click();
     await scroll.evaluate(element => {element.scrollTop = 0;});
-    await page.screenshot({path: `/private/tmp/iris-ui-portal-${width}.png`});
+    await page.screenshot({path: testInfo.outputPath('portal-reading-position.png')});
   });
 }
 
@@ -120,7 +120,7 @@ test('More tools supports keyboard return and visibility reset preserves decorat
   await expect(page.getByRole('checkbox', {name: 'Level labels', exact: true})).toBeChecked();
 });
 
-test('menu edge indicators follow scrolling, resizing and shorter menus', async ({page}) => {
+test('menu edge indicators follow scrolling, resizing and shorter menus', async ({page}, testInfo) => {
   await page.setViewportSize({width: 320, height: 780});
   await setupPortalMap(page);
   const primary = page.locator('.iitc-iris-sheet-tabbar-primary');
@@ -134,7 +134,7 @@ test('menu edge indicators follow scrolling, resizing and shorter menus', async 
   await expect(end).toHaveAttribute('aria-hidden', 'true');
   await expect(end).toHaveCSS('pointer-events', 'none');
   await expect(more).toBeInViewport({ratio: 1});
-  await page.screenshot({path: '/private/tmp/iris-ui-menu-edge.png'});
+  await page.screenshot({path: testInfo.outputPath('menu-edge.png')});
   await row.evaluate(element => {element.scrollLeft = 100;});
   await expect(start).toBeVisible();
   await expect(end).toBeVisible();

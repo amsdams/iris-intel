@@ -37,7 +37,7 @@ for (const layout of layouts) test.describe(`${layout.width}px ${layout.theme} h
   test.use({hasTouch: layout.touch, viewport: {width: layout.width, height: layout.height}});
   test.beforeEach(installPortalFixture);
 
-  test('titles and controls share a vertical center, including wrapped portal names', async ({page}) => {
+  test('titles and controls share a vertical center, including wrapped portal names', async ({page}, testInfo) => {
     await setupPortalMap(page, layout.theme);
     const primary = page.locator('.iitc-iris-sheet-tabbar-primary');
     const secondary = page.locator('.iitc-iris-sheet-tabbar-secondary');
@@ -64,7 +64,7 @@ for (const layout of layouts) test.describe(`${layout.width}px ${layout.theme} h
         expect(await loaded.evaluate(element => element === element.parentElement.firstElementChild)).toBe(true);
         await expect(loaded.locator('summary')).toHaveCount(0);
       }
-      if (name === 'Layers') await page.screenshot({path: `/private/tmp/iris-header-layers-${layout.width}.png`});
+      if (name === 'Layers') await page.screenshot({path: testInfo.outputPath('layers-header.png')});
     }
     await selectPortal(page, 'alpha');
     const portalTab = primary.getByRole('button', {name: 'Portal', exact: true});
@@ -86,6 +86,6 @@ for (const layout of layouts) test.describe(`${layout.width}px ${layout.theme} h
     await expect(portal.locator('.iitc-iris-selected-title')).toHaveText('A long portal title that wraps across several lines on a small screen');
     await expect(portal.locator('.iitc-iris-portal-header-owner')).toHaveText('OwnerLongPortalOwnerNickname');
     await aligned(portal.locator('.iitc-iris-portal-side-header'), '.iitc-iris-portal-side-title');
-    await page.screenshot({path: `/private/tmp/iris-header-portal-${layout.width}.png`});
+    await page.screenshot({path: testInfo.outputPath('portal-header.png')});
   });
 });
