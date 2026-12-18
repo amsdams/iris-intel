@@ -50,7 +50,8 @@ jobs:
           test "${#unsigned[@]}" -eq 1
           test -s "${unsigned[0]}"
           mkdir -p "$RUNNER_TEMP/firefox-extension"
-          unzip -q "${unsigned[0]}" -d "$RUNNER_TEMP/firefox-extension"
+          cp "${unsigned[0]}" "$RUNNER_TEMP/firefox-unsigned.xpi"
+          unzip -q "$RUNNER_TEMP/firefox-unsigned.xpi" -d "$RUNNER_TEMP/firefox-extension"
           cp "${unsigned[0]%.xpi}-source.zip" "$RUNNER_TEMP/firefox-source.zip"
 
       - name: Install Mozilla signing tool
@@ -81,19 +82,23 @@ jobs:
           from zipfile import ZipFile
 
           temp = Path(os.environ["RUNNER_TEMP"])
-          source = temp / "firefox-extension"
           signed, = (temp / "firefox-signed").glob("*.xpi")
-          with ZipFile(signed) as xpi:
+          # web-ext writes upload state into the extracted folder after packaging.
+          with ZipFile(temp / "firefox-unsigned.xpi") as unsigned, ZipFile(signed) as xpi:
               if "META-INF/mozilla.rsa" not in xpi.namelist():
                   raise SystemExit("Mozilla signature metadata is missing.")
-              expected = {path.relative_to(source).as_posix(): path for path in source.rglob("*") if path.is_file()}
-              actual = {entry.filename for entry in xpi.infolist()
-                        if not entry.is_dir() and not entry.filename.startswith("META-INF/")}
-              if expected.keys() != actual:
-                  raise SystemExit("The signed extension has different files from the submitted build.")
-              for name, path in expected.items():
+              expected = {entry.filename for entry in unsigned.infolist() if not entry.is_dir()}
+              actual = [entry.filename for entry in xpi.infolist()
+                        if not entry.is_dir() and not entry.filename.startswith("META-INF/")]
+              if len(actual) != len(set(actual)):
+                  raise SystemExit("The signed extension contains duplicate file names.")
+              missing = sorted(expected.difference(actual))
+              added = sorted(set(actual).difference(expected))
+              if missing or added:
+                  raise SystemExit(f"The signed extension has different files. Missing: {missing!r}; added: {added!r}")
+              for name in sorted(expected):
                   signed_data = xpi.read(name)
-                  local_data = path.read_bytes()
+                  local_data = unsigned.read(name)
                   if name == "manifest.json":
                       matches = json.loads(signed_data) == json.loads(local_data)
                   else:
