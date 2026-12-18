@@ -87,7 +87,7 @@ jobs:
 
       - name: Check Android debug build without signing secrets
         if: ${{ !inputs.signed }}
-        run: npm run android:check
+        run: bash scripts/android-ci.sh npm run android:check
 
       - name: Restore release keystore
         if: ${{ inputs.signed }}
@@ -112,7 +112,7 @@ jobs:
           IRIS_ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
           IRIS_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
           IRIS_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
-        run: npm run android:release
+        run: bash scripts/android-ci.sh npm run android:release
 
       - name: Verify and prepare APK
         env:
