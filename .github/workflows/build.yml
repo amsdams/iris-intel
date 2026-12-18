@@ -270,7 +270,8 @@ jobs:
 
             - [Download Android APK](https://github.com/${{ github.repository }}/releases/download/iris-build-${{ github.sha }}/iitc-iris-android.apk) · Signed APK for Android 8.0+. See the [Android installation guide](https://github.com/${{ github.repository }}/blob/main/docs/iitc-iris/friends-testing.md).
             - [Download Chrome ZIP](https://github.com/${{ github.repository }}/releases/download/iris-build-${{ github.sha }}/iitc-iris-chrome.zip) · Extract the ZIP and use **Load unpacked** in Chrome.
-            - [Download Firefox test XPI](https://github.com/${{ github.repository }}/releases/download/iris-build-${{ github.sha }}/iitc-iris-firefox.xpi) · Right-click and choose **Save Link As**. Load the saved XPI as a temporary add-on in Firefox.
+            - [Install for Firefox](https://github.com/${{ github.repository }}/releases/download/latest/iitc-iris-firefox-signed.xpi) · Latest Mozilla-signed release for desktop Firefox 140 or later.
+            - [Download Firefox test XPI for this build](https://github.com/${{ github.repository }}/releases/download/iris-build-${{ github.sha }}/iitc-iris-firefox.xpi) · Right-click and choose **Save Link As**. Load the saved XPI as a temporary add-on in Firefox.
 
             See the [installation instructions](https://github.com/${{ github.repository }}#download-and-try) for more detail.
             In IRIS, use **System → About → Check for updates** for browser extensions and APKs. The Android **App** menu also offers update and release actions.

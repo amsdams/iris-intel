@@ -10,9 +10,9 @@ Play distribution are outside the current scope. Android sign-in uses an experim
 
 | Platform | Download | Install |
 | --- | --- | --- |
-| Android 8.0+ | [Download Android APK](https://github.com/amsdams/iris-intel/releases/download/latest/iitc-iris-android.apk) | Open the signed APK on your device. See the [Android installation guide](docs/iitc-iris/friends-testing.md). |
+| Android 8.0+ | [Download signed Android APK](https://github.com/amsdams/iris-intel/releases/download/latest/iitc-iris-android.apk) | Open the APK on your device. See the [Android installation guide](docs/iitc-iris/friends-testing.md). |
 | Chrome / Chromium | [Download Chrome ZIP](https://github.com/amsdams/iris-intel/releases/download/latest/iitc-iris-chrome.zip) | Extract the ZIP. In Extensions, enable Developer mode and choose Load unpacked, then select the folder containing `manifest.json`. |
-| Firefox 140+ | [Download Firefox test XPI](https://github.com/amsdams/iris-intel/releases/download/latest/iitc-iris-firefox.xpi) | Right-click the link and choose Save Link As. In `about:debugging` → This Firefox, choose Load Temporary Add-on and select the saved XPI. |
+| Desktop Firefox 140+ | [Install for Firefox](https://github.com/amsdams/iris-intel/releases/download/latest/iitc-iris-firefox-signed.xpi) | Open the Mozilla-signed XPI in Firefox and confirm the install prompt. |
 
 [View rolling release notes](https://github.com/amsdams/iris-intel/releases/tag/latest)
 
