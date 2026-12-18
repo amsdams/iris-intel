@@ -1,0 +1,112 @@
+name: Sign Firefox release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New Firefox manifest version to submit to Mozilla
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firefox-sign
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Check the requested release version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          node scripts/verify-release.mjs
+          version=$(node -p "require('./apps/iitc-iris/manifest.json').version")
+          if [[ "$version" != "$REQUESTED_VERSION" ]]; then
+            echo "::error::The requested version must match the Firefox manifest on main."
+            exit 1
+          fi
+
+      - name: Build the Firefox package and review source
+        run: |
+          npm ci --include=dev
+          npm run package:firefox:review
+          unsigned=(apps/iitc-iris/builds/*.xpi)
+          test "${#unsigned[@]}" -eq 1
+          test -s "${unsigned[0]}"
+          mkdir -p "$RUNNER_TEMP/firefox-extension"
+          unzip -q "${unsigned[0]}" -d "$RUNNER_TEMP/firefox-extension"
+          cp "${unsigned[0]%.xpi}-source.zip" "$RUNNER_TEMP/firefox-source.zip"
+
+      - name: Install Mozilla signing tool
+        run: npx --yes --package=web-ext@10.10.0 -- web-ext --version
+
+      - name: Submit to Mozilla for unlisted signing
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: |
+          if [[ -z "$WEB_EXT_API_KEY" || -z "$WEB_EXT_API_SECRET" ]]; then
+            echo "::error::Set WEB_EXT_API_KEY and WEB_EXT_API_SECRET in GitHub Actions secrets."
+            exit 1
+          fi
+          npx --offline --yes --package=web-ext@10.10.0 -- web-ext sign --channel=unlisted --no-input \
+            --source-dir "$RUNNER_TEMP/firefox-extension" \
+            --upload-source-code "$RUNNER_TEMP/firefox-source.zip" \
+            --artifacts-dir "$RUNNER_TEMP/firefox-signed" \
+            --approval-timeout 1800000
+
+      - name: Verify the signed package matches the submitted build
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from shutil import copyfile
+          from zipfile import ZipFile
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          source = temp / "firefox-extension"
+          signed, = (temp / "firefox-signed").glob("*.xpi")
+          with ZipFile(signed) as xpi:
+              if "META-INF/mozilla.rsa" not in xpi.namelist():
+                  raise SystemExit("Mozilla signature metadata is missing.")
+              expected = {path.relative_to(source).as_posix(): path for path in source.rglob("*") if path.is_file()}
+              actual = {entry.filename for entry in xpi.infolist()
+                        if not entry.is_dir() and not entry.filename.startswith("META-INF/")}
+              if expected.keys() != actual:
+                  raise SystemExit("The signed extension has different files from the submitted build.")
+              for name, path in expected.items():
+                  signed_data = xpi.read(name)
+                  local_data = path.read_bytes()
+                  if name == "manifest.json":
+                      matches = json.loads(signed_data) == json.loads(local_data)
+                  else:
+                      matches = signed_data == local_data
+                  if not matches:
+                      raise SystemExit(f"The signed extension differs in {name}.")
+          copyfile(signed, temp / "iitc-iris-firefox.xpi")
+          PY
+
+      - name: Upload signed Firefox artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iitc-iris-firefox-signed
+          path: ${{ runner.temp }}/iitc-iris-firefox.xpi
+          if-no-files-found: error
+          retention-days: 30

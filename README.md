@@ -14,7 +14,7 @@ Get builds from [GitHub Releases](https://github.com/amsdams/iris-intel/releases
 | --- | --- |
 | Android 8.0+ | `iitc-iris-android.apk` (currently under 1 MB); [installation, updates, recovery and device testing](docs/iitc-iris/friends-testing.md). |
 | Chrome / Chromium | Extract `iitc-iris-chrome.zip`; Developer mode → Load unpacked → folder containing `manifest.json`. |
-| Firefox | Development `iitc-iris-firefox.xpi`; use `about:debugging` → This Firefox → Load Temporary Add-on. Permanent installation requires signing. |
+| Firefox 140+ | Development `iitc-iris-firefox.xpi`. Use `about:debugging` → This Firefox → Load Temporary Add-on. Permanent installation requires Mozilla signing. |
 
 Open `https://intel.ingress.com/` after loading the extension. IRIS provides portal details, directions/sharing,
 missions, inventory, regional scores, COMM, player activity, drawn links/markers and viewport analysis.

@@ -28,6 +28,7 @@
     "screenshots": "node scripts/screenshots.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "package": "npm run package -w apps/iitc-iris",
+    "package:firefox:review": "node apps/iitc-iris/package-firefox-review.cjs",
     "package:iitc-iris": "npm run package",
     "release": "npm run package",
     "serve": "node scripts/serve-artifacts.mjs",
