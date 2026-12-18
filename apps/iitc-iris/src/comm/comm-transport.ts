@@ -1,6 +1,6 @@
 import {planIitcCommRequest, validateIitcCommResponse, validateIitcCommSendResponse,
   type IitcCommBounds, type IitcCommChannel, type IitcCommChannelData, type IitcCommSendPlextPostData} from '@iris/iitc-core';
-import {getCsrfToken, extractVersion, looksLikeHtml, createIitcAuthError, type IntelRequest} from '../intel/intel-request';
+import {getCsrfToken, extractVersion, looksLikeHtml, createIitcAuthError, createMissingCsrfError, createMissingIntelVersionError, type IntelRequest} from '../intel/intel-request';
 
 interface CommTransport {
   fetchComm: (version: string, tab: IitcCommChannel, bounds: IitcCommBounds | undefined,
@@ -18,7 +18,7 @@ export function createCommTransport(fetchIitcEndpointText: IntelRequest['fetchIi
     signal?: AbortSignal,
   ): Promise<unknown> {
     const csrfToken = getCsrfToken();
-    if (!csrfToken) throw new Error('getPlexts missing csrftoken');
+    if (!csrfToken) throw createMissingCsrfError('getPlexts');
     if (!bounds) throw new Error('getPlexts missing map bounds');
     const postData = planIitcCommRequest({
       channel: tab,
@@ -61,9 +61,9 @@ export function createCommTransport(fetchIitcEndpointText: IntelRequest['fetchIi
 
   async function postSendPlext(payload: IitcCommSendPlextPostData, signal?: AbortSignal): Promise<unknown> {
     const csrfToken = getCsrfToken();
-    if (!csrfToken) throw new Error('sendPlext missing csrftoken');
+    if (!csrfToken) throw createMissingCsrfError('sendPlext');
     const version = extractVersion();
-    if (!version) throw new Error('sendPlext missing Intel version');
+    if (!version) throw createMissingIntelVersionError('sendPlext');
 
     const {response, text} = await fetchIitcEndpointText('sendPlext', {
       method: 'POST',

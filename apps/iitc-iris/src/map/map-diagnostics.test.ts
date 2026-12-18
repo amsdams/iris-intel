@@ -35,7 +35,7 @@ describe('Map diagnostic snapshots and lifetime', () => {
       getRenderDiagnostics: vi.fn(() => ({ornaments: {drawnMarkers: 2, hiddenMarkers: 0, types: {one: 1, two: 1}},
         mutation: null})),
       getRenderPolicy: (): ReturnType<Options['getRenderPolicy']> => ({artifacts: true, optionalOverlayMinZoom: 14, detailedPortals: true, activeHighlighter: 'none', levelFill: false, healthFill: false, ornaments: true, labels: false}),
-      getPortalKeyCount: vi.fn(() => 2), setAuthRecoveryActive: vi.fn(),
+      getPortalKeyCount: vi.fn(() => 2), isAuthRecoveryActive: vi.fn(() => false),
       getPlayerTrackerDiagnostics: (): ReturnType<Options['getPlayerTrackerDiagnostics']> => ({enabled: false, visible: false, players: 0, events: 0, markers: 0, traces: 0, latestCommTime: null, minZoom: 9, maxAgeMs: 0}),
       getHighlighterSettings: (): ReturnType<Options['getHighlighterSettings']> => ({active: 'none'}), getBaseLayerId: (): ReturnType<Options['getBaseLayerId']> => 'osm', getDataSource: (): ReturnType<Options['getDataSource']> => ({mode: 'live'}),
       getSelectedPortal: (): ReturnType<Options['getSelectedPortal']> => null, getPortalDetails: (): ReturnType<Options['getPortalDetails']> => ({status: 'idle'}),
@@ -79,22 +79,19 @@ describe('Map diagnostic snapshots and lifetime', () => {
     expect(runtime.getIitcRequestDiagnostics().active[0].id).toBe(3);
   });
 
-  it('preserves viewport endpoint counts, placeholder/artifact accounting and auth callback before publication', () => {
-    const order: string[] = [];
-    vi.mocked(options.setAuthRecoveryActive).mockImplementation(() => {order.push('auth');});
-    vi.mocked(window.postMessage).mockImplementation(() => {order.push('post');});
+  it('preserves viewport counts and reports current auth state on publication and replay', () => {
     status();
-    expect(order).toEqual(['auth', 'post']);
     expect(last()).toMatchObject({status: 'ready', portals: 3, realPortals: 2, placeholderPortals: 1,
       viewportPortals: 2, viewportRealPortals: 1, viewportPlaceholderPortals: 1, viewportLinks: 1,
       viewportOrnamentPortals: 1, viewportOrnamentMarkers: 2, viewportArtifactPortals: 2, viewportArtifactMarkers: 2,
       artifactPortals: 2, drawnArtifactMarkers: 1, artifactTypes: {'target:shard': 2},
       retriedTileKeys: ['a'], highlighterSettings: {active: 'none'}, baseLayerId: 'osm'});
+    vi.mocked(options.isAuthRecoveryActive).mockReturnValue(true);
+    runtime.repostLatestEntityStatus();
+    expect(last()).toMatchObject({status: 'ready', authRequired: true, viewportPortals: 2});
+    vi.mocked(options.isAuthRecoveryActive).mockReturnValue(false);
     runtime.postEntityStatus('getEntities returned login html HTTP 200');
-    expect(options.setAuthRecoveryActive).toHaveBeenLastCalledWith(true);
-    expect(last()).toMatchObject({authRequired: true, viewportPortals: 0, requestedTiles: 0});
-    status();
-    expect(options.setAuthRecoveryActive).toHaveBeenLastCalledWith(false);
+    expect(last()).toMatchObject({authRequired: false, viewportPortals: 0, requestedTiles: 0});
   });
 
   it('deduplicates stale-cache keys and waits for entities before reposting retained snapshots', () => {

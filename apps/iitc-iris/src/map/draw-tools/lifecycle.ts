@@ -1,14 +1,14 @@
+import type {DrawToolsCommand} from '../../messages/draw-tools';
 import type {
   IitcIrisDrawToolsItem,
   IitcIrisDrawToolsLatLng,
-  IitcIrisMessage,
 } from '../../messages';
 
 export function buildAddPolylinePayload(
   drawToolsLinkStart: IitcIrisDrawToolsLatLng,
   latLng: IitcIrisDrawToolsLatLng,
   color: string
-): Omit<IitcIrisMessage, 'type'> {
+): DrawToolsCommand {
   return {
     drawToolsAction: 'addPolyline',
     drawToolsColor: color,
@@ -19,7 +19,7 @@ export function buildAddPolylinePayload(
 export function buildDeleteAtPayload(
   latLng: IitcIrisDrawToolsLatLng,
   itemType?: 'polyline' | 'marker'
-): Omit<IitcIrisMessage, 'type'> {
+): DrawToolsCommand {
   return {
     drawToolsAction: 'deleteAt',
     drawToolsItemType: itemType,
@@ -29,7 +29,7 @@ export function buildDeleteAtPayload(
 
 export function buildDeleteIndexPayload(
   item: IitcIrisDrawToolsItem
-): {payload: Omit<IitcIrisMessage, 'type'>; statusText: string} {
+): {payload: DrawToolsCommand; statusText: string} {
   return {
     payload: {
       drawToolsAction: 'deleteIndex',
@@ -42,7 +42,7 @@ export function buildDeleteIndexPayload(
 
 export function buildUndoPayload(
   itemType?: 'polyline' | 'marker'
-): {payload: Omit<IitcIrisMessage, 'type'>; statusText: string} {
+): {payload: DrawToolsCommand; statusText: string} {
   return {
     payload: {
       drawToolsAction: 'undo',

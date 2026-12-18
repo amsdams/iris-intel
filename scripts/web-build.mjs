@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
-import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
-import {dirname, join, resolve} from 'node:path';
+import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, watch, writeFileSync} from 'node:fs';
+import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 
@@ -15,6 +15,7 @@ const inputPaths = [
 ];
 const requiredOutputs = ['content.js', 'page-map-runtime.js', 'maplibre-worker.cjs', 'iitc-iris.css',
   'leaflet.css', 'manifest.json', 'images', 'licenses'];
+const envNames = ['.env', '.env.local', '.env.production', '.env.production.local'];
 
 function snapshot(directory, paths, omitTests = false) {
   const result = {};
@@ -36,8 +37,7 @@ function snapshot(directory, paths, omitTests = false) {
 }
 
 function inputs(directory) {
-  const envFiles = ['.env', '.env.local', '.env.production', '.env.production.local']
-    .map(name => `${app}/${name}`).filter(path => existsSync(join(directory, path)));
+  const envFiles = envNames.map(name => `${app}/${name}`).filter(path => existsSync(join(directory, path)));
   return {node: process.version, platform: process.platform, arch: process.arch,
     environment: createHash('sha256').update(JSON.stringify(Object.entries(process.env)
       .filter(([key]) => key.startsWith('VITE_') || key === 'NODE_ENV' || key === 'NODE_OPTIONS').sort())).digest('hex'),
@@ -87,11 +87,62 @@ export function buildWeb(directory = root) {
   recordWebBuild(directory, before);
 }
 
+export function watchWeb(directory = root) {
+  const watchers = [];
+  const parentFiles = new Map();
+  let timer;
+  let lastBuilt;
+  function rebuild() {
+    try {
+      const current = JSON.stringify(inputs(directory));
+      if (current === lastBuilt) return;
+      lastBuilt = undefined;
+      buildWeb(directory);
+      lastBuilt = current;
+      console.log('Extension build ready. Reload it in the browser.');
+    } catch (error) {
+      lastBuilt = undefined;
+      console.error(error.message);
+    }
+  }
+  function scheduleBuild() {
+    clearTimeout(timer);
+    timer = setTimeout(rebuild, 100);
+  }
+  function close() {
+    clearTimeout(timer);
+    for (const watcher of watchers) watcher.close();
+  }
+  try {
+    for (const path of [...inputPaths, ...envNames.map(name => `${app}/${name}`)]) {
+      const absolute = join(directory, path);
+      if (existsSync(absolute) && lstatSync(absolute).isDirectory()) {
+        watchers.push(watch(absolute, {recursive: true}, scheduleBuild));
+      } else {
+        const parent = dirname(absolute);
+        if (!parentFiles.has(parent)) parentFiles.set(parent, new Set());
+        parentFiles.get(parent).add(basename(absolute));
+      }
+    }
+    for (const [parent, names] of parentFiles) {
+      watchers.push(watch(parent, (_event, name) => {
+        if (!name || names.has(name)) scheduleBuild();
+      }));
+    }
+  } catch (error) {
+    close();
+    throw error;
+  }
+  rebuild();
+  return close;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const command = process.argv[2];
     if (command === 'build') buildWeb();
     else if (command === 'verify') {verifyWebBuild(); console.log('Reusing verified web build.');}
-    else throw new Error('Usage: node scripts/web-build.mjs build|verify');
+    else if (command === 'watch') watchWeb();
+    else throw new Error('Usage: node scripts/web-build.mjs build|verify|watch');
   } catch (error) {console.error(error.message); process.exitCode = 1;}
 }

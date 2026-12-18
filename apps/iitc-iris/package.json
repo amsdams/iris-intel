@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite build --watch",
+    "dev": "node ../../scripts/web-build.mjs watch",
     "dev:wb": "vite wb --open",
     "build": "node ../../scripts/web-build.mjs build",
     "package": "npm run build && node build-zip.cjs",

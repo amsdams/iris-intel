@@ -1,3 +1,4 @@
+import type {DrawToolsCommand} from '../../messages/draw-tools';
 import {normalizeIitcDrawToolsLabel} from '@iris/iitc-core';
 import type {
   IitcIrisDrawToolsItem,
@@ -6,7 +7,7 @@ import type {
 import {IITC_IRIS_MESSAGES} from '../../messages';
 import {prepareDrawToolsImport} from './draw-tools';
 
-export function postDrawToolsAction(message: Omit<IitcIrisMessage, 'type'>): void {
+export function postDrawToolsAction(message: DrawToolsCommand): void {
   window.postMessage(
     {
       type: IITC_IRIS_MESSAGES.drawTools,
@@ -19,7 +20,7 @@ export function buildAddMarkerPayload(
   target: {lat: number; lng: number; label: string} | null,
   drawToolsMarkerLabel: string,
   color: string
-): Omit<IitcIrisMessage, 'type'> | null {
+): DrawToolsCommand | null {
   if (!target) return null;
   const label = normalizeIitcDrawToolsLabel(drawToolsMarkerLabel) ?? normalizeIitcDrawToolsLabel(target.label);
   return {
@@ -33,7 +34,7 @@ export function buildAddMarkerPayload(
 export function buildRenameMarkerPayload(
   item: Extract<IitcIrisDrawToolsItem, {type: 'marker'}>,
   label: string
-): {payload: Omit<IitcIrisMessage, 'type'>; statusText: string} | null {
+): {payload: DrawToolsCommand; statusText: string} | null {
   const normalizedLabel = normalizeIitcDrawToolsLabel(label);
   if (normalizedLabel === item.label) return null;
   return {
@@ -49,7 +50,7 @@ export function buildRenameMarkerPayload(
 
 export function buildClearDrawToolsPayload(
   itemType?: 'polyline' | 'marker'
-): {payload: Omit<IitcIrisMessage, 'type'>; statusText: string} {
+): {payload: DrawToolsCommand; statusText: string} {
   return {
     payload: {
       drawToolsAction: 'clear',
@@ -71,7 +72,7 @@ export function buildImportDrawToolsPayload(
 ):
   | {
       success: true;
-      payload: Omit<IitcIrisMessage, 'type'>;
+      payload: DrawToolsCommand;
       statusText: string;
     }
   | {

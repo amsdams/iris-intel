@@ -32,12 +32,12 @@ describe('content-draw-tools-lifecycle', () => {
     const item = {type: 'marker' as const, latLng: {lat: 52.3, lng: 4.9}, storageIndex: 3};
     const res = buildDeleteIndexPayload(item);
     expect(res.statusText).toBe('draw marker delete requested');
-    expect(res.payload.drawToolsIndex).toBe(3);
+    expect(res.payload).toMatchObject({drawToolsAction: 'deleteIndex', drawToolsIndex: 3});
   });
 
   it('builds undo payload and status text', () => {
     const res = buildUndoPayload('polyline');
     expect(res.statusText).toBe('draw link undo requested');
-    expect(res.payload.drawToolsItemType).toBe('polyline');
+    expect(res.payload).toMatchObject({drawToolsAction: 'undo', drawToolsItemType: 'polyline'});
   });
 });

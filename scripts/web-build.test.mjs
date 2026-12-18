@@ -3,7 +3,8 @@ import test from 'node:test';
 import {mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
-import {buildWeb, recordWebBuild, verifyWebBuild} from './web-build.mjs';
+import {setTimeout as delay} from 'node:timers/promises';
+import {buildWeb, recordWebBuild, verifyWebBuild, watchWeb} from './web-build.mjs';
 
 function fixture(t) {
   const directory = mkdtempSync(join(tmpdir(), 'iris-web-build-'));
@@ -83,4 +84,37 @@ test('rejects changed build environment without storing its values', t => {
   assert.throws(() => verifyWebBuild(directory), /missing, stale or modified/);
   recordWebBuild(directory);
   assert.equal(readFileSync(join(directory, 'apps/iitc-iris/build/web-build.json'), 'utf8').includes('changed-build-setting'), false);
+});
+
+test('watch starts with complete output and rebuilds edits to both browser entry points', async t => {
+  const {directory, write} = fixture(t);
+  const app = 'apps/iitc-iris';
+  write(`${app}/src/page-map-runtime.ts`, 'initial page runtime');
+  write('node_modules/vite/bin/vite.js', `
+    const fs = require('node:fs');
+    const runtime = process.argv.includes('vite.page-map.config.ts');
+    fs.mkdirSync('dist', {recursive: true});
+    fs.copyFileSync(runtime ? 'src/page-map-runtime.ts' : 'src/content.tsx',
+      runtime ? 'dist/page-map-runtime.js' : 'dist/content.js');
+    fs.writeFileSync(runtime ? 'dist/maplibre-worker.cjs' : 'dist/iitc-iris.css', 'output');
+  `);
+  write(`${app}/copy-assets.cjs`, `
+    const fs = require('node:fs');
+    for (const file of ['leaflet.css', 'manifest.json']) fs.writeFileSync('dist/' + file, 'asset');
+    for (const name of ['images', 'licenses']) fs.mkdirSync('dist/' + name);
+  `);
+  rmSync(join(directory, app, 'dist'), {recursive: true});
+  const close = watchWeb(directory);
+  t.after(close);
+  verifyWebBuild(directory);
+  for (const [source, output] of [['content.tsx', 'content.js'], ['page-map-runtime.ts', 'page-map-runtime.js']]) {
+    const edited = `edited ${source}`;
+    write(`${app}/src/${source}`, edited);
+    const deadline = performance.now() + 5000;
+    while (readFileSync(join(directory, app, 'dist', output), 'utf8') !== edited && performance.now() < deadline) {
+      await delay(25);
+    }
+    assert.equal(readFileSync(join(directory, app, 'dist', output), 'utf8'), edited);
+    verifyWebBuild(directory);
+  }
 });

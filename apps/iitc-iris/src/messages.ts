@@ -15,7 +15,7 @@ import type {IitcIrisInventoryState} from './messages/inventory';
 import type {IitcIrisMissionsState, IitcIrisMissionSource} from './messages/missions';
 import type {IitcIrisAgentState} from './messages/agent';
 import type {IitcIrisSearchState, IitcIrisSearchResult} from './messages/search';
-import type {IitcIrisDrawToolsLatLng, IitcIrisDrawToolsItem} from './messages/draw-tools';
+import type {DrawToolsCommand, IitcIrisDrawToolsItem} from './messages/draw-tools';
 
 // Keep existing bridge imports stable; feature payload declarations live with their domain.
 export type {
@@ -101,8 +101,12 @@ export const IITC_IRIS_MESSAGES = {
 
 export type IitcIrisMessageType = typeof IITC_IRIS_MESSAGES[keyof typeof IITC_IRIS_MESSAGES];
 
-export interface IitcIrisMessage {
-  type: IitcIrisMessageType;
+export type IitcIrisMessage = IitcIrisMessageFields & (
+  {type: Exclude<IitcIrisMessageType, typeof IITC_IRIS_MESSAGES.drawTools>} |
+  ({type: typeof IITC_IRIS_MESSAGES.drawTools} & DrawToolsCommand)
+);
+
+interface IitcIrisMessageFields {
   sentAt?: number;
   lat?: number;
   lng?: number;
@@ -206,16 +210,7 @@ export interface IitcIrisMessage {
   searchTerm?: string;
   searchConfirmed?: boolean;
   searchResult?: IitcIrisSearchResult;
-  drawToolsAction?: 'addMarker' | 'addPolyline' | 'deleteAt' | 'deleteIndex' | 'rename' | 'recolorLink' | 'clear' | 'undo' | 'import' | 'snapToPortals' | 'requestStatus' | 'highlightIndex' | 'previewIndex' | 'clearPreview';
-  drawToolsItemType?: 'polyline' | 'marker';
-  drawToolsColor?: string;
-  drawToolsLabel?: string;
-  drawToolsLatLngs?: IitcIrisDrawToolsLatLng[];
   drawToolsItems?: IitcIrisDrawToolsItem[];
-  drawToolsIndex?: number;
-  drawToolsExpectedItem?: IitcIrisDrawToolsItem;
-  drawToolsJson?: string;
-  drawToolsMerge?: boolean;
   drawToolsError?: string;
   drawToolsStatusText?: string;
   userLat?: number;

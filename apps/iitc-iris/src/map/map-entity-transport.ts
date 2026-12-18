@@ -1,6 +1,6 @@
 import type {IitcGetEntitiesResponse, IitcRawGameEntity} from '@iris/iitc-core';
 import type {IitcIrisDataSourceSettings} from '../messages';
-import {createIitcAuthError, getCsrfToken, looksLikeHtml, type IntelRequest} from '../intel/intel-request';
+import {createIitcAuthError, createMissingCsrfError, getCsrfToken, looksLikeHtml, type IntelRequest} from '../intel/intel-request';
 import type {IitcIrisMapLifetime} from './map-runtime-lifetime';
 import {adaptArtifactPortalEntities} from './map-entity-adapter';
 
@@ -29,7 +29,7 @@ export function createMapEntityTransport({getLifetime, fetchIitcEndpointText}: M
   }
   async function fetchEntityBatch(tileKeys: string[], version: string, signal?: AbortSignal): Promise<IitcGetEntitiesResponse> {
     const csrfToken = getCsrfToken();
-    if (!csrfToken) throw new Error('getEntities missing csrftoken');
+    if (!csrfToken) throw createMissingCsrfError('getEntities');
 
     const {response, text} = await fetchIitcEndpointText('getEntities', {
       method: 'POST',
@@ -67,7 +67,7 @@ export function createMapEntityTransport({getLifetime, fetchIitcEndpointText}: M
 
   async function fetchArtifactPortals(version: string, signal?: AbortSignal): Promise<IitcRawGameEntity[]> {
     const csrfToken = getCsrfToken();
-    if (!csrfToken) throw new Error('getArtifactPortals missing csrftoken');
+    if (!csrfToken) throw createMissingCsrfError('getArtifactPortals');
 
     const {response, text} = await fetchIitcEndpointText('getArtifactPortals', {
       method: 'POST',
@@ -83,7 +83,7 @@ export function createMapEntityTransport({getLifetime, fetchIitcEndpointText}: M
     }, 'artifacts');
 
     if (looksLikeHtml(text)) {
-      throw new Error(`getArtifactPortals returned login html HTTP ${response.status}${response.redirected ? ' redirected' : ''}`);
+      throw createIitcAuthError('getArtifactPortals', response);
     }
     if (!response.ok) throw new Error(`getArtifactPortals failed HTTP ${response.status}`);
     if (!text.trim()) throw new Error('getArtifactPortals returned empty response');

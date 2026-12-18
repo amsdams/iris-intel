@@ -42,6 +42,13 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 - Keep the selected and saved COMM tab when a delayed scroll requests history for the previous tab.
 - Apply Compact or Planning pin presets and copy or restore a local settings backup in System → Customize.
 
+## 2026-12-18 — Development maintenance
+
+- Build both browser bundles and copy extension assets in development watch mode. Run the full browser suite in CI
+  when web code or its shared build and test inputs change.
+- Validate Draw Tools bridge commands and keep portal drawing actions in the drawing workflow. Let the page runtime
+  own map auth recovery while Diagnostics reports the current state.
+
 ## 2026-12-10 — CI and dependency maintenance
 
 - Protected `main` with required PRs and GitHub Actions checks for validation, the extension build, and the unsigned Android build.

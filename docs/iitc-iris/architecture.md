@@ -11,8 +11,9 @@ The [porting doctrine](port-plan.md) owns behavioral reference/deviations; this 
 - Features own their components/styles/helpers/tests under `map/`, `portals/`, `agent/`, `comm/`, `system/`; `shell/`
   coordinates navigation. Extract pure stable facades, not JSX/gestures/layer mutation or forwarding-only wrappers.
   Preserve intentional effect registration, persistence and setter/cancellation ordering when moving ownership.
-- Typed bridge payloads are not JSON validation or authentication of same-page scripts. Credentials/version/CSRF stay
-  in page-owned Intel transport. Endpoint-specific empty/error/auth handling remains explicit.
+- Draw Tools requires command-specific fields at send time and checks incoming bridge payloads before dispatch.
+  The drawing runtime owns edit rules and the IITC JSON format. Same-page origin checks identify the window,
+  and credentials/version/CSRF stay in page-owned Intel transport. Endpoint-specific empty/error/auth handling remains explicit.
 - App assembly receives/adapts state; the page runtime composes current-map owners. Queue/cache sessions are pure;
   network/timers/render publication stay in their coordinator. Features read other owners through explicit callbacks.
 - Prefer direct typed owners and existing registries over a global store, generic dispatcher, activation engine or
@@ -42,7 +43,8 @@ patched versions; past audit counts do not establish current security. Recheck t
   including a saved sheet opened on reload. Each feature owns its layer and action behavior.
 - Draw Tools maps each drawing type to its tool ID and overlay setting. Portal Details checks availability by tool ID,
   and Layers uses that ID to decide whether to show the overlay checkbox. The checkbox updates the layer preference so
-  users keep their map preferences and drawings when a tool is disabled.
+  users keep their map preferences and drawings when a tool is disabled. The drawing workflow supplies the available
+  rows and actions to Portal Details. The shell supplies navigation callbacks.
   Portal insights use the current entity snapshot and stay out of persisted layers and settings backups.
 - Mission details live 3 days; portal summaries live 3 weeks but enrich metadata only from valid shorter-lived details.
   Portal detail cache is page-scoped (12 entries); selected-GUID guards reject stale replies and accepted history updates
@@ -61,6 +63,8 @@ patched versions; past audit counts do not establish current security. Recheck t
 - Omitted score checkpoints are not zero observations; projections/timers use the received cycle and expire honestly.
   Passcode redemption is explicit with no hidden uncertain-result retry; static Profile data refreshes on reload.
 - Diagnostics replace snapshots instead of merging obsolete retry/source fields, and reading them adds no requests.
+  The page runtime applies map auth recovery transitions from request outcomes. Diagnostics reads the current recovery
+  state when publishing or replaying snapshots.
   Freshness labels use actual timestamps/cache flags; runtime completion and animation-frame timings remain distinct.
 
 ## UI and host boundaries

@@ -30,6 +30,7 @@ import L, {type Layer as LeafletLayer, type Map as LeafletMap} from 'leaflet';
 import {IITC_IRIS_MESSAGES, type IitcIrisBaseLayerId, type IitcIrisDataSourceSettings, type IitcIrisLifecycleSettings, type IitcIrisMessage, type IitcIrisRenderEntities, type IitcIrisRenderPortal} from './messages';
 import {createUserLocationOverlay} from './map/user-location-overlay';
 import {createTileDebugOverlay} from './map/tile-debug-overlay';
+import {isDrawToolsCommand} from './messages/draw-tools';
 
 const IITC_IRIS_ASSET_BASE_URL = ((): string => {
   const script = document.currentScript instanceof HTMLScriptElement ? document.currentScript.src : '';
@@ -70,7 +71,7 @@ const diagnostics = createMapDiagnostics({
   getRenderDiagnostics: () => getRenderDiagnostics(),
   getRenderPolicy: () => getRenderPolicy(),
   getPortalKeyCount: (guid) => getPortalKeyCount(guid),
-  setAuthRecoveryActive,
+  isAuthRecoveryActive: () => authRecoveryActive,
   getPlayerTrackerDiagnostics: () => playerTracker.getDiagnostics(),
   getHighlighterSettings: mapSettings.getHighlighterSettings,
   getBaseLayerId: () => baseLayerId,
@@ -252,7 +253,11 @@ const mapRequests = createMapRequest({
   isIdle: () => refreshActivity?.isIdle() ?? false,
   getEntities: () => latestEntities,
   portalHistoryByGuid, fetchIitcEndpointText, renderEntities, renderTileDebug, clearAllRenderedLayers,
-  postEntityStatus, recordStaleGenerationCacheWarmTileKeys,
+  postEntityStatus: (status, entities, tileDiagnostics, authRequired = false) => {
+    setAuthRecoveryActive(authRequired);
+    postEntityStatus(status, entities, tileDiagnostics);
+  },
+  recordStaleGenerationCacheWarmTileKeys,
 });
 const {scheduleEntityRefresh, getMoveRefreshDelayMs, cancelActiveEntityFetch} = mapRequests;
 
@@ -477,7 +482,7 @@ function handleMessage(event: MessageEvent<IitcIrisMessage>): void {
   if (event.data?.type === IITC_IRIS_MESSAGES.searchCancelOnline) {
     cancelOnlineSearch();
   }
-  if (event.data?.type === IITC_IRIS_MESSAGES.drawTools) {
+  if (event.data?.type === IITC_IRIS_MESSAGES.drawTools && isDrawToolsCommand(event.data)) {
     applyIitcDrawToolsAction(event.data);
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.renderEntities && event.data.entities) {

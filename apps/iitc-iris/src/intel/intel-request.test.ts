@@ -67,16 +67,22 @@ describe('Authenticated Intel JSON endpoints', () => {
   it('rejects missing credentials/version before dispatching', async () => {
     const {transport, fetchText} = setup();
     document.cookie = '';
-    await expect(transport.postIntelEndpoint('getInventory', {})).rejects.toThrow('getInventory missing csrftoken');
+    await expect(transport.postIntelEndpoint('getInventory', {})).rejects.toMatchObject({
+      reason: 'missing-csrf', message: 'getInventory missing csrftoken',
+    });
     document.cookie = 'csrftoken=token';
     (window as Window & {niantic_params?: unknown}).niantic_params = {};
-    await expect(transport.postIntelEndpoint('getInventory', {})).rejects.toThrow('getInventory missing Intel version');
+    await expect(transport.postIntelEndpoint('getInventory', {})).rejects.toMatchObject({
+      reason: 'missing-version', message: 'getInventory missing Intel version',
+    });
     expect(fetchText).not.toHaveBeenCalled();
   });
 
   it('retains auth HTML, server errors and JSON parse failure with balanced request counts', async () => {
     const {transport, fetchText, finish} = setup(' <html>login</html>');
-    await expect(transport.postIntelEndpoint('redeemReward', {})).rejects.toThrow('redeemReward returned login html HTTP 200');
+    await expect(transport.postIntelEndpoint('redeemReward', {})).rejects.toMatchObject({
+      reason: 'login-html', message: 'redeemReward returned login html HTTP 200',
+    });
     fetchText.mockResolvedValueOnce({response: new Response(), text: '{"error":"DENIED"}'});
     await expect(transport.postIntelEndpoint('redeemReward', {})).rejects.toThrow('DENIED');
     fetchText.mockResolvedValueOnce({response: new Response(), text: 'invalid json'});

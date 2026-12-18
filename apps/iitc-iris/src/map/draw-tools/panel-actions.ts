@@ -1,4 +1,5 @@
-import type {IitcIrisDrawToolsItem, IitcIrisDrawToolsLatLng, IitcIrisMessage} from '../../messages';
+import type {DrawToolsCommand} from '../../messages/draw-tools';
+import type {IitcIrisDrawToolsItem, IitcIrisDrawToolsLatLng} from '../../messages';
 import {
   buildAddMarkerPayload,
   buildClearDrawToolsPayload,
@@ -29,7 +30,7 @@ export function addDrawToolsMarkerAction(
   markerLabel: string,
   color: string,
   setClearConfirm: (confirm: 'polyline' | 'marker' | null) => void,
-  postAction: (message: Omit<IitcIrisMessage, 'type'>) => void,
+  postAction: (message: DrawToolsCommand) => void,
   setStatus: (status: string) => void
 ): boolean {
   const payload = buildAddMarkerPayload(target, markerLabel, color);
@@ -43,7 +44,7 @@ export function addDrawToolsMarkerAction(
 export function renameDrawToolsMarkerAction(
   item: Extract<IitcIrisDrawToolsItem, {type: 'marker'}>,
   label: string,
-  postAction: (message: Omit<IitcIrisMessage, 'type'>) => void,
+  postAction: (message: DrawToolsCommand) => void,
   setStatus: (status: string) => void
 ): boolean {
   const res = buildRenameMarkerPayload(item, label);
@@ -58,7 +59,7 @@ export function addDrawToolsLinkPointAction(
   drawToolsLinkStart: DrawToolsLinkStart | null,
   setLinkStart: (start: DrawToolsLinkStart | null) => void,
   setClearConfirm: (confirm: 'polyline' | 'marker' | null) => void,
-  postAction: (message: Omit<IitcIrisMessage, 'type'>) => void,
+  postAction: (message: DrawToolsCommand) => void,
   setStatus: (status: string) => void
 ): void {
   if (!targetLatLng) return;
@@ -81,7 +82,7 @@ export function deleteDrawToolsAtContextAction(
   targetLatLng: DrawToolsTargetLatLng | null,
   itemType: 'polyline' | 'marker' | undefined,
   setClearConfirm: (confirm: 'polyline' | 'marker' | null) => void,
-  postAction: (message: Omit<IitcIrisMessage, 'type'>) => void,
+  postAction: (message: DrawToolsCommand) => void,
   setStatus: (status: string) => void
 ): void {
   if (!targetLatLng) return;
@@ -93,7 +94,7 @@ export function deleteDrawToolsAtContextAction(
 export function deleteDrawToolsItemAction(
   item: IitcIrisDrawToolsItem,
   setClearConfirm: (confirm: 'polyline' | 'marker' | null) => void,
-  postAction: (message: Omit<IitcIrisMessage, 'type'>) => void,
+  postAction: (message: DrawToolsCommand) => void,
   setStatus: (status: string) => void
 ): void {
   setClearConfirm(null);
@@ -105,7 +106,7 @@ export function deleteDrawToolsItemAction(
 export function undoDrawToolsItemAction(
   itemType: 'polyline' | 'marker' | undefined,
   setClearConfirm: (confirm: 'polyline' | 'marker' | null) => void,
-  postAction: (message: Omit<IitcIrisMessage, 'type'>) => void,
+  postAction: (message: DrawToolsCommand) => void,
   setStatus: (status: string) => void
 ): void {
   setClearConfirm(null);
@@ -119,7 +120,7 @@ export function clearDrawToolsItemsAction(
   currentConfirm: 'polyline' | 'marker' | null,
   setClearConfirm: (confirm: 'polyline' | 'marker' | null) => void,
   setLinkStart: (start: IitcIrisDrawToolsLatLng | null) => void,
-  postAction: (message: Omit<IitcIrisMessage, 'type'>) => void,
+  postAction: (message: DrawToolsCommand) => void,
   setStatus: (status: string) => void
 ): void {
   if (itemType && currentConfirm !== itemType) {
@@ -142,7 +143,7 @@ export function centerDrawToolsItemAction(
   item: IitcIrisDrawToolsItem,
   cameraZoom: number,
   setMapView: (lat: number, lng: number, zoom?: number) => void,
-  postAction: (message: Omit<IitcIrisMessage, 'type'>) => void,
+  postAction: (message: DrawToolsCommand) => void,
   preview = false,
 ): void {
   const center = getDrawToolsItemCenter(item);
@@ -157,7 +158,7 @@ export function importDrawToolsItemsAction(
   importText: string,
   importMerge: boolean,
   setClearConfirm: (confirm: 'polyline' | 'marker' | null) => void,
-  postAction: (message: Omit<IitcIrisMessage, 'type'>) => void,
+  postAction: (message: DrawToolsCommand) => void,
   setImportStatus: (status: string) => void,
   itemType?: IitcIrisDrawToolsItem['type'],
 ): void {
