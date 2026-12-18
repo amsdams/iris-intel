@@ -46,8 +46,10 @@ final class UpdateDialog {
         dialog.show();
         updateTask = updateExecutor.submit(() -> {
             String message;
+            String releases = ReleaseUpdate.RELEASES_URL;
             try {
                 ReleaseUpdate update = ReleaseUpdate.fetch();
+                releases = update.releaseUrl();
                 message = activity.getString(update.isNewerThan(installedVersionCode())
                         ? R.string.updates_available : R.string.updates_current,
                         activity.getString(R.string.spike_version), update.versionName());
@@ -55,9 +57,14 @@ final class UpdateDialog {
                 message = activity.getString(R.string.updates_failed);
             }
             final String result = message;
+            final String releaseUrl = releases;
             activity.runOnUiThread(() -> {
                 if (!activity.isFinishing() && !activity.isDestroyed() && updateDialog == dialog && dialog.isShowing()) {
                     dialog.setMessage(result);
+                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> {
+                        openBrowser.accept(releaseUrl);
+                        dialog.dismiss();
+                    });
                 }
             });
         });

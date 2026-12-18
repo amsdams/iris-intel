@@ -36,8 +36,8 @@ jobs:
         shell: bash
         run: |
           case "$TRIGGER_EVENT:$TRIGGER_REF" in
-            push:refs/heads/main|workflow_dispatch:refs/heads/main) ;;
-            *) echo '::error::Release signing is restricted to main push and manual workflows.'; exit 1 ;;
+            push:refs/heads/main) ;;
+            *) echo '::error::Release signing is restricted to pushes to main.'; exit 1 ;;
           esac
 
       - name: Checkout

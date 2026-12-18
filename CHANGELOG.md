@@ -47,6 +47,8 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 
 - Build both browser bundles and copy extension assets in development watch mode. Run the full browser suite in CI
   when web code or its shared build and test inputs change.
+- Run manual builds separately from releases and build unsigned APKs for those runs. Verify release assets before
+  publishing each build and use the verified build's download page for update checks.
 - Validate Draw Tools bridge commands and keep portal drawing actions in the drawing workflow. Let the page runtime
   own map auth recovery while Diagnostics reports the current state.
 

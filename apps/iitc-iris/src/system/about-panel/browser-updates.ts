@@ -1,6 +1,8 @@
 import {version} from '../../../package.json';
 
-const RELEASE_API = 'https://api.github.com/repos/amsdams/iris-intel/releases/tags/latest';
+const REPOSITORY_API = 'https://api.github.com/repos/amsdams/iris-intel';
+const RELEASE_API = `${REPOSITORY_API}/releases/tags`;
+const RELEASES = 'https://github.com/amsdams/iris-intel/releases/tag';
 const BROWSER_ASSETS = ['iitc-iris-chrome.zip', 'iitc-iris-firefox.xpi'];
 
 interface BrowserBuild {
@@ -39,15 +41,37 @@ function versionOrder(installed: BrowserBuild, published: BrowserBuild): number 
   return installed.build !== undefined && published.build !== undefined ? published.build - installed.build : undefined;
 }
 
-export async function checkBrowserUpdates(signal: AbortSignal, installed = getInstalledBrowserBuild()): Promise<string> {
-  const response = await fetch(RELEASE_API, {credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal});
+async function readReleaseJson(url: string, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(url, {credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal});
+  if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`Release metadata request failed (${response.status})`);
-  const published = readPublishedBuild(await response.json());
-  if (!published) return 'The current release has no browser build information. Open Releases to check manually.';
+  return response.json() as Promise<unknown>;
+}
+
+function readSnapshotTag(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (value && typeof value === 'object' && 'ref' in value && value.ref === 'refs/tags/latest' &&
+      'object' in value && value.object && typeof value.object === 'object' &&
+      'type' in value.object && value.object.type === 'commit' && 'sha' in value.object &&
+      typeof value.object.sha === 'string' && /^[a-f0-9]{40}$/.test(value.object.sha)) return `iris-build-${value.object.sha}`;
+  throw new Error('Invalid rolling release pointer');
+}
+
+export interface BrowserUpdateResult {
+  message: string;
+  releaseUrl?: string;
+}
+
+export async function checkBrowserUpdates(signal: AbortSignal, installed = getInstalledBrowserBuild()): Promise<BrowserUpdateResult> {
+  const tag = readSnapshotTag(await readReleaseJson(`${REPOSITORY_API}/git/ref/tags/latest`, signal));
+  const snapshot = tag ? await readReleaseJson(`${RELEASE_API}/${tag}`, signal) : undefined;
+  const published = readPublishedBuild(snapshot === undefined ? await readReleaseJson(`${RELEASE_API}/latest`, signal) : snapshot);
+  if (!published) return {message: 'The current release has no browser build information. Open Releases to check manually.'};
   const order = versionOrder(installed, published);
   const versionLabel = `${published.version} (build ${published.build})`;
-  if (order === undefined) return `Latest browser build: ${versionLabel}. This installation has no build number to compare.`;
-  if (order > 0) return `Browser update available: ${versionLabel}. Open Releases to download it.`;
-  if (order < 0) return `This installation is newer than the published browser build (${versionLabel}).`;
-  return `You have the latest browser build (${versionLabel}).`;
+  const releaseUrl = snapshot && tag ? `${RELEASES}/${tag}` : undefined;
+  if (order === undefined) return {message: `Latest browser build: ${versionLabel}. This installation has no build number to compare.`, releaseUrl};
+  if (order > 0) return {message: `Browser update available: ${versionLabel}.`, releaseUrl: releaseUrl ?? `${RELEASES}/latest`};
+  if (order < 0) return {message: `This installation is newer than the published browser build (${versionLabel}).`};
+  return {message: `You have the latest browser build (${versionLabel}).`};
 }
