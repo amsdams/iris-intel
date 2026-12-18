@@ -48,12 +48,14 @@ Build downloadable artifacts when requested for testing or a release handoff, no
 | Command                                         | Result                                                                                                           |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `npm run package` (`npm run release` alias)     | Build Chrome ZIP and Firefox XPI locally; does not publish.                                                      |
+| `npm run package:firefox:review`                | Build an unsigned Firefox XPI and a matching source ZIP for Mozilla review from the working tree.                |
 | `npm run android:check`                         | Native tests/lint and debug APK.                                                                                 |
 | `npm run android:release`                       | Native release tests/lint and signed APK; signing setup required.                                                |
 | `npm run android:bundle`                        | Native release tests/lint and signed Play AAB; does not submit it.                                               |
 | `npm run serve` (`npm run android:serve` alias) | Existing ZIP/XPI/APK downloads on port 6969; prints a same-Wi-Fi URL, builds nothing. `PORT` overrides the port. |
 
-Extension packages are under `apps/iitc-iris/builds/`, which each packaging run replaces.
+Extension packages are under `apps/iitc-iris/builds/`. The Firefox review command adds its pair to that directory.
+Standard packaging commands replace the directory.
 Unpacked output is under `apps/iitc-iris/dist/`.
 Android output paths, SDK/signing setup and update constraints are in [the Android guide](apps/android/README.md).
 Browser builds, extension packaging and Android asset preparation share outputs: run them sequentially.

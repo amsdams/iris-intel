@@ -18,7 +18,7 @@ async function zipDirectory(sourceDir, outPath) {
   });
 }
 
-(async () => {
+async function packageExtensions() {
   try {
     console.log('Building IITC IRIS ZIP/XPI packages...');
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -51,4 +51,8 @@ async function zipDirectory(sourceDir, outPath) {
     console.error('Failed to create IITC IRIS packages:', err);
     process.exit(1);
   }
-})();
+}
+
+if (require.main === module) void packageExtensions();
+
+module.exports = {zipDirectory};
