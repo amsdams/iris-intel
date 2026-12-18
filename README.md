@@ -19,6 +19,7 @@ Get builds from [GitHub Releases](https://github.com/amsdams/iris-intel/releases
 Open `https://intel.ingress.com/` after loading the extension. IRIS provides portal details, directions/sharing,
 missions, inventory, regional scores, COMM, player activity, drawn links/markers and viewport analysis.
 It uses live Intel with OSM/OpenFreeMap base maps; UI theme and text size are independent preferences.
+Open **System → About → Check for updates** to check your Android or browser build against the rolling release.
 
 - In **Agent → Inventory**, search loaded portal keys, sort by distance from the map center, and see loose and capsule counts.
 - In **Map → Controls → Saved places**, save named views and bookmark selected portals on this device.

@@ -57,6 +57,7 @@
           (document.head || document.documentElement).appendChild(meta);
         }
         meta.content = base;
+        meta.dataset.irisAndroidVersion = __IRIS_APP_VERSION__;
         let viewport = document.querySelector('meta[name="viewport"]');
         if (!viewport) {
           viewport = document.createElement('meta');

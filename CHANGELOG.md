@@ -7,6 +7,7 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 
 ## Unreleased
 
+- Check for Android or browser extension updates in System → About and see the installed version.
 - Scan linked portals, local drawings and external map links in Portal Details tables. Rename saved markers,
   change drawn link colors, or delete drawings from the selected portal.
 - Read portal statistics and facts as labeled values. The main summary shows AP and hack estimates, while

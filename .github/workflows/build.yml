@@ -70,6 +70,10 @@ jobs:
     if: needs.validate.outputs.build == 'true'
     needs: validate
     runs-on: ubuntu-latest
+    env:
+      VITE_IRIS_BROWSER_BUILD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_number || '' }}
+    outputs:
+      browser_version: ${{ steps.artifacts.outputs.browser_version }}
 
     steps:
       - name: Checkout
@@ -117,11 +121,18 @@ jobs:
           retention-days: 7
 
       - name: Prepare artifacts
+        id: artifacts
         run: |
           mkdir -p out
           # Use stable names for the automated latest release
           cp apps/iitc-iris/builds/iitc-iris-chrome-*.zip out/iitc-iris-chrome.zip
           cp apps/iitc-iris/builds/iitc-iris-firefox-*.xpi out/iitc-iris-firefox.xpi
+          browser_version=$(node -p "require('./apps/iitc-iris/dist/manifest.json').version")
+          if [[ -n "$VITE_IRIS_BROWSER_BUILD" ]]; then
+            version_name=$(node -p "require('./apps/iitc-iris/dist/manifest.json').version_name")
+            test "$version_name" = "$browser_version (build $VITE_IRIS_BROWSER_BUILD)"
+          fi
+          echo "browser_version=$browser_version" >> "$GITHUB_OUTPUT"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -203,6 +214,7 @@ jobs:
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
+          BROWSER_VERSION: ${{ needs.build.outputs.browser_version }}
         shell: bash
         run: |
           # Reject stale reruns before they can replace the published downloads.
@@ -229,9 +241,14 @@ jobs:
             echo "::error::Android update metadata does not identify this build."
             exit 1
           fi
+          if [[ ! "$BROWSER_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Browser update metadata is missing the packaged version."
+            exit 1
+          fi
           {
             echo "version=$version"
             echo "code=$code"
+            echo "browser_version=$BROWSER_VERSION"
             echo "date=$(date -u +%F)"
           } >> "$GITHUB_OUTPUT"
 
@@ -245,6 +262,7 @@ jobs:
           make_latest: true
           prerelease: true
           body: |
+            <!-- iris-browser-build: ${{ steps.release.outputs.browser_version }} ${{ github.run_number }} -->
             Published ${{ steps.release.outputs.date }} UTC · Android ${{ steps.release.outputs.version }} (build ${{ steps.release.outputs.code }})
 
             [Source commit](https://github.com/${{ github.repository }}/commit/${{ github.sha }}) ·
@@ -262,7 +280,7 @@ jobs:
             **Installation Instructions:**
             Refer to the [README](https://github.com/${{ github.repository }}#download-and-try) for extension installation instructions.
             Android: see the [friends testing guide](https://github.com/${{ github.repository }}/blob/main/docs/iitc-iris/friends-testing.md).
-            In IRIS, use **App → Check for updates** or **App → Releases** for future APKs.
+            In IRIS, use **System → About → Check for updates** for browser extensions and APKs. The Android **App** menu also offers update and release actions.
           files: ${{ env.RELEASE_FILES }}
           fail_on_unmatched_files: true
         env:

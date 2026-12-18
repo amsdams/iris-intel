@@ -6,6 +6,7 @@ import java.util.Locale;
 
 /** Exact HTTPS hosts used by the disposable embedded-login compatibility test. */
 final class NavigationPolicy {
+    static final String CHECK_FOR_UPDATES = "https://intel.ingress.com/__iris_android__/check-for-updates";
     private NavigationPolicy() {}
 
     static String host(String url) {
@@ -22,6 +23,12 @@ final class NavigationPolicy {
 
     static boolean isIntel(String url) {
         return "intel.ingress.com".equals(host(url));
+    }
+
+    static boolean mayCheckForUpdates(String source, String url, String method, boolean mainFrame,
+                                      boolean gesture, boolean redirect) {
+        return CHECK_FOR_UPDATES.equals(url) && "GET".equals(method) && isIntel(source)
+                && mainFrame && gesture && !redirect;
     }
 
     /** Only user-activated coordinate links from Intel may launch a maps app. */

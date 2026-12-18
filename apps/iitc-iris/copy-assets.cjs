@@ -15,7 +15,17 @@ fs.mkdirSync(distDir, {recursive: true});
 // Previous builds generated empty fixture maps here. Do not carry them into new packages.
 fs.rmSync(path.join(distDir, 'fixtures'), {recursive: true, force: true});
 fs.mkdirSync(imageDir, {recursive: true});
-copyRequired(path.join(__dirname, 'manifest.json'), path.join(distDir, 'manifest.json'));
+const manifestSource = path.join(__dirname, 'manifest.json');
+const manifestOutput = path.join(distDir, 'manifest.json');
+const browserBuild = process.env.VITE_IRIS_BROWSER_BUILD;
+if (browserBuild) {
+  if (!/^[1-9]\d*$/.test(browserBuild)) throw new Error('Invalid IRIS browser build number');
+  const manifest = JSON.parse(fs.readFileSync(manifestSource, 'utf8'));
+  manifest.version_name = `${manifest.version} (build ${browserBuild})`;
+  fs.writeFileSync(manifestOutput, JSON.stringify(manifest, null, 2) + '\n');
+} else {
+  copyRequired(manifestSource, manifestOutput);
+}
 copyRequired(path.join(leafletDistDir, 'leaflet.css'), path.join(distDir, 'leaflet.css'));
 for (const name of [
   'marker-blue.png', 'marker-blue-2x.png', 'marker-green.png', 'marker-green-2x.png',

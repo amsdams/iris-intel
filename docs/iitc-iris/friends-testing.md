@@ -34,11 +34,16 @@ new app work normally. Switching debug/release signing for the same ID requires 
 
 ## Updates
 
-Use **App → Check for updates** to compare your installed Android build with the latest published main-build APK.
+Use **System → About → Check for updates** to compare your installed Android build with the latest published main-build APK.
+**App → Check for updates** opens the same native check when the map or System menu is unavailable.
 An available update offers **Releases**, which opens the GitHub release page; download the signed APK and install it
 over the existing app. **App → Releases** opens that page directly. Updates are checked only when requested;
 there are no background checks, automatic APK downloads, or automatic installation.
 A local build may be newer than GitHub. If the check fails, use Releases or try again later.
+
+Browser extensions also check from **System → About**. The version and build number identify rolling builds even
+when the extension version stays the same. If an update is available, open **Releases** and follow the installation
+steps for your browser. Local extension builds without a build number can compare numbered versions.
 
 ## Recovery And Feedback
 

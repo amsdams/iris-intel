@@ -35,7 +35,6 @@ async function zipDirectory(sourceDir, outPath) {
 
     fs.rmSync(buildsDir, {recursive: true, force: true});
     fs.mkdirSync(buildsDir, {recursive: true});
-    fs.copyFileSync(path.join(__dirname, 'manifest.json'), path.join(distDir, 'manifest.json'));
 
     if (shouldPackageChrome) {
       const chromeZipPath = path.join(buildsDir, `iitc-iris-chrome-${version}-${timestamp}.zip`);

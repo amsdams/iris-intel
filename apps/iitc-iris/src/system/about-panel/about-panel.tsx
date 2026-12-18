@@ -10,6 +10,7 @@ import maplibreLicense from '../../../../../node_modules/maplibre-gl/LICENSE.txt
 import zustandLicense from '../../../../../node_modules/zustand/LICENSE?raw';
 import maplibreLeafletLicense from '../../../../../node_modules/@maplibre/maplibre-gl-leaflet/LICENSE?raw';
 import projectLicense from '../../../../../LICENSE?raw';
+import {UpdateControls} from './update-controls';
 import './about-panel.css';
 
 const REPOSITORY = 'https://github.com/amsdams/iris-intel';
@@ -37,6 +38,7 @@ export function AboutPanel({closeAbout}: {closeAbout: () => void}): h.JSX.Elemen
             <SourceLink href="https://amsdams.github.io/iris-intel/privacy/">Privacy policy</SourceLink></p>
           <p>Not affiliated with or endorsed by Niantic.</p>
         </Section>
+        <UpdateControls />
         <Section titleHeading="Credits">
           <p>Thank you to <SourceLink href={IITC}>IITC and IITC-CE</SourceLink>, Stefan Breunig,
             Jon Atkins, and all their contributors and maintainers for the foundation, map behavior and assets.</p>

@@ -1,8 +1,10 @@
+export const ANDROID_ASSET_BASE = 'https://intel.ingress.com/__iris_android__/';
+
 /** The Android wrapper publishes this marker before loading the UI. */
 export function isAndroidHost(): boolean {
   return typeof document !== 'undefined'
     && document.querySelector<HTMLMetaElement>('meta[name="iitc-iris-asset-base"]')?.content
-      === 'https://intel.ingress.com/__iris_android__/';
+      === ANDROID_ASSET_BASE;
 }
 
 /** Resolve bundled assets through the extension or an explicit host-provided asset base. */
