@@ -254,6 +254,11 @@ public final class MainActivity extends Activity {
 
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
+                if (NavigationPolicy.CHECK_FOR_UPDATES.equals(url)) {
+                    if (irisMode && NavigationPolicy.mayCheckForUpdates(view.getUrl(), url, request.getMethod(),
+                            request.isForMainFrame(), request.hasGesture(), request.isRedirect())) updates.check();
+                    return true;
+                }
                 if (NavigationPolicy.mayOpenPortalLocation(view.getUrl(), url,
                         request.isForMainFrame(), request.hasGesture())) {
                     openPortalLocation(url);
@@ -383,7 +388,8 @@ public final class MainActivity extends Activity {
             int length;
             while ((length = stream.read(buffer)) != -1) bytes.write(buffer, 0, length);
             String script = bytes.toString(StandardCharsets.UTF_8.name())
-                    .replace("__IRIS_PROBE_KEY__", JSONObject.quote(key));
+                    .replace("__IRIS_PROBE_KEY__", JSONObject.quote(key))
+                    .replace("__IRIS_APP_VERSION__", JSONObject.quote(getString(R.string.spike_version)));
             webView.evaluateJavascript(script, ignored -> pollProbe(key, generation, 0));
         } catch (IOException error) {
             finishProbe(getString(R.string.probe_failed));

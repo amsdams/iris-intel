@@ -4,7 +4,8 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const script = readFileSync(new URL('../app/src/main/assets/load-iris.js', import.meta.url), 'utf8')
-  .replace('__IRIS_PROBE_KEY__', JSON.stringify('probe'));
+  .replace('__IRIS_PROBE_KEY__', JSON.stringify('probe'))
+  .replace('__IRIS_APP_VERSION__', JSON.stringify('0.6.1-alpha+abcdef0'));
 
 async function run(options = {}) {
   const appended = [];
@@ -47,7 +48,7 @@ async function run(options = {}) {
     window,
     document: {
       body: {}, head: {appendChild},
-      createElement: (tag) => ({tag}),
+      createElement: (tag) => ({tag, dataset: {}}),
       querySelector: () => null,
       getElementById: (id) => nodes.get(id),
     },
@@ -69,8 +70,9 @@ test('loads bundled styles before UI and proves the existing read-only runtime r
     'https://intel.ingress.com/__iris_android__/iitc-iris.css',
     'https://intel.ingress.com/__iris_android__/content.js',
   ]);
-  assert.equal(appended.find((element) => element.name === 'iitc-iris-asset-base').content,
-    'https://intel.ingress.com/__iris_android__/');
+  const host = appended.find((element) => element.name === 'iitc-iris-asset-base');
+  assert.equal(host.content, 'https://intel.ingress.com/__iris_android__/');
+  assert.equal(host.dataset.irisAndroidVersion, '0.6.1-alpha+abcdef0');
   assert.equal(messages[0].message.type, 'IITC_IRIS_DRAW_TOOLS');
   assert.equal(messages[0].message.drawToolsAction, 'requestStatus');
   assert.equal(messages[0].origin, 'https://intel.ingress.com');

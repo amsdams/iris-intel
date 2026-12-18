@@ -4,6 +4,18 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class NavigationPolicyTest {
+    @Test public void updateChecksRequireAnExactDirectIntelNavigation() {
+        String source = "https://intel.ingress.com/";
+        String target = NavigationPolicy.CHECK_FOR_UPDATES;
+        assertTrue(NavigationPolicy.mayCheckForUpdates(source, target, "GET", true, true, false));
+        assertFalse(NavigationPolicy.mayCheckForUpdates(source, target, "POST", true, true, false));
+        assertFalse(NavigationPolicy.mayCheckForUpdates(source, target, "GET", false, true, false));
+        assertFalse(NavigationPolicy.mayCheckForUpdates(source, target, "GET", true, false, false));
+        assertFalse(NavigationPolicy.mayCheckForUpdates(source, target, "GET", true, true, true));
+        assertFalse(NavigationPolicy.mayCheckForUpdates(source, target + "?other=true", "GET", true, true, false));
+        assertFalse(NavigationPolicy.mayCheckForUpdates("https://login.ingress.com/", target, "GET", true, true, false));
+    }
+
     @Test public void portalMapLinksRequireAnIntelUserGestureInTheMainFrame() {
         String source = "https://intel.ingress.com/";
         String target = "geo:52.370123,4.893123";

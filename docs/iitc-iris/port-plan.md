@@ -31,7 +31,7 @@ This is a source guide, not a list of promised plugin APIs.
 | Geometry / drawing | `core/external/L.Geodesic.js`; `plugins/draw-tools.js`, `cross-links.js`, `plugins/external/` Leaflet.draw/geodesic/snap scripts; `core/code/boot.js` ColoredSvg. |
 | Layers / analysis | `core/code/map.js`, `portal_highlighter.js`; `plugins/highlight-level-color.js`, `highlight-needs-recharge.js`, `highlight-portal-history.js`, `keys-on-map.js`, `portal-counts.js`, `portals-list.js`, `scoreboard.js`. |
 | COMM / agent / missions | `core/code/comm.js`, `chat.js`, `sidebar.js`; `plugins/player-activity-tracker.js`, `keys.js`, `missions.js` and mission styles/images. |
-| Extension / mobile | `core/code/hooks.js`; `plugins/external/L.Control.Pan.js`; mobile `share/IntentGenerator.java`, `IITC_WebView.java`, `IITC_WebViewClient.java`, `IITC_Mobile.java`. |
+| Extension / mobile | `core/code/hooks.js`; `plugins/external/L.Control.Pan.js`; mobile `share/IntentGenerator.java`, `IITC_WebView.java`, `IITC_WebViewClient.java`, `IITC_Mobile.java`, `UpdateChecker.java` and `prefs/AboutDialogPreference.java`. |
 
 ## Intentional differences
 
@@ -62,6 +62,7 @@ extend the row when changing its contract. Validation methods describe what to c
 | `cross-links.js` raw-longitude rejection → whole great-circle arc tests with wrapped equivalent endpoints. | Correct antimeridian crossings. | Wrapped crossings, shared anchors and degenerate arcs without false positives. |
 | Reference base-map/plugin choices → OSM and OpenFreeMap Dark/Light; migrate CARTO preferences and fall back to OSM on unresolved vector failure. | Supported bundled providers with recovery. | Style failure/retry/replacement, preference migration and owned WebGL teardown. |
 | Mobile provider substitutions → coordinate-only Google search, labelled Bing location, separate OSM pin and destination planner, generic Android `geo:` ACTION_VIEW. | Avoid Google title-as-place failures and app-specific coupling. | Exact valid-coordinate payloads and no-handler recovery; device handoff separately. Generic geo does not guarantee a pin or route. |
+| IITC Mobile `8e5b0ff5` native About and optional startup update check → System About displays the installed version and checks on demand on both hosts. | Make rolling releases discoverable for unpacked extensions and sideloaded APKs. The Android shell retains its existing native updater and fallback menu. | Check browser releases with matching and newer build numbers, confirm no request on open, and verify the Android link invokes the native dialog from an Intel main-frame gesture. |
 | Global mutable request/render/plugin objects → pure queue/cache/session helpers, typed local registries and guarded runtime generations. | Explicit testable ownership. | Observable queue/cache/layer/lifetime behavior; returned-empty summary recovery remains a compatibility shim. |
 
 ## Compatibility boundaries

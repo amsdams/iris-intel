@@ -91,6 +91,8 @@ only `site/`. Verify the public URL in README without sign-in; native About reta
 - Back is a cancelable DOM event, without native component-state access. Explicit user-gesture map-app launches require
   Intel's main frame. Web clipboard handles drawings/titles; native clipboard is only explicit diagnostic Copy.
   Import/export remains JSON text/clipboard, with no supported native file-picker/download bridge.
+- The System About update link opens the same native dialog as App → Check for updates. The WebView consumes one
+  exact reserved URL and only dispatches a direct, user-activated main-frame GET from Intel in IRIS mode.
 - Session diagnostics run a bundled probe only at exact HTTPS Intel origin; page-owned requests retain credentials.
   Navigation/disposal invalidate pending probe callbacks. Debug builds support Chrome DevTools/Android Logcat.
 
