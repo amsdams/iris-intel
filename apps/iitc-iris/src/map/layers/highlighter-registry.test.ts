@@ -12,6 +12,8 @@ const EXPECTED_HIGHLIGHTER_IDS: IitcIrisPortalHighlighterId[] = [
   'none',
   'level-color',
   'needs-recharge',
+  'history-visited-captured',
+  'history-not-visited-captured',
   'history-visited',
   'history-not-visited',
   'history-captured',
@@ -27,11 +29,11 @@ describe('IITC IRIS portal highlighter registry', () => {
     expect(PORTAL_HIGHLIGHTER_REGISTRY.every((entry) => entry.label && entry.title)).toBe(true);
   });
 
-  it('normalizes persisted ids and old combined history ids', () => {
+  it('restores the original combined history ids from settings', () => {
     expect(isPortalHighlighterId('level-color')).toBe(true);
     expect(isPortalHighlighterId('missing')).toBe(false);
-    expect(normalizePortalHighlighterId('history-visited-captured')).toBe('history-visited');
-    expect(normalizePortalHighlighterId('history-not-visited-captured')).toBe('history-not-visited');
+    expect(normalizePortalHighlighterId('history-visited-captured')).toBe('history-visited-captured');
+    expect(normalizePortalHighlighterId('history-not-visited-captured')).toBe('history-not-visited-captured');
     expect(normalizePortalHighlighterId('missing')).toBe('none');
   });
 

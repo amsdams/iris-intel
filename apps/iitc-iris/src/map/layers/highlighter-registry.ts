@@ -10,6 +10,7 @@ export interface IitcIrisPortalHighlighterRegistryEntry {
   id: IitcIrisPortalHighlighterId;
   label: string;
   title: string;
+  legend?: string;
   levelFill?: boolean;
   healthFill?: boolean;
   getStyle?: (context: IitcIrisPortalHighlighterStyleContext) => Partial<CircleMarkerOptions>;
@@ -29,6 +30,27 @@ export const PORTAL_HIGHLIGHTER_REGISTRY: IitcIrisPortalHighlighterRegistryEntry
   {id: 'none', label: 'None', title: 'No portal highlighter'},
   {id: 'level-color', label: 'Level color', title: 'Color portal bodies by level', levelFill: true},
   {id: 'needs-recharge', label: 'Needs recharge', title: 'Color damaged portals by health', healthFill: true},
+  {
+    id: 'history-visited-captured',
+    label: 'Visited / captured',
+    title: 'Highlight visit and capture history together',
+    legend: 'Red means captured. Yellow means visited but not captured.',
+    getStyle: ({history}: IitcIrisPortalHighlighterStyleContext): Partial<CircleMarkerOptions> => {
+      if (history?.captured) return IITC_HISTORY_MARKED_STYLE;
+      return history?.visited ? IITC_HISTORY_SEMI_MARKED_STYLE : {};
+    },
+  },
+  {
+    id: 'history-not-visited-captured',
+    label: 'Not visited / captured',
+    title: 'Highlight visit and capture targets together',
+    legend: 'Red means not visited. Yellow means visited but not captured.',
+    getStyle: (context: IitcIrisPortalHighlighterStyleContext): Partial<CircleMarkerOptions> => {
+      const {history} = context;
+      if (!history?.visited) return getNegativeHistoryStyle(context, 'visited');
+      return history.captured ? {} : IITC_HISTORY_SEMI_MARKED_STYLE;
+    },
+  },
   {
     id: 'history-visited',
     label: 'Visited',
@@ -74,10 +96,7 @@ export function isPortalHighlighterId(value: unknown): value is IitcIrisPortalHi
 }
 
 export function normalizePortalHighlighterId(value: unknown): IitcIrisPortalHighlighterId {
-  if (isPortalHighlighterId(value)) return value;
-  if (value === 'history-visited-captured') return 'history-visited';
-  if (value === 'history-not-visited-captured') return 'history-not-visited';
-  return DEFAULT_HIGHLIGHTER_ID;
+  return isPortalHighlighterId(value) ? value : DEFAULT_HIGHLIGHTER_ID;
 }
 
 export function getPortalHighlighter(id: IitcIrisPortalHighlighterId): IitcIrisPortalHighlighterRegistryEntry {

@@ -7,6 +7,8 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 
 ## Unreleased
 
+- Show visited and captured portals together, or show both visit and capture targets, under Map → Layers → Portal highlighter.
+  Each combined mode includes a color legend.
 - Match IITC's capture, visit, and scout history highlighters when a map tile omits history. Portal Details can
   refine the highlight after selection.
 

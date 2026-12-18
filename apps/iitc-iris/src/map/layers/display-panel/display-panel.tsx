@@ -6,7 +6,7 @@ import {
   DETAIL_LAYER_TOGGLE_REGISTRY,
   type IitcIrisBooleanLayerSettingKey,
 } from '../layer-registry';
-import { PORTAL_HIGHLIGHTER_REGISTRY } from '../highlighter-registry';
+import {getPortalHighlighter, PORTAL_HIGHLIGHTER_REGISTRY} from '../highlighter-registry';
 import type {
   IitcIrisHighlighterSettings,
   IitcIrisLayerSettings,
@@ -53,6 +53,7 @@ export function IitcIrisDisplayPanel({
   setPortalInsights,
   toggleLayerSetting,
 }: IitcIrisDisplayPanelProps): h.JSX.Element {
+  const highlighterLegend = getPortalHighlighter(highlighterSettings.active).legend;
   const renderBooleanLayerCheckbox = ({ id, title }: BooleanLayerToggleEntry): h.JSX.Element => (
     <LayerChoice
       type="checkbox"
@@ -98,9 +99,11 @@ export function IitcIrisDisplayPanel({
         </div>
       </Section>
       <details className="iitc-iris-layer-secondary"><summary className="iitc-iris-section-summary">Portal highlighter</summary>
-        <div className="iitc-iris-layer-choice-grid" role="radiogroup" aria-label="Portal highlighter">
+        <div className="iitc-iris-layer-choice-grid" role="radiogroup" aria-label="Portal highlighter"
+          aria-describedby={highlighterLegend ? 'iitc-iris-highlighter-legend' : undefined}>
           {PORTAL_HIGHLIGHTER_OPTIONS.map(renderHighlighterRadio)}
         </div>
+        {highlighterLegend && <p className="iitc-iris-highlighter-legend" id="iitc-iris-highlighter-legend">{highlighterLegend}</p>}
       </details>
       <details className="iitc-iris-layer-secondary"><summary className="iitc-iris-section-summary">Detail overlays</summary>
         <div className="iitc-iris-layer-choice-grid" role="group" aria-label="Detail overlay layers">
