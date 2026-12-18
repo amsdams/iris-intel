@@ -105,6 +105,18 @@ Manual runs have a separate queue and produce unsigned test artifacts. Known doc
 skip artifact and signing jobs. Permanent Firefox installation requires Mozilla signing. Build Play AABs locally using
 the [Play readiness guide](docs/iitc-iris/plans/play-store-readiness.md).
 
+### Sign a Firefox release
+
+Generate credentials on [Mozilla's API credentials page](https://addons.mozilla.org/en-US/developers/addon/api/key/)
+with an account that can manage IITC IRIS. In GitHub, store the JWT issuer as the Actions secret
+`WEB_EXT_API_KEY` and the JWT secret as `WEB_EXT_API_SECRET`.
+
+After a new version is on `main`, run **Actions → Sign Firefox release → Run workflow** with that version.
+The workflow submits the XPI and matching sources to Mozilla for unlisted signing and uploads the signed XPI
+as the `iitc-iris-firefox-signed` Actions artifact. Use it for the numbered Firefox GitHub release.
+If the run times out waiting for review, check that version in Mozilla's Developer Hub and download the signed
+file there when it is available. Each version can only be submitted once.
+
 ## Dependency maintenance
 
 [Dependabot](.github/dependabot.yml) groups weekly npm/workspace and Android Gradle/wrapper updates, plus monthly
