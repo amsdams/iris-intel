@@ -1,7 +1,7 @@
 import type L from 'leaflet';
 import type {Layer as LeafletLayer} from 'leaflet';
 import type {IitcIrisRenderMutationLayerDiagnostics} from '../../messages';
-import type {IitcIrisEntityLayerIndex} from '../map-layers';
+import type {IitcIrisEntityLayerIndex} from '../leaflet/map-layers';
 
 export interface EntityLayerSync {
   addEntityRenderedLayer: (

@@ -5,7 +5,20 @@
     z-index: 0;
 }
 
+/* Keep marker stacking inside the canvas container and below sibling popups. */
+.iitc-iris-map.maplibregl-map > .maplibregl-canvas-container {
+    isolation: isolate;
+}
+
 /* user-location-pin */
+.maplibregl-marker.iitc-iris-maplibre-location-marker {
+    pointer-events: none;
+}
+
+.maplibregl-marker.iitc-iris-maplibre-portal-decoration {
+    pointer-events: none;
+}
+
 .iitc-iris-user-location-pin {
     position: relative;
     width: 22px;
@@ -38,3 +51,16 @@
 }
 
 /* map-controls */
+.iitc-iris-map .leaflet-top.leaflet-left,
+.iitc-iris-map .maplibregl-ctrl-top-left {
+    max-width: calc(100% - 56px);
+}
+
+.iitc-iris-map .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact {
+    box-sizing: border-box;
+    max-width: calc(100% - 20px);
+}
+
+.maplibregl-ctrl-group button.iitc-iris-map-camera-mode {
+    color: #25333d;
+}

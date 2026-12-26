@@ -57,7 +57,8 @@ describe('Mission overlay ownership', () => {
     expect(selectMissionWaypoint).toHaveBeenCalledOnce();
     const context = {};
     handlers[1].contextmenu(context);
-    expect(openMissionWaypointContext).toHaveBeenCalledWith(mission.waypoints[1], context);
+    expect(leaflet.DomEvent.stop).toHaveBeenLastCalledWith(context);
+    expect(openMissionWaypointContext).toHaveBeenCalledWith(mission.waypoints[1]);
   });
 
   it('clears old geometry, skips missing coordinates and routes navigation to the replacement map', () => {

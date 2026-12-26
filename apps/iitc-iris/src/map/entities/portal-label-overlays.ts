@@ -1,7 +1,7 @@
 import L, {type Layer as LeafletLayer, type Map as LeafletMap} from 'leaflet';
 import type {IitcIrisLayerSettings, IitcIrisPortalInsights, IitcIrisRenderPortal, IitcIrisRenderEntities} from '../../messages';
 import {IITC_TEAM_COLORS} from '../../iitc-colors';
-import {getLayerPane, type IitcIrisEntityLayerIndex, type IitcIrisMapLayers} from '../map-layers';
+import {getLayerPane, type IitcIrisEntityLayerIndex, type IitcIrisMapLayers} from '../leaflet/map-layers';
 import {getPortalLevel} from './portal-marker-style';
 import {getVisibleLevelLabelGuids as selectVisibleLevelLabels} from './portal-level-numbers';
 import {createPortalKeyCountCanvas, createPortalKeyCountLabel, createPortalLevelCanvas, createPortalLevelLabel} from './portal-label-canvas';

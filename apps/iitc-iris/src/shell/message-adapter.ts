@@ -195,7 +195,7 @@ export function handleIitcIrisContentMessage(
     actions.setEntityFetch((current) => ({...current, collision: true}));
   }
   if (message.type === IITC_IRIS_MESSAGES.pageReady) {
-    actions.setStatus('leaflet ready');
+    actions.setStatus('map ready');
     window.postMessage({type: IITC_IRIS_MESSAGES.commVisibility,
       commVisible: context.activeSidePanel === 'comm'} satisfies IitcIrisMessage, '*');
     window.postMessage({

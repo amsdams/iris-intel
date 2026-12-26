@@ -1,6 +1,6 @@
 # Project state and roadmap
 
-**State:** friends alpha, 0.6.1 on main. User accepted general APK/XPI use on 2026-11-18.
+**State:** friends alpha, 0.7.1 on main. The independent map backend work is in preparation for 0.8.0.
 `main` includes linked portal previews, local drawing actions in Portal Details, and Portal insights badges and filters.
 The changelog records the merged feature batches. Firefox Nightly feedback covered the watchlist and Machina display.
 Successful app builds from `main` publish to the rolling [latest release](https://github.com/amsdams/iris-intel/releases/tag/latest).
@@ -12,6 +12,10 @@ resolution. The maintainer accepted Search and Passcode keyboard actions on Andr
 backup, live COMM, and session recovery based on hands-on testing and the automated coverage review.
 
 ## Next
+
+- **MapLibre acceptance.** The standard builds have a saved opt-in MapLibre setting, with Leaflet as the default
+  and recovery path. Check live Locate permission, long sessions and dense vector basemaps before revisiting the default.
+  [Map renderer comparison](iitc-iris/plans/map-renderer-comparison.md#comparison-results)
 
 Collect feedback from other users before expanding portal analysis or standardizing tool switches across Customize.
 Keep major Preact/Vite/Vitest/TypeScript/Stylelint upgrades separate, including peer ranges and Leaflet's private

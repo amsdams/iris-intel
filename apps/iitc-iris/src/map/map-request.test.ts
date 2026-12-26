@@ -1,5 +1,4 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import type {Map as LeafletMap} from 'leaflet';
 import type {IitcGetEntitiesResponse, IitcRawGameEntity} from '@iris/iitc-core';
 import type {IitcIrisDataSourceSettings, IitcIrisRenderEntities} from '../messages';
 import {createIitcIrisMapLifetime} from './map-runtime-lifetime';
@@ -37,12 +36,7 @@ function setup(iitcMovementDelay = false, span = .00001, zoom = 16, isIdle = ():
   let center = {lat: 52.3730796, lng: 4.8924534};
   let source: IitcIrisDataSourceSettings = {mode: 'live'};
   let entities: IitcIrisRenderEntities | undefined;
-  const map = {
-    on: vi.fn(), off: vi.fn(), remove: vi.fn(),
-    getCenter: (): {lat: number; lng: number} => center, getZoom: (): number => zoom,
-    getBounds: (): {getSouth: () => number; getNorth: () => number; getWest: () => number; getEast: () => number} => ({getSouth: (): number => center.lat - span, getNorth: (): number => center.lat + span,
-      getWest: (): number => center.lng - span, getEast: (): number => center.lng + span}),
-  };
+  const map = {onRemove: (): (() => void) => vi.fn(), remove: vi.fn()};
   let lifetime = createIitcIrisMapLifetime(map, () => runtime.dispose());
   const fetchEndpoint = vi.fn<Options['fetchIitcEndpointText']>().mockImplementation(async (endpoint, init) =>
     textResponse(endpoint === 'getEntities' ? success(requestTiles(init)) : {result: {}}));
@@ -51,7 +45,10 @@ function setup(iitcMovementDelay = false, span = .00001, zoom = 16, isIdle = ():
   const clearAll = vi.fn();
   const history: Options['portalHistoryByGuid'] = new Map();
   const runtime = createMapRequest({
-    getMap: () => map as unknown as LeafletMap, getLifetime: () => lifetime,
+    getViewport: () => ({...center, zoom, bounds: {
+      south: center.lat - span, north: center.lat + span, west: center.lng - span, east: center.lng + span,
+    }}),
+    getZoom: () => zoom, getLifetime: () => lifetime,
     getDataSource: () => source, getLifecycleSettings: () => ({iitcMovementDelay}),
     isAuthRecoveryActive: () => false, isIdle, getEntities: () => entities, portalHistoryByGuid: history,
     fetchIitcEndpointText: fetchEndpoint, renderEntities, renderTileDebug: vi.fn(), clearAllRenderedLayers: clearAll,
@@ -148,6 +145,42 @@ describe('map request coordination', () => {
     expect(test.entityCalls()).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(test.entityCalls()).toHaveLength(2);
+  });
+
+  it('continues the remaining live refresh delay on a replacement map', async () => {
+    const original = setup();
+    const replacement = setup();
+    await original.runtime.refreshEntities();
+    await vi.advanceTimersByTimeAsync(5000);
+    const snapshot = original.runtime.getSnapshot();
+    const remaining = (snapshot.refresh?.dueAt ?? 0) - performance.now();
+    expect(remaining).toBeGreaterThan(1);
+    original.lifetime().dispose();
+    replacement.runtime.restoreSnapshot(snapshot);
+    replacement.runtime.resumeSnapshotRefresh(snapshot);
+    await vi.advanceTimersByTimeAsync(remaining - 1);
+    expect(replacement.entityCalls()).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(replacement.entityCalls()).toHaveLength(1);
+    expect(original.entityCalls()).toHaveLength(1);
+  });
+
+  it('restarts an interrupted viewport fetch on the replacement map', async () => {
+    const original = setup();
+    const replacement = setup();
+    const pending = deferred<Awaited<ReturnType<Options['fetchIitcEndpointText']>>>();
+    original.fetchEndpoint.mockReturnValueOnce(pending.promise);
+    const refresh = original.runtime.refreshEntities();
+    const snapshot = original.runtime.getSnapshot();
+    expect(snapshot.restartRefresh).toBe(true);
+    original.lifetime().dispose();
+    replacement.runtime.restoreSnapshot(snapshot);
+    replacement.runtime.resumeSnapshotRefresh(snapshot);
+    await vi.advanceTimersByTimeAsync(replacement.runtime.getMoveRefreshDelayMs());
+    expect(replacement.entityCalls()).toHaveLength(1);
+    pending.resolve(textResponse(success([])));
+    await refresh;
+    expect(original.renderEntities).not.toHaveBeenCalled();
   });
 
   it('cancels a periodic deadline during movement and does not refresh fixture data periodically', async () => {

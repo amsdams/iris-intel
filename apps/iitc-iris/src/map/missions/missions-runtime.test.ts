@@ -1,5 +1,4 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import type {Map as LeafletMap} from 'leaflet';
 import {createMissionsRuntime} from './missions-runtime';
 import type {IitcIrisMissionDetails, IitcIrisRequestDiagnostics} from '../../messages';
 
@@ -27,8 +26,7 @@ describe('Missions request and cache ownership', () => {
       setItem: (key: string, value: string): void => {storage.set(key, value);}}, postMessage: vi.fn()});
     portal = {guid: 'portal', title: 'Portal'};
     postIntelEndpoint = vi.fn<Options['postIntelEndpoint']>().mockResolvedValue(rows);
-    options = {getMap: (): ReturnType<Options['getMap']> => ({getBounds: () => ({getNorth: () => 53, getSouth: () => 52,
-      getWest: () => 4, getEast: () => 5}) as ReturnType<LeafletMap['getBounds']>}),
+    options = {getBounds: (): ReturnType<Options['getBounds']> => ({north: 53, south: 52, west: 4, east: 5}),
     getSelectedPortal: (): ReturnType<Options['getSelectedPortal']> => portal, postIntelEndpoint,
     getIitcRequestDiagnostics: (): IitcIrisRequestDiagnostics => ({}) as IitcIrisRequestDiagnostics,
     clearMissionOverlay: vi.fn(), renderMissionOverlay: vi.fn(), panToMissionStart: vi.fn()};

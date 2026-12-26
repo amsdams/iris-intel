@@ -97,4 +97,18 @@ describe('Player Tracker runtime ownership', () => {
     expect(runtime.getDiagnostics()).toMatchObject({players: 2, events: 2, visible: true});
   });
 
+  it('transfers history and deduplication to a replacement tracker', () => {
+    const runtime = createPlayerTrackerRuntime(options);
+    const first = message('Agent', 'first');
+    const second = message('Agent', 'second', 1000);
+    runtime.processPlayerTrackerCommMessages([first, second]);
+    const snapshot = runtime.snapshot();
+    runtime.dispose();
+    const replacement = createPlayerTrackerRuntime(options);
+    replacement.restore(snapshot);
+    replacement.processPlayerTrackerCommMessages([first, second]);
+    replacement.renderPlayerTracker();
+    expect(replacement.getDiagnostics()).toMatchObject({players: 1, events: 2, markers: 1, traces: 1});
+  });
+
 });

@@ -7,6 +7,13 @@ Earlier prototype entries record development/testing milestones; 0.5.0 aligns An
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-26
+
+- Switch between Leaflet Canvas and MapLibre GL under System → Customize → Map engine in the standard builds.
+  Leaflet starts by default. IRIS remembers the chosen renderer and basemap and carries over the viewport, selected
+  portal and drawings when switching engines.
+- Use MapLibre's 3D buildings, tilt and rotation, or choose Bright, Topo, Transit Light, Transit Dark and Explore
+  basemaps under System → Appearance in either engine.
 - Move the menu and panels to either side of wide screens under System → Appearance.
 - Show visited and captured portals together, or show both visit and capture targets, under Map → Layers → Portal highlighter.
   Each combined mode includes a color legend.

@@ -209,7 +209,9 @@ export interface IitcIrisLayerSettings {
   portalInsights?: IitcIrisPortalInsights;
 }
 
-export type IitcIrisBaseLayerId = 'osm' | 'openfreemap-dark' | 'openfreemap-positron';
+export type IitcIrisBaseLayerId =
+  'osm' | 'topo' | 'openfreemap-dark' | 'openfreemap-positron' | 'openfreemap-bright' |
+  'openfreemap-transit' | 'openfreemap-transit-dark' | 'openfreemap-explore';
 
 export type IitcIrisDataSourceSettings =
   | {mode: 'live'}

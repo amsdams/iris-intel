@@ -37,7 +37,8 @@ async function run(options = {}) {
         nodes.set('iitc-iris-root', {});
         nodes.set('iitc-iris-map', {});
         window.__iitcIrisPageRuntimeInitialized = true;
-        window.__iitcIrisMap = {};
+        if (options.maplibre) window.__iitcIrisMapLibre = {};
+        else window.__iitcIrisMap = {};
       }
       if (options.failAsset && element.href?.endsWith(options.failAsset)) element.onerror?.();
       else element.onload?.();
@@ -89,6 +90,13 @@ test('login pages and unrelated origins never receive IRIS assets or messages', 
     assert.equal(messages.length, 0);
     assert.equal(timers.size, 0);
   }
+});
+
+test('recognizes the standalone MapLibre runtime through the same Draw Tools probe', async () => {
+  const {window, messages} = await run({maplibre: true});
+  assert.match(window.probe, /^PASS:/);
+  assert.equal(window.__iitcIrisMap, undefined);
+  assert.equal(messages[0].message.drawToolsAction, 'requestStatus');
 });
 
 test('failed bundled CSS stops UI loading and exposes no raw error details', async () => {

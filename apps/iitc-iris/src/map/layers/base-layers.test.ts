@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {createBaseLayer} from './base-layers';
-import {normalizeBaseLayerId} from './base-layer-settings';
+import {normalizeBaseLayerId, openFreeMapStyle} from './base-layer-settings';
 import type {Map as LeafletMap} from 'leaflet';
 
 const mocks = vi.hoisted(() => ({tileLayer: vi.fn(), maplibreGL: vi.fn(), setWorkerUrl: vi.fn(),
@@ -29,8 +29,18 @@ describe('base map providers', () => {
     expect(mocks.maplibreGL).not.toHaveBeenCalled();
   });
 
-  it('loads the dark and light styles without keys or map gestures on the vector layer', () => {
-    for (const [id, style] of [['openfreemap-dark', 'dark'], ['openfreemap-positron', 'positron']] as const) {
+  it('uses an attributed raster layer for Topo and overzooms its tiles', () => {
+    createBaseLayer('topo', 'https://intel.ingress.com/__iris_android__/');
+    expect(mocks.tileLayer).toHaveBeenCalledWith('https://tile.openmaps.fr/opentopomap/{z}/{x}/{y}.png', {
+      maxZoom: 19, maxNativeZoom: 17, attribution: expect.stringMatching(/OpenTopoMap-R.*openmaps.fr\/donate.*OpenStreetMap/) as unknown,
+    });
+    expect(mocks.setWorkerUrl).not.toHaveBeenCalled();
+  });
+
+  it('loads OpenFreeMap styles without keys or map gestures on the vector layer', () => {
+    for (const [id, style] of [
+      ['openfreemap-dark', 'dark'], ['openfreemap-positron', 'positron'], ['openfreemap-bright', 'bright'],
+    ] as const) {
       createBaseLayer(id, 'https://intel.ingress.com/__iris_android__/');
       expect(mocks.maplibreGL).toHaveBeenLastCalledWith({
         style: `https://tiles.openfreemap.org/styles/${style}`,
@@ -46,10 +56,24 @@ describe('base map providers', () => {
     expect(mocks.setWorkerUrl).toHaveBeenCalledWith('moz-extension://iris/maplibre-worker.cjs');
   });
 
+  it.each([
+    ['openfreemap-transit', 'IRIS Transit'],
+    ['openfreemap-transit-dark', 'IRIS Transit Dark'],
+    ['openfreemap-explore', 'IRIS Explore'],
+  ] as const)('passes %s as a packaged OpenFreeMap style', (id, name) => {
+    const style = openFreeMapStyle(id);
+    expect(style).toMatchObject({name, sources: {openmaptiles: {url: 'https://tiles.openfreemap.org/planet'}}});
+    createBaseLayer(id, 'https://intel.ingress.com/__iris_android__/');
+    expect(mocks.maplibreGL).toHaveBeenLastCalledWith(expect.objectContaining({style, interactive: false}));
+    expect(normalizeBaseLayerId(id)).toBe(id);
+  });
+
   it('normalizes old provider selections and unknown values consistently', () => {
     expect(normalizeBaseLayerId('cartodb-dark-matter')).toBe('openfreemap-dark');
     expect(normalizeBaseLayerId('cartodb-positron')).toBe('openfreemap-positron');
     expect(normalizeBaseLayerId('osm')).toBe('osm');
+    expect(normalizeBaseLayerId('topo')).toBe('topo');
+    expect(normalizeBaseLayerId('openfreemap-bright')).toBe('openfreemap-bright');
     expect(normalizeBaseLayerId(null)).toBe('openfreemap-dark');
     expect(normalizeBaseLayerId('not-a-provider')).toBe('openfreemap-dark');
   });

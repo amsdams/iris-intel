@@ -1,5 +1,5 @@
 import L from 'leaflet';
-import {IitcIrisCanvas} from '../map-canvas';
+import {IitcIrisCanvas} from '../leaflet/map-canvas';
 
 export interface PortalImage {
   url: string;

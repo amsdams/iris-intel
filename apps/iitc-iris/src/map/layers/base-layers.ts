@@ -1,8 +1,10 @@
-import L, {type Layer, type Map as LeafletMap} from 'leaflet';
+import type {Layer, Map as LeafletMap} from 'leaflet';
 import {MaplibreGL} from '@maplibre/maplibre-gl-leaflet';
 import {setWorkerUrl} from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type {IitcIrisBaseLayerId} from '../../messages';
+import {createRasterBaseLayer} from './raster-base-layer';
+import {isRasterBasemap, openFreeMapStyle, OPENFREEMAP_ATTRIBUTION} from './base-layer-settings';
 
 // The binding assumes WebGL initialization succeeded in onRemove. Keep a failed
 // initialization removable through Leaflet's normal lifecycle, without private fields.
@@ -21,20 +23,15 @@ class OpenFreeMapLayer extends MaplibreGL {
 }
 
 export function createBaseLayer(id: IitcIrisBaseLayerId, assetBaseUrl: string): Layer {
-  if (id === 'osm') {
-    return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    });
-  }
+  if (isRasterBasemap(id)) return createRasterBaseLayer(id);
 
   // A standalone classic worker also works when the page runtime comes from an extension origin.
   setWorkerUrl(new URL(workerUrl, assetBaseUrl || window.location.href).href);
   return new OpenFreeMapLayer({
-    style: `https://tiles.openfreemap.org/styles/${id === 'openfreemap-dark' ? 'dark' : 'positron'}`,
+    style: openFreeMapStyle(id),
     interactive: false,
     attributionControl: {
-      customAttribution: '<a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      customAttribution: OPENFREEMAP_ATTRIBUTION,
     },
   });
 }

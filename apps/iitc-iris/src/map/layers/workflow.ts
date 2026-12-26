@@ -56,7 +56,7 @@ export function useLayerSettingsWorkflow(postMessage: (message: IitcIrisMessage)
     updateBaseLayerId(message.baseLayerId);
     if (message.baseLayerError) setBaseLayerNotice(message.baseLayerError === 'webgl'
       ? 'The map renderer could not recover. Switched to OpenStreetMap.'
-      : 'OpenFreeMap could not load. Switched to OpenStreetMap.');
+      : `${message.baseLayerRequestedId === 'topo' ? 'Topo' : 'OpenFreeMap'} could not load. Switched to OpenStreetMap.`);
   }, []);
   const [{layers: layerSettings, optionalTools}, setLayerPreferences] = useState(loadStoredLayerPreferences);
   const [highlighterSettings, setHighlighterSettings] = useState(loadStoredHighlighterSettings);

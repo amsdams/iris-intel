@@ -13,7 +13,12 @@ import '../../ui/shared/layer-toggle.css';
 const BASE_LAYER_OPTIONS: {id: IitcIrisBaseLayerId; label: string; title: string}[] = [
   {id: 'openfreemap-dark', label: 'OpenFreeMap Dark', title: 'OpenFreeMap Dark'},
   {id: 'openfreemap-positron', label: 'OpenFreeMap Light', title: 'OpenFreeMap Positron'},
+  {id: 'openfreemap-bright', label: 'OpenFreeMap Bright', title: 'OpenFreeMap Bright'},
+  {id: 'openfreemap-transit', label: 'Transit Light', title: 'OpenFreeMap Transit Light'},
+  {id: 'openfreemap-transit-dark', label: 'Transit Dark', title: 'OpenFreeMap Transit Dark'},
+  {id: 'openfreemap-explore', label: 'Explore', title: 'OpenFreeMap Explore'},
   {id: 'osm', label: 'OpenStreetMap', title: 'OpenStreetMap'},
+  {id: 'topo', label: 'Topo', title: 'OpenTopoMap-R'},
 ];
 
 export function AppearancePanel({uiTheme, setUiTheme, textSize, setTextSize, panelPosition, setPanelPosition,

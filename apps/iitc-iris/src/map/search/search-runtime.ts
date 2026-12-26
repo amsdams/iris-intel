@@ -1,4 +1,3 @@
-import L, {type Layer as LeafletLayer, type Map as LeafletMap} from 'leaflet';
 import {
   createIitcSearchErrorState, createIitcSearchIdleState, createIitcSearchLocalState, createIitcSearchSuccessState,
   getIitcLocalSearchResults, normalizeIitcNominatimResults, normalizeIitcSearchTerm, parseIitcSearchCoordinateResults,
@@ -6,24 +5,23 @@ import {
 } from '@iris/iitc-core';
 import {IITC_IRIS_MESSAGES, type IitcIrisMessage, type IitcIrisRenderPortal, type IitcIrisSearchResult, type IitcIrisSearchState} from '../../messages';
 import type {IitcIrisMapLifetime} from '../map-runtime-lifetime';
+import type {SearchMap, SearchOverlay} from './search-map';
 
 const SEARCH_AUTO_MIN_LENGTH = 3;
 const SEARCH_RESULT_ZOOM = 15;
 const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search?format=json&polygon_geojson=1&q=';
 
 interface SearchRuntimeOptions {
-  getMap: () => LeafletMap | undefined;
+  getMap: () => SearchMap | undefined;
   getLifetime: () => IitcIrisMapLifetime | undefined;
   getPortals: () => IitcIrisRenderPortal[];
   getPortalRadius: (level: number | undefined, isPlaceholder: boolean) => number;
   selectPortal: (portal: IitcIrisRenderPortal) => void;
-  clearLayers: () => void;
-  addLayer: (layer: LeafletLayer) => void;
-  pane: string;
+  overlay: SearchOverlay;
 }
 
 interface SearchRuntime {
-  bindMap: (map: LeafletMap) => void;
+  bindMap: (map: SearchMap) => void;
   runSearch: (term: string | undefined, confirmed?: boolean) => Promise<void>;
   clearSearch: () => void;
   cancelOnlineSearch: () => void;
@@ -34,20 +32,19 @@ interface SearchRuntime {
 
 /** Page-owned search state; requests are still bound to the current map lifetime. */
 export function createSearchRuntime({
-  getMap, getLifetime, getPortals, getPortalRadius, selectPortal, clearLayers, addLayer, pane,
+  getMap, getLifetime, getPortals, getPortalRadius, selectPortal, overlay,
 }: SearchRuntimeOptions): SearchRuntime {
   let latestSearchSequence = 0;
   let onlineSearch: {term: string; controller: AbortController} | undefined;
-  let navigationMap: LeafletMap | undefined;
+  let navigationMap: SearchMap | undefined;
   let zooming = false;
   let pendingSelection: IitcIrisSearchResult | undefined;
-  const toLatLng = (latE6: number, lngE6: number): [number, number] => [latE6 / 1_000_000, lngE6 / 1_000_000];
 
   function flushSelection(): void {
     const map = navigationMap;
     const lifetime = getLifetime();
     if (!map || !lifetime || !pendingSelection) return;
-    // Run after the current Leaflet event/frame finishes. Rapid selections coalesce.
+    // Run after the current map event/frame finishes. Rapid selections coalesce.
     lifetime.requestFrame(() => {
       if (lifetime.signal.aborted || navigationMap !== map || zooming || !pendingSelection) return;
       const result = pendingSelection;
@@ -72,7 +69,7 @@ export function createSearchRuntime({
     pendingSelection = undefined;
   }
 
-  function bindMap(map: LeafletMap): void {
+  function bindMap(map: SearchMap): void {
     invalidateSearch();
     navigationMap = map;
     map.on('zoomstart', onZoomStart);
@@ -93,7 +90,7 @@ export function createSearchRuntime({
     const lifetime = getLifetime();
     if (!lifetime) return [];
     const bounds = map.getBounds();
-    const viewbox = `&viewbox=${bounds.getWest()},${bounds.getSouth()},${bounds.getEast()},${bounds.getNorth()}`;
+    const viewbox = `&viewbox=${bounds.west},${bounds.south},${bounds.east},${bounds.north}`;
     const seen = new Set<string>();
     const results: IitcIrisSearchResult[] = [];
 
@@ -123,7 +120,7 @@ export function createSearchRuntime({
     latestSearchSequence += 1;
     const sequence = latestSearchSequence;
     abortOnlineSearch();
-    clearLayers();
+    overlay.clear();
 
     if (!searchTerm) {
       postSearchState(createIitcSearchIdleState(confirmed));
@@ -181,37 +178,23 @@ export function createSearchRuntime({
     latestSearchSequence += 1;
     abortOnlineSearch();
     pendingSelection = undefined;
-    clearLayers();
+    overlay.clear();
     postSearchState(createIitcSearchIdleState());
   }
 
   function previewSearchResult(result: IitcIrisSearchResult | undefined): void {
-    clearLayers();
+    overlay.clear();
     if (!result || result.type === 'empty') return;
     if (result.guid) {
       const portal = getPortals().find((candidate) => candidate.guid === result.guid);
       if (portal) {
-        const latLng = toLatLng(portal.latE6, portal.lngE6);
-        addLayer(L.circleMarker(latLng, {
-          pane,
-          radius: Math.max(10, getPortalRadius(portal.level, portal.isPlaceholder) + 4),
-          color: '#ff3b30',
-          fillColor: '#ff3b30',
-          fillOpacity: 0.18,
-          opacity: 0.9,
-          weight: 2,
-          interactive: false,
-        }));
+        overlay.drawPoint({lat: portal.latE6 / 1e6, lng: portal.lngE6 / 1e6},
+          Math.max(10, getPortalRadius(portal.level, portal.isPlaceholder) + 4), 0.18, 0.9);
         return;
       }
     }
-    if (result.bounds) {
-      const bounds = L.latLngBounds([result.bounds.south, result.bounds.west], [result.bounds.north, result.bounds.east]);
-      addLayer(createSearchResultLayer(result, bounds));
-      return;
-    }
-    if (typeof result.lat === 'number' && typeof result.lng === 'number') {
-      addLayer(createSearchResultLayer(result));
+    if (result.bounds || (typeof result.lat === 'number' && typeof result.lng === 'number')) {
+      overlay.drawResult(result);
     }
   }
 
@@ -225,78 +208,30 @@ export function createSearchRuntime({
     if (!result || result.type === 'empty') return;
     const map = getMap();
     if (!map) return;
-    clearLayers();
+    overlay.clear();
 
     if (result.guid) {
       const portal = getPortals().find((candidate) => candidate.guid === result.guid);
       if (portal) {
-        const latLng = toLatLng(portal.latE6, portal.lngE6);
-        map.setView(latLng, SEARCH_RESULT_ZOOM);
+        map.setView({lat: portal.latE6 / 1e6, lng: portal.lngE6 / 1e6}, SEARCH_RESULT_ZOOM);
         selectPortal(portal);
         return;
       }
     }
 
     if (result.bounds) {
-      const bounds = L.latLngBounds([result.bounds.south, result.bounds.west], [result.bounds.north, result.bounds.east]);
-      map.fitBounds(bounds, {maxZoom: SEARCH_RESULT_ZOOM});
-      addLayer(createSearchResultLayer(result, bounds));
+      map.fitBounds(result.bounds, SEARCH_RESULT_ZOOM);
+      overlay.drawResult(result);
       return;
     }
 
     if (typeof result.lat === 'number' && typeof result.lng === 'number') {
-      const latLng: [number, number] = [result.lat, result.lng];
-      map.setView(latLng, SEARCH_RESULT_ZOOM);
-      addLayer(L.circleMarker(latLng, {
-        pane,
-        radius: 8,
-        color: '#ff3b30',
-        fillColor: '#ff3b30',
-        fillOpacity: 0.24,
-        weight: 2,
-        interactive: false,
-      }));
+      const point = {lat: result.lat, lng: result.lng};
+      map.setView(point, SEARCH_RESULT_ZOOM);
+      overlay.drawPoint(point, 8, 0.24);
     }
   }
 
-  function createSearchResultLayer(result: IitcIrisSearchResult, bounds?: L.LatLngBounds): LeafletLayer {
-    const options: L.PathOptions = {
-      pane,
-      interactive: false,
-      color: '#ff3b30',
-      fill: false,
-      weight: 2,
-      opacity: 0.8,
-    };
-
-    if (result.geojson && typeof result.geojson === 'object') {
-      return L.geoJSON(result.geojson as GeoJSON.GeoJsonObject, {
-        ...options,
-        pointToLayer: (_feature, latLng) => L.marker(latLng, {
-          pane,
-          icon: L.divIcon({
-            className: 'iitc-iris-search-marker',
-            iconSize: [18, 18],
-            iconAnchor: [9, 9],
-          }),
-          title: result.title,
-          interactive: false,
-        }),
-      });
-    }
-
-    if (bounds) {
-      return L.rectangle(bounds, options);
-    }
-
-    const latLng: [number, number] = [result.lat ?? 0, result.lng ?? 0];
-    return L.circleMarker(latLng, {
-      ...options,
-      radius: 8,
-      fillColor: '#ff3b30',
-      fillOpacity: 0.24,
-    });
-  }
 
   return {bindMap, runSearch, clearSearch, cancelOnlineSearch, previewSearchResult, selectSearchResult, invalidateSearch};
 }

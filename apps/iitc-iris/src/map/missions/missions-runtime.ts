@@ -1,13 +1,12 @@
 import {createMissionCache, toMissionCacheSummary} from './mission-cache';
-import type {Map as LeafletMap} from 'leaflet';
 import {formatIitcMissionDuration, getIitcMissionBounds, parseIitcMissionDetailsResponse, parseIitcTopMissionsResponse,
-  type IitcMissionDetails as CoreIitcMissionDetails, type IitcMissionSummary as CoreIitcMissionSummary} from '@iris/iitc-core';
+  type IitcBounds, type IitcMissionDetails as CoreIitcMissionDetails, type IitcMissionSummary as CoreIitcMissionSummary} from '@iris/iitc-core';
 import {isIitcAuthError} from '../../intel/intel-request';
 import {IITC_IRIS_MESSAGES, type IitcIrisMessage, type IitcIrisMissionDetails, type IitcIrisMissionSource,
   type IitcIrisMissionSummary, type IitcIrisMissionsState, type IitcIrisRequestDiagnostics} from '../../messages';
 
 interface MissionsRuntimeOptions {
-  getMap: () => Pick<LeafletMap, 'getBounds'> | undefined;
+  getBounds: () => IitcBounds | undefined;
   getSelectedPortal: () => {guid?: string; title?: string};
   postIntelEndpoint: (endpoint: string, payload: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
   getIitcRequestDiagnostics: () => IitcIrisRequestDiagnostics;
@@ -108,14 +107,13 @@ export function createMissionsRuntime(options: MissionsRuntimeOptions): Missions
   }
 
   function getCurrentMissionBoundsPayload(): {northE6: number; southE6: number; westE6: number; eastE6: number} | undefined {
-    const map = options.getMap();
-    if (!map) return undefined;
-    const bounds = map.getBounds();
+    const bounds = options.getBounds();
+    if (!bounds) return undefined;
     return {
-      northE6: Math.round(bounds.getNorth() * 1_000_000),
-      southE6: Math.round(bounds.getSouth() * 1_000_000),
-      westE6: Math.round(bounds.getWest() * 1_000_000),
-      eastE6: Math.round(bounds.getEast() * 1_000_000),
+      northE6: Math.round(bounds.north * 1_000_000),
+      southE6: Math.round(bounds.south * 1_000_000),
+      westE6: Math.round(bounds.west * 1_000_000),
+      eastE6: Math.round(bounds.east * 1_000_000),
     };
   }
 

@@ -8,6 +8,7 @@ interface IntelRequestOptions {
 export interface IntelRequest {
   postIntelEndpoint: (endpoint: string, payload: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
   fetchIitcEndpointText: (endpoint: string, init: RequestInit, group?: string) => Promise<{response: Response; text: string}>;
+  fetchPageEndpointText: IntelRequest['fetchIitcEndpointText'];
 }
 
 export function getCsrfToken(): string {
@@ -62,6 +63,16 @@ export function createMissingCsrfError(endpoint: string): IntelAuthError {
 
 /** Keep authenticated requests and their diagnostics within the current map lifetime. */
 export function createIntelRequest({getLifetime, beginRequest}: IntelRequestOptions): IntelRequest {
+  async function fetchPageEndpointText(endpoint: string, init: RequestInit, group?: string): Promise<{response: Response; text: string}> {
+    const finish = beginRequest(endpoint, group);
+    try {
+      const response = await fetch(`/r/${endpoint}`, init);
+      return {response, text: await response.text()};
+    } finally {
+      finish();
+    }
+  }
+
   async function fetchIitcEndpointText(
     endpoint: string,
     init: RequestInit,
@@ -107,5 +118,5 @@ export function createIntelRequest({getLifetime, beginRequest}: IntelRequestOpti
     return parsed;
   }
 
-  return {fetchIitcEndpointText, postIntelEndpoint};
+  return {fetchIitcEndpointText, fetchPageEndpointText, postIntelEndpoint};
 }

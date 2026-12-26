@@ -1,15 +1,18 @@
 import L, {type Layer as LeafletLayer} from 'leaflet';
-import {getLayerPane} from './map-layers';
+import {getLayerPane} from './leaflet/map-layers';
+
+import type {UserLocation} from './user-location';
 
 export function createUserLocationOverlay(
   clearLayers: () => void,
   addLayer: (layer: LeafletLayer) => void,
-): (lat: number | undefined, lng: number | undefined, accuracy: number | undefined) => void {
-  function renderUserLocation(lat: number | undefined, lng: number | undefined, accuracy: number | undefined): void {
+): (location?: UserLocation) => void {
+  function renderUserLocation(location?: UserLocation): void {
     clearLayers();
-    if (typeof lat !== 'number' || typeof lng !== 'number') return;
+    if (!location) return;
+    const {lat, lng, accuracy} = location;
     const latLng: [number, number] = [lat, lng];
-    if (typeof accuracy === 'number' && Number.isFinite(accuracy) && accuracy > 0) {
+    if (accuracy !== undefined) {
       addLayer(L.circle(latLng, {
         radius: accuracy,
         color: '#65d9ff',

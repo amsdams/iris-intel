@@ -1,7 +1,8 @@
 import type {Layer as LeafletLayer, LayerGroup} from 'leaflet';
-import type {IitcIrisLayerSettings} from '../messages';
+import type {IitcIrisLayerSettings} from '../../messages';
 
-export type IitcIrisCoreLayerKey = 'fields' | 'links' | 'portals';
+import type {IitcIrisCoreLayerKey} from '../entities/entity-visibility';
+export type {IitcIrisCoreLayerKey} from '../entities/entity-visibility';
 export type IitcIrisEntityLayerIndex = Map<string, LeafletLayer[]>;
 export type IitcIrisLayerPaneKey = keyof IitcIrisLayerSettings | 'drawnItems' | 'selectedPortal' | 'selectedMapObject' | 'search' | 'missions' | 'userLocation';
 

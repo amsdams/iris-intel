@@ -1,8 +1,8 @@
 import {createCommTransport} from './comm-transport';
-import type {Map as LeafletMap} from 'leaflet';
 import {IITC_IRIS_MESSAGES, type IitcIrisCommState, type IitcIrisMessage, type IitcIrisRequestDiagnostics} from '../messages';
 import {extractVersion, isIitcAuthError, type IntelRequest} from '../intel/intel-request';
 import type {IitcIrisMapLifetime} from '../map/map-runtime-lifetime';
+import {getViewportCenterE6, type MapViewport} from '../map/map-backend';
 import {
   createIitcCommChannelData,
   hasIitcCommBoundsChanged, getIitcCommRefreshDelayMs,
@@ -20,11 +20,11 @@ import {
   matchesIitcCommPortal,
 } from '@iris/iitc-core';
 
-interface CommRuntimeOptions {
-  getMap: () => Pick<LeafletMap, 'getBounds'> & Partial<Pick<LeafletMap, 'getZoom'>> | undefined;
+export interface CommRuntimeOptions {
+  getViewport: () => MapViewport | undefined;
   getLifetime: () => Pick<IitcIrisMapLifetime, 'signal' | 'schedule' | 'cancelScheduled'> | undefined;
-  getMapCenterE6: () => {latE6: number; lngE6: number} | undefined;
   fetchIitcEndpointText: IntelRequest['fetchIitcEndpointText'];
+  fetchPageEndpointText?: IntelRequest['fetchIitcEndpointText'];
   getIitcRequestDiagnostics: () => IitcIrisRequestDiagnostics;
   onPublicMessages: (messages: IitcCommMessage[]) => void;
   isPublicChannelInterested?: () => boolean;
@@ -32,8 +32,9 @@ interface CommRuntimeOptions {
   isAuthRecoveryActive?: () => boolean;
 }
 
-interface CommRuntime {
+export interface CommRuntime {
   getState: () => IitcIrisCommState;
+  bindMap: (options: CommRuntimeOptions) => void;
   refreshComm: (tab?: IitcCommChannel, getOlderMsgs?: boolean) => Promise<void>;
   sendComm: (tab: IitcCommChannel, message: unknown) => Promise<void>;
   cancelActiveCommFetch: () => void;
@@ -52,10 +53,8 @@ export function normalizeCommTab(tab: unknown): IitcCommChannel {
 }
 
 /** Own channel buffers for the page lifetime; requests use the current map lifetime. */
-export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIitcEndpointText,
-  getIitcRequestDiagnostics, onPublicMessages, isPublicChannelInterested = (): boolean => false,
-  isIdle = (): boolean => false, isAuthRecoveryActive = (): boolean => false}: CommRuntimeOptions): CommRuntime {
-  const {fetchComm, postSendPlext} = createCommTransport(fetchIitcEndpointText);
+export function createCommRuntime(options: CommRuntimeOptions, pageOwned = false): CommRuntime {
+  const {fetchComm} = createCommTransport((endpoint, init, group) => options.fetchIitcEndpointText(endpoint, init, group));
   let activeChannel: IitcCommChannel | undefined;
   let refreshTimer: number | undefined;
   let refreshDueAt: number | undefined;
@@ -89,7 +88,7 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
   function cancelActiveCommFetch(): void {
     activeChannel = undefined;
     for (const [tab, request] of requests) {
-      if (tab === 'all' && isPublicChannelInterested() && !request.older) continue;
+      if (tab === 'all' && options.isPublicChannelInterested?.() && !request.older) continue;
       request.controller.abort();
       requests.delete(tab);
     }
@@ -101,19 +100,18 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
     window.postMessage({
       type: IITC_IRIS_MESSAGES.commStatus,
       comm: {...latestCommState, ...sendStates[latestCommState.tab]},
-      requestDiagnostics: getIitcRequestDiagnostics(),
+      requestDiagnostics: options.getIitcRequestDiagnostics(),
     } satisfies IitcIrisMessage, '*');
   }
 
   function getCurrentCommBounds(): NonNullable<IitcIrisCommState['bounds']> | undefined {
-    const map = getMap();
-    if (!map) return undefined;
-    const bounds = map.getBounds();
+    const bounds = options.getViewport()?.bounds;
+    if (!bounds) return undefined;
     const next = {
-      minLatE6: Math.round(bounds.getSouth() * 1_000_000),
-      minLngE6: Math.round(bounds.getWest() * 1_000_000),
-      maxLatE6: Math.round(bounds.getNorth() * 1_000_000),
-      maxLngE6: Math.round(bounds.getEast() * 1_000_000),
+      minLatE6: Math.round(bounds.south * 1_000_000),
+      minLngE6: Math.round(bounds.west * 1_000_000),
+      maxLatE6: Math.round(bounds.north * 1_000_000),
+      maxLngE6: Math.round(bounds.east * 1_000_000),
     };
     if (areaBounds && hasIitcCommBoundsChanged(areaBounds, next)) {
       areaGeneration += 1;
@@ -128,7 +126,7 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
         postCommState();
       }
       areaBounds = next;
-      onPublicMessages([]);
+      options.onPublicMessages([]);
     }
     areaBounds ??= next;
     return next;
@@ -168,10 +166,10 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
   }
 
   async function sendComm(tab: IitcCommChannel, message: unknown): Promise<void> {
-    const lifetime = getLifetime();
+    const lifetime = options.getLifetime();
     if (!lifetime) return;
     const text = typeof message === 'string' ? message : '';
-    const center = getMapCenterE6();
+    const center = getViewportCenterE6(options.getViewport());
     const payload = center ? genIitcCommSendPlextPostData({
       channel: tab,
       message: text,
@@ -186,6 +184,8 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
       return;
     }
 
+    const pageFetch = pageOwned ? options.fetchPageEndpointText : undefined;
+    const {postSendPlext} = createCommTransport(pageFetch ?? options.fetchIitcEndpointText);
     const abortController = new AbortController();
     sendStates[tab] = {sendStatus: 'sending', sendText: text.trim(), sendId: ++sendSequence};
     latestCommState = {...latestCommState, tab};
@@ -193,7 +193,7 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
 
     try {
       await postSendPlext(payload, abortController.signal);
-      lifetime.signal.throwIfAborted();
+      if (!pageFetch) lifetime.signal.throwIfAborted();
       sendStates[tab] = {...sendStates[tab], sendStatus: 'sent', sendError: undefined};
       if (latestCommState.tab === tab) {
         postCommState();
@@ -203,6 +203,7 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
         sendStates[tab] = {...sendStates[tab], sendStatus: 'error', sendError: 'Delivery was not confirmed. Check COMM before retrying.'};
+        if (pageFetch && latestCommState.tab === tab) postCommState();
         return;
       }
       sendStates[tab] = {...sendStates[tab], sendStatus: isIitcAuthError(error) ? 'auth' : 'error',
@@ -224,7 +225,7 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
   function interestedChannels(): Set<IitcCommChannel> {
     const channels = new Set<IitcCommChannel>();
     if (activeChannel) channels.add(activeChannel);
-    if (isPublicChannelInterested()) channels.add('all');
+    if (options.isPublicChannelInterested?.()) channels.add('all');
     return channels;
   }
 
@@ -239,8 +240,8 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
     scheduleRefresh(250);
   }
 
-  function scheduleRefresh(delayMs = getIitcCommRefreshDelayMs(getMap()?.getZoom?.() ?? 16)): void {
-    const lifetime = getLifetime();
+  function scheduleRefresh(delayMs = getIitcCommRefreshDelayMs(options.getViewport()?.zoom ?? 16)): void {
+    const lifetime = options.getLifetime();
     lifetime?.cancelScheduled(refreshTimer);
     refreshTimer = undefined;
     const interested = interestedChannels();
@@ -249,7 +250,7 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
       request.controller.abort();
       requests.delete(tab);
     }
-    if (!lifetime || lifetime.signal.aborted || authBlocked || isAuthRecoveryActive() || !interested.size) {
+    if (!lifetime || lifetime.signal.aborted || authBlocked || options.isAuthRecoveryActive?.() || !interested.size) {
       refreshDueAt = undefined;
       return;
     }
@@ -258,7 +259,7 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
     refreshTimer = lifetime.schedule(() => {
       refreshTimer = undefined;
       refreshDueAt = undefined;
-      if (isIdle() || isAuthRecoveryActive()) return;
+      if (options.isIdle?.() || options.isAuthRecoveryActive?.()) return;
       lastAutomaticRefresh = Date.now();
       scheduleRefresh();
       void Promise.all([...interestedChannels()].map(tab => requestChannel(tab, false, false)));
@@ -267,7 +268,7 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
 
   async function requestChannel(tab: IitcCommChannel, older: boolean, foreground: boolean): Promise<void> {
     const bounds = getCurrentCommBounds();
-    const lifetime = getLifetime();
+    const lifetime = options.getLifetime();
     if (!lifetime || lifetime.signal.aborted) return;
     const current = requests.get(tab);
     if (current && (current.older === older || !foreground)) return current.promise;
@@ -298,13 +299,13 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
         const response = await fetchComm(version, tab, bounds, commChannelsData[tab], older, controller.signal);
         controller.signal.throwIfAborted();
         lifetime.signal.throwIfAborted();
-        if (getLifetime()?.signal !== lifetime.signal || (tab !== 'alerts' && generation !== areaGeneration)) return;
+        if (options.getLifetime()?.signal !== lifetime.signal || (tab !== 'alerts' && generation !== areaGeneration)) return;
         const result = applyIitcCommResponse(response, commChannelsData[tab], older, ascending, tab);
         commChannelsData[tab] = result.channelData;
         if (tab === 'all') {
           const {guids, data} = result.channelData;
           const added = ascending ? guids.slice(guids.length - result.addedMessages) : guids.slice(0, result.addedMessages);
-          onPublicMessages(added.map(guid => data[guid]));
+          options.onPublicMessages(added.map(guid => data[guid]));
         }
         if (latestCommState.tab === tab) {
           latestCommState = {...createIitcCommSuccessState({channel: tab,
@@ -326,7 +327,7 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
       } finally {
         if (requests.get(tab) === entry) {
           requests.delete(tab);
-          if (getLifetime()?.signal === lifetime.signal && !lifetime.signal.aborted) scheduleRefresh();
+          if (options.getLifetime()?.signal === lifetime.signal && !lifetime.signal.aborted) scheduleRefresh();
         }
       }
     })();
@@ -347,7 +348,8 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
     await requestChannel(tab, getOlderMsgs, true);
   }
 
-  return {getState: () => ({...latestCommState, ...sendStates[latestCommState.tab]}), refreshComm, sendComm, cancelActiveCommFetch, scheduleRefresh, authRecoveryChanged,
+  return {bindMap: (next): void => { options = next; },
+    getState: () => ({...latestCommState, ...sendStates[latestCommState.tab]}), refreshComm, sendComm, cancelActiveCommFetch, scheduleRefresh, authRecoveryChanged,
     getPortalActivity: (portal): ReturnType<CommRuntime['getPortalActivity']> => {
       const messages = getIitcCommChannelMessages(commChannelsData.all).filter(message => message.public && !message.secure && message.auto)
         .map(toCommMessagePreview).filter(message => matchesIitcCommPortal(message, portal)).sort((a, b) => a.time - b.time || a.id.localeCompare(b.id));
@@ -366,7 +368,7 @@ export function createCommRuntime({getMap, getLifetime, getMapCenterE6, fetchIit
     },
     mapMoved: (): void => { getCurrentCommBounds(); scheduleRefresh(250); },
     dispose: (): void => {
-      getLifetime()?.cancelScheduled(refreshTimer);
+      options.getLifetime()?.cancelScheduled(refreshTimer);
       refreshTimer = undefined;
       refreshDueAt = undefined;
       for (const request of requests.values()) request.controller.abort();

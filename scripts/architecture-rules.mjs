@@ -27,7 +27,7 @@ function violation(filename, specifier, typeOnly) {
   if (!target || !isWithin(target, app) || isTest(source)) return;
   const module = withoutExtension(target);
   if (!/(?:-runtime|\/map-request|\/map-refresh-session|\/map-entity-transport|\/map-renderer|\/portal-label-overlays|\/portal-decoration-overlays)$/.test(module)) return;
-  if (source === `${app}page-map-runtime.ts`) return;
+  if ([`${app}page-map-runtime.ts`, `${app}page-maplibre-runtime.ts`].includes(source)) return;
   if (module !== `${app}page-map-runtime` && path.posix.dirname(source) === path.posix.dirname(target)) return;
   // Diagnostics and map settings describe injected owners without importing them at runtime.
   if (typeOnly && [`${app}map/map-diagnostics.ts`, `${app}map/map-settings-runtime.ts`].includes(source)) return;

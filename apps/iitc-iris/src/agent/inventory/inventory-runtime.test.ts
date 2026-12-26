@@ -64,6 +64,19 @@ describe('Inventory and shared subscription ownership', () => {
     expect(options.onInventoryChanged).toHaveBeenCalledTimes(2);
   });
 
+  it('hands accepted inventory to a replacement map runtime without fetching the keys again', async () => {
+    await runtime.refreshInventory();
+    const handoff = runtime.snapshot();
+    runtime.dispose();
+    post.mockClear();
+    const replacement = createInventoryRuntime(options);
+    replacement.restore(handoff);
+    expect(replacement.getPortalKeyCount('portal')).toBe(3);
+    expect(replacement.getPortalKeyCount('unknown')).toBe(0);
+    expect(replacement.getState()).toMatchObject({status: 'ready', portalKeysForSelectedPortal: {total: 3}});
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('shares concurrent subscription checks and notifies Agent before Inventory', async () => {
     const request = pending();
     post.mockReturnValue(request.promise);

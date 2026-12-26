@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {convertIitcGeodesicPoints} from './iitc-geodesic';
+import {convertIitcGeodesicPoints} from '../iitc-geodesic';
 
 describe('IITC Leaflet geodesic helpers', () => {
   it('keeps short north/south links as direct endpoints like IITC', () => {

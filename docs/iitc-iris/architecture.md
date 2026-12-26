@@ -16,9 +16,39 @@ The [porting doctrine](port-plan.md) owns behavioral reference/deviations; this 
   and credentials/version/CSRF stay in page-owned Intel transport. Endpoint-specific empty/error/auth handling remains explicit.
 - App assembly receives/adapts state; the page runtime composes current-map owners. Queue/cache sessions are pure;
   network/timers/render publication stay in their coordinator. Features read other owners through explicit callbacks.
+- `map/leaflet/` and `map/maplibre/` own the concrete map adapters and their camera and overlay integration. Feature
+  workflows stay in their feature directories and use typed camera and overlay contracts. Feature-specific Canvas
+  rendering keeps its existing owner under `map/entities/`.
 - Prefer direct typed owners and existing registries over a global store, generic dispatcher, activation engine or
   plugin framework without a concrete consumer. Menu placement, layer visibility and processing activation are separate.
   Layers control objects/visibility; highlighters restyle visible portal markers. Split features that do both.
+
+## Map renderer contracts
+
+- `MapBackend` owns camera commands, viewport events, and disposal. IRIS zoom uses a 256-pixel world at zoom zero.
+  Backends translate their native zoom and coordinates before reporting a viewport. The shared viewport workflow
+  handles cookies, URL state, UI updates, and Intel refresh. The map lifetime uses the adapter's removal subscription.
+- `MapContextPicker` takes local CSS pixel coordinates and returns a waypoint, portal, link, field, or map coordinate.
+  IRIS owns what a hit does. A renderer can use native feature queries or projected geometry. Settings and the current
+  entity snapshot decide which hits are eligible.
+- `MapEntityRenderer` accepts normalized snapshots and tile diagnostics. Selection, Draw Tools and Search have typed
+  overlay contracts for their own interactions. The workflow owns IDs, visibility, editing rules, and persistence.
+  The adapter owns its layers, drawing order, native objects, and resource cleanup.
+- Leaflet Canvas keeps its existing incremental layer reconciliation and pane ordering under the entity feature.
+  MapLibre's entity adapter creates GeoJSON snapshots for style sources and replays them after style reload. Its DOM
+  overlays handle features such as tracker popups and drawing markers. The remaining renderer differences to measure
+  include full source updates on MapLibre and Leaflet's projected hit testing on dense views.
+- Standard browser and Android packages include the engine selector and two lazily loaded runtime entries. Leaflet is
+  the default and the fallback when MapLibre fails to start or loses WebGL. Engine preference and basemap are stored
+  locally. The active viewport, selected portal and feature snapshots are handed over in memory. Tilt and bearing
+  belong to the MapLibre session.
+
+To evaluate a third renderer, implement these ports in an adapter directory, supply the existing shared feature
+workflows, and build the entry independently of the other engines. Register its ID and label in the comparison build
+and include its script, worker and assets in the relevant host packages. Run the same Portal Details, Draw Tools,
+filter, popup, camera and disposal tests on the third entry. Reuse the comparison handover and recovery checks before
+adding it to the comparison selector. A Leaflet entity renderer such as Glify would use the Leaflet camera and input
+adapters and needs a renderer comparison within that backend. [Map engine acceptance plan](plans/map-renderer-comparison.md#interaction-acceptance)
 
 The root minimatch override addresses a development-tool advisory. Reassess/remove it when upstream consumers adopt
 patched versions; past audit counts do not establish current security. Recheck the Leaflet private seam on upgrades.
@@ -55,6 +85,9 @@ patched versions; past audit counts do not establish current security. Recheck t
 - COMM has one interested-channel poller with shared public requests for visible channels/tracker. History/foreground
   completion must not postpone deadlines. Material mutually padded bounds changes reset local public/faction cursors
   and reject old-area replies; alerts/tracker history have separate lifetimes. Navigation/readiness synchronize interest.
+- The comparison page keeps one COMM runtime while swapping map engines. Reads use the active map lifetime. An outgoing
+  send keeps its page-owned transport and acknowledgement ID. Handover resumes the next Intel map refresh at its
+  existing deadline and replaces an interrupted viewport request with one for the current viewport.
 - Invalid envelopes/timestamps cannot change buffers/cursors. Drafts are per channel; late acknowledgments cannot erase
   newer text. Pending sends survive closure. Display filters never change raw public tracker input; portal activity
   subscribes to loaded data and adds no polling. COMM does not reconstruct authoritative map entities.

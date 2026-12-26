@@ -32,6 +32,11 @@ interface MapDiagnosticsOptions {
 
 const MAX_INTERACTION_UPDATE_DIAGNOSTICS = 10;
 
+export interface MapStatusSnapshot {
+  status: string;
+  diagnostics?: TileDiagnostics;
+}
+
 interface MapDiagnostics {
   postEntityStatus: (status: string, entities?: IitcIrisRenderEntities, tileDiagnostics?: TileDiagnostics) => void;
   repostLatestEntityStatus: () => void;
@@ -42,6 +47,7 @@ interface MapDiagnostics {
   scheduleInteractionFrameDiagnostics: (update: IitcIrisInteractionUpdateTimingDiagnostics, runtimeStartedAt: number,
     sentAt?: number, mirror?: IitcIrisLayerUpdateTimingDiagnostics) => void;
   recordLayerUpdateTiming: (layerUpdate: IitcIrisLayerUpdateTimingDiagnostics) => void;
+  snapshot: () => MapStatusSnapshot;
 }
 
 /** Retained page snapshots; frame callbacks still belong to the active map lifetime. */
@@ -338,5 +344,5 @@ export function createMapDiagnostics(options: MapDiagnosticsOptions): MapDiagnos
 
   return {postEntityStatus, repostLatestEntityStatus, getIitcRequestDiagnostics, beginIitcRequest,
     recordStaleGenerationCacheWarmTileKeys, recordInteractionUpdateDiagnostics, scheduleInteractionFrameDiagnostics,
-    recordLayerUpdateTiming};
+    recordLayerUpdateTiming, snapshot: () => ({status: latestEntityStatus, diagnostics: latestTileDiagnostics})};
 }

@@ -1,5 +1,5 @@
 import L, {type LatLngExpression, type PathOptions, type Polygon, type Polyline} from 'leaflet';
-import {convertIitcGeodesicPoints} from './iitc-geodesic';
+import {convertIitcGeodesicPoints} from '../iitc-geodesic';
 
 export interface IitcGeodesicOptions extends PathOptions {
   segmentsCoeff?: number;

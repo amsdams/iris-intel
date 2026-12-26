@@ -36,6 +36,7 @@ Open **System → About → Check for updates** to check your Android or browser
 <img src="site/screenshots/android-map.webp" alt="IRIS on Android showing portals, links, and control fields on a dark map" width="260" height="520">
 
 [See the Android and browser screenshot galleries](https://amsdams.github.io/iris-intel/#android-screenshots-heading).
+[See the MapLibre comparison screenshots](https://amsdams.github.io/iris-intel/#maplibre-screenshots-heading).
 The screenshots use sample Intel data.
 
 [Project website](https://amsdams.github.io/iris-intel/) · [Privacy policy](https://amsdams.github.io/iris-intel/privacy/) ·
@@ -55,9 +56,13 @@ Reload the extension after the watcher reports a completed build. See [Contribut
 one-off builds and the component workbench.
 Android builds use JDK 25 and the SDK described in the Android guide below.
 
+IRIS starts with Leaflet Canvas. Select **MapLibre GL** under **System → Customize → Map engine** for 3D buildings,
+tilt and rotation. IRIS remembers the engine and basemap. Choose Transit Light, Transit Dark, or Explore under
+**System → Appearance** in either engine. [Renderer testing and comparison](docs/iitc-iris/plans/map-renderer-comparison.md)
+
 | Location | Responsibility |
 | --- | --- |
-| `apps/iitc-iris/` | TypeScript/Preact UI, browser integration and Leaflet runtime. |
+| `apps/iitc-iris/` | TypeScript/Preact UI, browser integration and map runtimes. |
 | `packages/iitc-core/` | UI-independent parsing, geometry, request/cache planning and domain logic. |
 | `apps/android/` | Existing experimental WebView host; outside npm workspaces. |
 | `scripts/` | Build, release and Android tooling. |

@@ -7,6 +7,7 @@ interface MapArtifactRequest {
   fetchArtifactEntitiesForRender: (version: string, signal: AbortSignal, generation: number) => Promise<IitcRawGameEntity[]>;
   resetArtifactDiagnostics: (status?: string) => void;
   getDiagnostics: () => ArtifactFetchDiagnostics;
+  restoreDiagnostics: (diagnostics: ArtifactFetchDiagnostics) => void;
 }
 
 export function createMapArtifactRequest(
@@ -50,5 +51,6 @@ export function createMapArtifactRequest(
     }
   }
 
-  return {fetchArtifactEntitiesForRender, resetArtifactDiagnostics, getDiagnostics: (): ArtifactFetchDiagnostics => latestArtifactDiagnostics};
+  return {fetchArtifactEntitiesForRender, resetArtifactDiagnostics, getDiagnostics: (): ArtifactFetchDiagnostics => latestArtifactDiagnostics,
+    restoreDiagnostics(diagnostics): void { latestArtifactDiagnostics = diagnostics; }};
 }

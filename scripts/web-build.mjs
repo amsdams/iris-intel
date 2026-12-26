@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, watch, writeFileSync} from 'node:fs';
+import {copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, watch, writeFileSync} from 'node:fs';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
@@ -13,7 +13,13 @@ const inputPaths = [
   `${app}/vite.config.ts`, `${app}/vite.page-map.config.ts`, `${app}/copy-assets.cjs`, `${app}/tsconfig.json`,
   `${app}/src`, `${app}/assets`, 'packages/iitc-core/package.json', 'packages/iitc-core/tsconfig.json', 'packages/iitc-core/src',
 ];
-const requiredOutputs = ['content.js', 'page-map-runtime.js', 'maplibre-worker.cjs', 'iitc-iris.css',
+const mapOutputs = [
+  ['map-engine', 'page-map-runtime.js', 'page-map-runtime.js'],
+  ['leaflet-runtime', 'page-map-runtime.js', 'leaflet-runtime.js'],
+  ['maplibre-runtime', 'page-map-runtime.js', 'maplibre-runtime.js'],
+  ['maplibre-runtime', 'maplibre-worker.cjs', 'maplibre-worker.cjs'],
+];
+const requiredOutputs = ['content.js', ...mapOutputs.map(([, , output]) => output), 'iitc-iris.css',
   'leaflet.css', 'manifest.json', 'images', 'licenses'];
 const envNames = ['.env', '.env.local', '.env.production', '.env.production.local'];
 
@@ -75,14 +81,19 @@ export function buildWeb(directory = root) {
   rmSync(join(directory, stampPath), {force: true});
   const before = inputs(directory);
   rmSync(join(directory, app, 'dist'), {recursive: true, force: true});
+  const vite = join(directory, 'node_modules/vite/bin/vite.js');
+  const mapModes = [...new Set(mapOutputs.map(([mode]) => mode))];
   for (const args of [
-    [join(directory, 'node_modules/vite/bin/vite.js'), 'build'],
-    [join(directory, 'node_modules/vite/bin/vite.js'), 'build', '--config', 'vite.page-map.config.ts'],
+    [vite, 'build'],
+    ...mapModes.map(mode => [vite, 'build', '--config', 'vite.page-map.config.ts', '--mode', mode]),
     ['copy-assets.cjs'],
   ]) {
     const result = spawnSync(process.execPath, args, {cwd: join(directory, app), stdio: 'inherit'});
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(`Web build failed (${result.status ?? result.signal})`);
+  }
+  for (const [mode, entry, output] of mapOutputs) {
+    copyFileSync(join(directory, app, 'build', mode, entry), join(directory, app, 'dist', output));
   }
   recordWebBuild(directory, before);
 }

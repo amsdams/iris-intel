@@ -2,6 +2,7 @@ import {getIitcInventoryPortalKeyCount, parseIitcInventoryPortalLocation, parseI
 import {isIitcAuthError} from '../../intel/intel-request';
 import {IITC_IRIS_MESSAGES, type IitcIrisInventoryState, type IitcIrisMessage,
   type IitcIrisRequestDiagnostics, type IitcIrisSubscriptionState} from '../../messages';
+import type {InventorySnapshot} from './inventory-snapshot';
 
 interface InventoryRuntimeOptions {
   getSelectedPortal: () => {guid?: string; title?: string};
@@ -20,6 +21,8 @@ interface InventoryRuntime {
   selectedPortalChanged: () => void;
   cancelActiveInventoryFetch: () => void;
   dispose: () => void;
+  snapshot: () => InventorySnapshot;
+  restore: (snapshot: InventorySnapshot) => void;
 }
 
 export function createInventoryRuntime(options: InventoryRuntimeOptions): InventoryRuntime {
@@ -277,6 +280,20 @@ export function createInventoryRuntime(options: InventoryRuntimeOptions): Invent
     getState: () => latestInventoryState,
     getSubscriptionState: () => latestSubscriptionState,
     getPortalKeyCount, refreshInventory, refreshSubscriptionStatus, cancelActiveInventoryFetch,
+    snapshot: () => ({summary: latestInventorySummary, state: latestInventoryState, subscription: latestSubscriptionState}),
+    restore(snapshot): void {
+      latestInventorySummary = snapshot.summary;
+      keyCountsByGuid = new Map(snapshot.summary?.keyCounts.map(key => [key.portalGuid, key.count]));
+      latestSubscriptionState = snapshot.subscription.status === 'loading' ? {status: 'unknown'} : snapshot.subscription;
+      latestInventoryState = {...snapshot.state};
+      if (latestInventoryState.requestState === 'loading') {
+        latestInventoryState.status = snapshot.summary ? (snapshot.summary.rawItems ? 'ready' : 'empty') : 'idle';
+        latestInventoryState.requestState = snapshot.summary ? 'ready' : 'idle';
+        latestInventoryState.error = undefined;
+      }
+      refreshInventorySelectedPortalState();
+      postInventoryState();
+    },
     selectedPortalChanged: (): void => {
       refreshInventorySelectedPortalState();
       postInventoryState();

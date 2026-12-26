@@ -1,14 +1,15 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import type {Layer, Map as LeafletMap} from 'leaflet';
-import {IITC_DRAW_TOOLS_KEY_STORAGE, parseIitcDrawToolsLayer, type IitcDrawToolsItem} from '@iris/iitc-core';
-import type {IitcIrisMessage} from '../../messages';
+import type {Layer} from 'leaflet';
+import {IITC_DRAW_TOOLS_KEY_STORAGE, parseIitcDrawToolsLayer, type IitcDrawToolsItem, type IitcLatLng} from '@iris/iitc-core';
+import type {IitcIrisMessage, IitcIrisRenderEntities} from '../../messages';
 import {isDrawToolsCommand, type DrawToolsCommand} from '../../messages/draw-tools';
 import {DEFAULT_LAYER_SETTINGS} from '../layers/layer-registry';
 import {createDrawToolsRuntime} from './draw-tools-runtime';
+import {createLeafletDrawToolsOverlay} from '../leaflet/leaflet-draw-tools-overlay';
 
 const leaflet = vi.hoisted(() => ({marker: vi.fn(), circleMarker: vi.fn(), divIcon: vi.fn(), line: vi.fn()}));
 vi.mock('leaflet', () => ({default: leaflet}));
-vi.mock('../leaflet-geodesic', () => ({createIitcGeodesicPolyline: leaflet.line}));
+vi.mock('../leaflet/leaflet-geodesic', () => ({createIitcGeodesicPolyline: leaflet.line}));
 
 describe('Draw Tools runtime ownership', () => {
   let stored: string;
@@ -28,9 +29,9 @@ describe('Draw Tools runtime ownership', () => {
       setItem: (key: string, value: string) => { expect(key).toBe(IITC_DRAW_TOOLS_KEY_STORAGE); stored = value; },
     }});
     for (const factory of [leaflet.marker, leaflet.circleMarker, leaflet.line]) factory.mockReturnValue({});
-    runtime = createDrawToolsRuntime({getMap: () => ({}) as LeafletMap,
+    runtime = createDrawToolsRuntime({getMap: () => undefined,
       getEntities: () => undefined, getLayerSettings: () => settings, hasIncompletePortalData: () => false,
-      isLinkVisible: () => true, clearLayers, addLayer, pane: 'iitc-iris-drawnItems'});
+      isLinkVisible: () => true, overlay: createLeafletDrawToolsOverlay('iitc-iris-drawnItems', clearLayers, addLayer)});
   });
   afterEach(() => vi.unstubAllGlobals());
   const action = (message: DrawToolsCommand): void => {
@@ -121,5 +122,29 @@ describe('Draw Tools runtime ownership', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('snaps stored points through the active projection and excludes placeholders and out-of-view portals', () => {
+    const entities: IitcIrisRenderEntities = {generation: 1, links: [], fields: [], portals: [
+      {guid: 'placeholder', latE6: 52000000, lngE6: 4000000, team: 'N', isPlaceholder: true},
+      {guid: 'valid', latE6: 52010000, lngE6: 4000000, team: 'N', isPlaceholder: false},
+      {guid: 'outside', latE6: 51999000, lngE6: 4000000, team: 'N', isPlaceholder: false},
+    ]};
+    runtime = createDrawToolsRuntime({
+      getMap: () => ({
+        contains: ({lat}): boolean => lat >= 52,
+        project: ({lat, lng}): {x: number; y: number} => ({x: lng, y: lat}),
+        unproject: ({x, y}): IitcLatLng => ({lat: y, lng: x}),
+        distance: (start, end): number => Math.hypot(start.lat - end.lat, start.lng - end.lng),
+      }),
+      getEntities: () => entities, getLayerSettings: () => settings, hasIncompletePortalData: () => false,
+      isLinkVisible: () => true, overlay: createLeafletDrawToolsOverlay('iitc-iris-drawnItems', clearLayers, addLayer),
+    });
+    action({drawToolsAction: 'snapToPortals'});
+    expect(parseIitcDrawToolsLayer(stored)).toMatchObject([
+      {type: 'circle', latLng: {lat: 51, lng: 3}},
+      {type: 'marker', latLng: {lat: 52.01, lng: 4}, label: 'Original'},
+    ]);
+    expect(postMessage.mock.lastCall?.[0].drawToolsStatusText).toBe('snap tested 1, moved 1');
   });
 });

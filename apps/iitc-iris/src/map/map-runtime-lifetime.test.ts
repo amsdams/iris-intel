@@ -1,14 +1,16 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import type {Map as LeafletMap} from 'leaflet';
-import {createIitcIrisMapLifetime} from './map-runtime-lifetime';
+import type {MapBackend} from './map-backend';
+import {createIitcIrisMapLifetime, disposeMapResources} from './map-runtime-lifetime';
 
-function createMap(): Pick<LeafletMap, 'on' | 'off' | 'remove'> {
+function createMap(): Pick<MapBackend, 'onRemove' | 'remove'> {
   const events = new EventTarget();
   return {
-    on: vi.fn((name: string, callback: EventListener) => events.addEventListener(name, callback)),
-    off: vi.fn((name: string, callback: EventListener) => events.removeEventListener(name, callback)),
-    remove: vi.fn(() => events.dispatchEvent(new Event('unload'))),
-  } as unknown as Pick<LeafletMap, 'on' | 'off' | 'remove'>;
+    onRemove(listener): () => void {
+      events.addEventListener('remove', listener);
+      return (): void => events.removeEventListener('remove', listener);
+    },
+    remove: vi.fn(() => { events.dispatchEvent(new Event('remove')); }),
+  };
 }
 
 describe('map runtime lifetime', () => {
@@ -64,6 +66,18 @@ describe('map runtime lifetime', () => {
     expect(callback).not.toHaveBeenCalled();
     expect(lifetime.schedule(callback, 0)).toBeUndefined();
     expect(lifetime.requestFrame(callback)).toBeUndefined();
+  });
+
+  it('runs remaining cleanup and removes the map after a cleanup throws', () => {
+    const map = createMap();
+    const cleanup = vi.fn();
+    const lifetime = createIitcIrisMapLifetime(map, () => disposeMapResources(() => {
+      throw new Error('cleanup failed');
+    }, cleanup));
+    expect(() => lifetime.dispose()).toThrow('cleanup failed');
+    lifetime.dispose();
+    expect(cleanup).toHaveBeenCalledOnce();
+    expect(map.remove).toHaveBeenCalledOnce();
   });
 
   it('cancels an individual scheduled refresh without stopping the map', () => {

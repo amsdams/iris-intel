@@ -1,5 +1,5 @@
 import {createMapArtifactRequest} from './map-artifact-request';
-import type {Map as LeafletMap} from 'leaflet';
+import type {MapEntityRenderer, MapViewport} from './map-backend';
 import {
   classifyIitcTileDiagnostics,
   createIitcResponseBucketDiagnostics,
@@ -30,8 +30,9 @@ const IITC_MOVE_REFRESH_DELAY_MS = 400;
 const IITC_DOWNLOAD_DELAY_MS = 1000;
 const ENABLE_STALE_GENERATION_CACHE_WARMING = false;
 
-interface MapRequestOptions {
-  getMap: () => Pick<LeafletMap, 'getBounds' | 'getCenter' | 'getZoom'> | undefined;
+interface MapRequestOptions extends MapEntityRenderer {
+  getViewport: () => MapViewport | undefined;
+  getZoom: () => number | undefined;
   getLifetime: () => IitcIrisMapLifetime | undefined;
   getDataSource: () => IitcIrisDataSourceSettings;
   getLifecycleSettings: () => IitcIrisLifecycleSettings;
@@ -40,17 +41,16 @@ interface MapRequestOptions {
   getEntities: () => IitcIrisRenderEntities | undefined;
   portalHistoryByGuid: Map<string, NonNullable<IitcIrisRenderPortal['history']>>;
   fetchIitcEndpointText: IntelRequest['fetchIitcEndpointText'];
-  renderEntities: (entities: IitcIrisRenderEntities) => void;
-  renderTileDebug: (plan: IitcMapDataPlan, response: IitcGetEntitiesResponse) => void;
-  clearAllRenderedLayers: () => void;
   postEntityStatus: (status: string, entities?: IitcIrisRenderEntities, diagnostics?: TileDiagnostics, authRequired?: boolean) => void;
   recordStaleGenerationCacheWarmTileKeys: (tileKeys: string[]) => void;
 }
 
-interface MapRequestSnapshot {
+export interface MapRequestSnapshot {
   plan: IitcMapDataPlan | undefined;
   response: IitcGetEntitiesResponse | undefined;
   artifacts: ArtifactFetchDiagnostics;
+  refresh?: {dueAt: number; periodic: boolean};
+  restartRefresh: boolean;
 }
 
 interface MapRequest {
@@ -65,11 +65,13 @@ interface MapRequest {
   resetForDataSourceChange: () => void;
   dispose: () => void;
   getSnapshot: () => MapRequestSnapshot;
+  restoreSnapshot: (snapshot: MapRequestSnapshot) => void;
+  resumeSnapshotRefresh: (snapshot: MapRequestSnapshot) => void;
 }
 
 /** Coordinate existing IITC-shaped cache, tile/refill/render queues and generation ownership. */
 export function createMapRequest({
-  getMap, getLifetime, getDataSource, getLifecycleSettings, isAuthRecoveryActive, isIdle = (): boolean => false, getEntities, portalHistoryByGuid,
+  getViewport, getZoom, getLifetime, getDataSource, getLifecycleSettings, isAuthRecoveryActive, isIdle = (): boolean => false, getEntities, portalHistoryByGuid,
   fetchIitcEndpointText, renderEntities, renderTileDebug, clearAllRenderedLayers, postEntityStatus,
   recordStaleGenerationCacheWarmTileKeys,
 }: MapRequestOptions): MapRequest {
@@ -80,8 +82,8 @@ export function createMapRequest({
   let latestWantedTileKeys = new Set<string>();
   let activeMapDataRefreshBridge: ActiveMapDataRefreshBridge | undefined;
   const mapDataCache = new IitcDataCache<IitcMapTilePayload>();
-  let refreshTimer: number | undefined;
-  let periodicTimer: number | undefined;
+  let scheduledRefresh: {timer: number; dueAt: number; periodic: boolean} | undefined;
+  let inFlightGeneration: number | undefined;
   let mapMoveInProgress = false;
   let currentFetchAbortController: AbortController | undefined;
   interface ActiveMapDataRefreshBridge {
@@ -98,17 +100,10 @@ export function createMapRequest({
   }
 
   function createPlanFromMap(): IitcMapDataPlan | null {
-    const map = getMap();
-    if (!map) return null;
-
-    const center = map.getCenter();
-    const bounds = map.getBounds();
-    return createIitcMapDataPlan({
-      south: bounds.getSouth(),
-      west: bounds.getWest(),
-      north: bounds.getNorth(),
-      east: bounds.getEast(),
-    }, {lat: center.lat, lng: center.lng}, map.getZoom(), {
+    const viewport = getViewport();
+    if (!viewport) return null;
+    const {bounds, lat, lng, zoom} = viewport;
+    return createIitcMapDataPlan(bounds, {lat, lng}, zoom, {
       boundsPaddingRatio: REQUEST_BOUNDS_PADDING_RATIO,
     });
   }
@@ -168,20 +163,44 @@ export function createMapRequest({
     return getLifecycleSettings().iitcMovementDelay ? IITC_DOWNLOAD_DELAY_MS : FAST_DOWNLOAD_DELAY_MS;
   }
 
-  function scheduleEntityRefresh(delayMs = FAST_MOVE_REFRESH_DELAY_MS): void {
-    const dataSource = getDataSource();
-    getLifetime()?.cancelScheduled(refreshTimer);
-    getLifetime()?.cancelScheduled(periodicTimer);
-    if (isAuthRecoveryActive() && dataSource.mode === 'live') return;
-    refreshTimer = getLifetime()?.schedule(() => {
+  function cancelScheduledRefresh(): void {
+    getLifetime()?.cancelScheduled(scheduledRefresh?.timer);
+    scheduledRefresh = undefined;
+  }
+
+  function scheduleRefresh(delayMs: number, periodic: boolean): void {
+    cancelScheduledRefresh();
+    if (isAuthRecoveryActive() && getDataSource().mode === 'live') return;
+    const timer = getLifetime()?.schedule(() => {
+      scheduledRefresh = undefined;
+      if (periodic && (isIdle() || isAuthRecoveryActive() || mapMoveInProgress)) return;
+      if (periodic) latestRequestKey = '';
       void refreshEntities();
     }, delayMs);
+    if (timer !== undefined) scheduledRefresh = {timer, dueAt: performance.now() + delayMs, periodic};
+  }
+
+  function scheduleEntityRefresh(delayMs = FAST_MOVE_REFRESH_DELAY_MS): void {
+    scheduleRefresh(delayMs, false);
+  }
+
+  function resumeSnapshotRefresh(snapshot: MapRequestSnapshot): void {
+    const currentTiles = createPlanFromMap()?.tileKeys;
+    const restoredTiles = snapshot.plan?.tileKeys;
+    if (snapshot.restartRefresh || (restoredTiles && currentTiles?.join('|') !== restoredTiles.join('|'))) {
+      scheduleEntityRefresh(getMoveRefreshDelayMs());
+    } else if (snapshot.refresh) {
+      scheduleRefresh(Math.max(0, snapshot.refresh.dueAt - performance.now()), snapshot.refresh.periodic);
+    } else if (getDataSource().mode === 'live') {
+      scheduleRefresh(getIitcMapRefreshDelayMs(getZoom() ?? 11, 0), true);
+    }
   }
 
   async function refreshEntities(): Promise<void> {
     const dataSource = getDataSource();
     const refreshStartTime = performance.now();
     let generation = latestFetchGeneration;
+    let ownsGeneration = false;
     let abortController: AbortController | undefined;
     let authError = false;
     try {
@@ -197,6 +216,8 @@ export function createMapRequest({
 
       generation = latestFetchGeneration + 1;
       latestFetchGeneration = generation;
+      inFlightGeneration = generation;
+      ownsGeneration = true;
 
       if (dataSource.mode === 'fixture') {
         artifacts.resetArtifactDiagnostics('fixture-disabled');
@@ -434,26 +455,20 @@ export function createMapRequest({
       clearAllRenderedLayers();
       postEntityStatus(error instanceof Error ? error.message : String(error), undefined, undefined, authError);
     } finally {
+      if (ownsGeneration && inFlightGeneration === generation) inFlightGeneration = undefined;
       const lifetime = getLifetime();
       if (generation === latestFetchGeneration && dataSource.mode === 'live' && !mapMoveInProgress && !currentFetchAbortController && !authError &&
         lifetime && !lifetime.signal.aborted && !isAuthRecoveryActive()) {
-        lifetime.cancelScheduled(periodicTimer);
-        periodicTimer = lifetime.schedule(() => {
-          periodicTimer = undefined;
-          if (isIdle() || isAuthRecoveryActive() || mapMoveInProgress) return;
-          latestRequestKey = '';
-          void refreshEntities();
-        }, getIitcMapRefreshDelayMs(getMap()?.getZoom() ?? 11, performance.now() - refreshStartTime));
+        if (!scheduledRefresh || scheduledRefresh.periodic) {
+          scheduleRefresh(getIitcMapRefreshDelayMs(getZoom() ?? 11, performance.now() - refreshStartTime), true);
+        }
       }
     }
   }
 
   return {
     refreshEntities, scheduleEntityRefresh, cancelActiveEntityFetch, getMoveRefreshDelayMs,
-    cancelScheduledRefresh: (): void => {
-      getLifetime()?.cancelScheduled(refreshTimer);
-      getLifetime()?.cancelScheduled(periodicTimer);
-    },
+    cancelScheduledRefresh, resumeSnapshotRefresh,
     resumeRefresh: (): void => {
       if (getDataSource().mode !== 'live' || isAuthRecoveryActive() || currentFetchAbortController) return;
       latestRequestKey = '';
@@ -464,8 +479,7 @@ export function createMapRequest({
       latestFetchGeneration += 1;
       latestRequestKey = '';
       latestWantedTileKeys = new Set();
-      getLifetime()?.cancelScheduled(refreshTimer);
-      getLifetime()?.cancelScheduled(periodicTimer);
+      cancelScheduledRefresh();
     },
     mapMoveEnd: (): void => {
       mapMoveInProgress = false;
@@ -473,24 +487,30 @@ export function createMapRequest({
       latestRequestKey = '';
     },
     resetForDataSourceChange: (): void => {
-      getLifetime()?.cancelScheduled(periodicTimer);
+      cancelScheduledRefresh();
       latestFetchGeneration += 1;
       latestRequestKey = '';
       cancelActiveEntityFetch();
     },
     dispose: (): void => {
-      getLifetime()?.cancelScheduled(periodicTimer);
+      cancelScheduledRefresh();
       cancelActiveEntityFetch();
       latestFetchGeneration += 1;
       latestRequestKey = '';
       latestWantedTileKeys.clear();
       activeMapDataRefreshBridge = undefined;
-      refreshTimer = undefined;
-      periodicTimer = undefined;
+      inFlightGeneration = undefined;
       mapMoveInProgress = false;
       latestPlan = undefined;
       latestResponse = undefined;
     },
-    getSnapshot: (): MapRequestSnapshot => ({plan: latestPlan, response: latestResponse, artifacts: artifacts.getDiagnostics()}),
+    getSnapshot: (): MapRequestSnapshot => ({plan: latestPlan, response: latestResponse, artifacts: artifacts.getDiagnostics(),
+      refresh: scheduledRefresh && {dueAt: scheduledRefresh.dueAt, periodic: scheduledRefresh.periodic},
+      restartRefresh: inFlightGeneration !== undefined || mapMoveInProgress}),
+    restoreSnapshot: (snapshot): void => {
+      latestPlan = snapshot.plan;
+      latestResponse = snapshot.response;
+      artifacts.restoreDiagnostics(snapshot.artifacts);
+    },
   };
 }
