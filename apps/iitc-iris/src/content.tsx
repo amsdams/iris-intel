@@ -462,7 +462,7 @@ function App(): h.JSX.Element {
         redeemPasscodeAction(passcodeState, passcode, setPasscodeDraft, postIitcMessage);
       },
       retryMapFetch: (): void => {
-        postIitcMessage(buildDataSourceSettingsMessage(dataSource));
+        postIitcMessage({...buildDataSourceSettingsMessage(dataSource), refreshMapData: true});
       },
     });
   };

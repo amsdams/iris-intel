@@ -438,7 +438,7 @@ function onMessage(event: MessageEvent<IitcIrisMessage>): void {
       break;
     case messages.dataSourceSettings:
       if (message.dataSource) {
-        if (window.__registerIrisMapEngine && sameMapDataSource(dataSource, message.dataSource)) break;
+        if (!message.refreshMapData && window.__registerIrisMapEngine && sameMapDataSource(dataSource, message.dataSource)) break;
         dataSource = message.dataSource;
         requests.resetForDataSourceChange();
         userLocation = undefined;

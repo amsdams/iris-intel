@@ -191,6 +191,7 @@ interface IitcIrisMessageFields {
   baseLayerRequestedId?: IitcIrisBaseLayerId;
   baseLayerError?: IitcIrisBaseLayerError;
   dataSource?: IitcIrisDataSourceSettings;
+  refreshMapData?: boolean;
   lifecycleSettings?: IitcIrisLifecycleSettings;
   renderPolicy?: IitcIrisRenderPolicy;
   selectedPortal?: IitcIrisSelectedPortal | null;

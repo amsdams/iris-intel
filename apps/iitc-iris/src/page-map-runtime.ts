@@ -488,7 +488,7 @@ function handleMessage(event: MessageEvent<IitcIrisMessage>): void {
     setBaseLayer(event.data.baseLayerId);
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.dataSourceSettings && event.data.dataSource) {
-    if (import.meta.env.MODE === 'leaflet-runtime' && window.__registerIrisMapEngine &&
+    if (!event.data.refreshMapData && import.meta.env.MODE === 'leaflet-runtime' && window.__registerIrisMapEngine &&
         sameMapDataSource(dataSource, event.data.dataSource)) return;
     dataSource = event.data.dataSource;
     mapRequests.resetForDataSourceChange();
