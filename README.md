@@ -1,7 +1,7 @@
 # IRIS — Ingress Intel map for Android and browsers
 
-IRIS (Ingress Reconnaissance & Intelligence System) is an independent, open-source Ingress Intel map for Android
-and browser extensions. It integrates a focused set of Intel and planning tools into one interface designed for small screens.
+IRIS (Ingress Reconnaissance & Intelligence System) is an independent, open-source Ingress Intel map for Android,
+Chrome and Firefox. It integrates Intel and planning tools into one interface designed for small screens.
 It is based on IITC-CE, with an independent mobile interface.
 It is a friends alpha, unaffiliated with Niantic. Arbitrary IITC plugin compatibility, a native iOS app and broad
 Play distribution are outside the current scope. Android sign-in uses an experimental WebView workaround.
@@ -16,11 +16,17 @@ Play distribution are outside the current scope. Android sign-in uses an experim
 
 [View rolling release notes](https://github.com/amsdams/iris-intel/releases/tag/latest)
 
-Open `https://intel.ingress.com/` after loading the extension. IRIS provides portal details, directions/sharing,
-missions, inventory, regional scores, COMM, player activity, drawn links/markers and viewport analysis.
-It uses live Intel with OSM/OpenFreeMap base maps; UI theme and text size are independent preferences.
+Open `https://intel.ingress.com/` after loading the extension.
 Open **System → About → Check for updates** to check your Android or browser build against the rolling release.
 
+## Ingress Intel and planning tools
+
+IRIS provides Portal Details, directions and sharing, missions, inventory, regional scores, COMM, Player Tracker, Draw Tools
+and viewport analysis. UI theme and text size are independent of the basemap.
+
+- Start with **Leaflet Canvas** or switch to **MapLibre GL** under **System → Customize → Map engine** for 3D buildings,
+  tilt and rotation. IRIS remembers the engine and basemap. Choose OpenStreetMap, OpenFreeMap Bright, Topo, Transit Light,
+  Transit Dark or Explore under **System → Appearance** in either engine.
 - In **Agent → Inventory**, search loaded portal keys, sort by distance from the map center, and see loose and capsule counts.
 - In **Map → Controls → Saved places**, save named views and bookmark selected portals on this device.
 - In **Map → Layers → Portal insights**, show badges for loaded links, anchored fields, or estimated AP, and filter
@@ -56,9 +62,7 @@ Reload the extension after the watcher reports a completed build. See [Contribut
 one-off builds and the component workbench.
 Android builds use JDK 25 and the SDK described in the Android guide below.
 
-IRIS starts with Leaflet Canvas. Select **MapLibre GL** under **System → Customize → Map engine** for 3D buildings,
-tilt and rotation. IRIS remembers the engine and basemap. Choose Transit Light, Transit Dark, or Explore under
-**System → Appearance** in either engine. [Renderer testing and comparison](docs/iitc-iris/plans/map-renderer-comparison.md)
+[Renderer testing and comparison](docs/iitc-iris/plans/map-renderer-comparison.md) covers both engines and the Android fixture.
 
 | Location | Responsibility |
 | --- | --- |
