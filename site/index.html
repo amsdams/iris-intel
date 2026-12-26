@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IRIS — Ingress Intel map for Android and browsers</title>
-  <meta name="description" content="IRIS is an independent, open-source Ingress Intel map for Android and browsers. Explore portals, plan links and read COMM with tools designed for smaller screens.">
+  <meta name="description" content="Open-source Ingress Intel map for Android, Chrome and Firefox with Portal Details, Draw Tools, COMM, Player Tracker and MapLibre 3D buildings.">
   <link rel="canonical" href="https://amsdams.github.io/iris-intel/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#123542">
   <meta property="og:title" content="IRIS — Ingress Intel map for Android and browsers">
-  <meta property="og:description" content="IRIS is an independent, open-source Ingress Intel map for Android and browsers. Explore portals, plan links and read COMM with tools designed for smaller screens.">
+  <meta property="og:description" content="Open-source Ingress Intel map for Android, Chrome and Firefox with Portal Details, Draw Tools, COMM, Player Tracker and MapLibre 3D buildings.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://amsdams.github.io/iris-intel/">
   <meta name="google-site-verification" content="tfFXXi_wZae4eboYuSItHGFs90teLj9oUQKp6VdPmU8" />
@@ -78,8 +78,7 @@
       <div class="hero">
         <p class="eyebrow">Independent · Open source</p>
         <h1>IRIS — Ingress Intel map for Android and browsers</h1>
-        <p class="intro">Explore portals, plan links and follow COMM in one focused interface. Essential Intel
-          and planning tools are built in, with common actions within reach on smaller screens.</p>
+        <p class="intro">Explore portals, plan links and follow COMM in a mobile-friendly Ingress Intel map based on IITC-CE.</p>
         <div class="actions">
           <a class="button" href="https://github.com/amsdams/iris-intel/releases/download/latest/iitc-iris-android.apk">Download Android APK</a>
           <a class="button" href="https://github.com/amsdams/iris-intel/releases/download/latest/iitc-iris-chrome.zip">Download Chrome ZIP</a>
@@ -93,12 +92,12 @@
           There is no native iOS app or general third-party IITC plugin support.</p>
       </div>
       <div class="features" aria-label="What IRIS offers">
-        <section><h2>Explore the map</h2><p>Inspect portal details, resonators, mods and statistics. Find missions,
-          check regional scores, and view Intel over OpenStreetMap or OpenFreeMap.</p></section>
-        <section><h2>Plan your next move</h2><p>Draw links and markers, inspect link ranges and inventory key counts,
-          share portal locations, and open destinations in your preferred maps tool.</p></section>
-        <section><h2>Keep activity in view</h2><p>Read and send COMM, filter loaded messages, and follow player activity
-          derived from Intel events. Interface theme and text size are independent of the base map.</p></section>
+        <section><h2>Explore the map</h2><p>Inspect Portal Details, resonators and mods. Filter portals with Portal Insights,
+          find missions and check regional scores.</p></section>
+        <section><h2>Plan your next move</h2><p>Use Draw Tools to save links and markers. Check inventory key counts and link ranges,
+          bookmark portals or share their locations.</p></section>
+        <section><h2>COMM and Player Tracker</h2><p>Read and send COMM, highlight messages from watched agents, and follow player activity
+          derived from Intel events. Interface theme and text size are independent of the basemap.</p></section>
       </div>
       <section class="screenshots" aria-labelledby="android-screenshots-heading">
         <h2 id="android-screenshots-heading">IRIS on Android</h2>
@@ -195,6 +194,54 @@
           </div>
         </details>
       </section>
+      <section class="screenshots" aria-labelledby="maplibre-screenshots-heading">
+        <h2 id="maplibre-screenshots-heading">Leaflet and MapLibre map engines</h2>
+        <p class="note">Leaflet Canvas is the default. Switch to MapLibre GL under <strong>System → Customize → Map engine</strong>
+          for 3D buildings, tilt and rotation. Both engines offer OpenStreetMap, Topo, OpenFreeMap Bright, Transit Light,
+          Transit Dark and Explore basemaps.</p>
+        <p class="note">IRIS remembers your engine and basemap choices. These MapLibre screenshots use sample Intel data on Android.</p>
+        <div class="screenshot-grid">
+          <figure>
+            <a href="screenshots/android-maplibre-map.webp">
+              <img src="screenshots/android-maplibre-map.webp" width="828" height="1657" loading="lazy"
+                alt="MapLibre showing portal levels, faction links and fields over Amsterdam in dark mode">
+            </a>
+            <figcaption>MapLibre map</figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/android-maplibre-portal.webp">
+              <img src="screenshots/android-maplibre-portal.webp" width="828" height="1657" loading="lazy"
+                alt="Westerkerk Portal Details with health, resonators, key count, links and mods on the light MapLibre map">
+            </a>
+            <figcaption>Portal Details</figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/android-maplibre-engine.webp">
+              <img src="screenshots/android-maplibre-engine.webp" width="828" height="1657" loading="lazy"
+                alt="IRIS Customize panel with MapLibre GL selected under Map engine">
+            </a>
+            <figcaption>Map engine selector</figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/android-maplibre-transit.webp">
+              <img src="screenshots/android-maplibre-transit.webp" width="828" height="1657" loading="lazy"
+                alt="Transit Dark around Amsterdam Centraal showing train tracks, trams, metro lines and ferry crossings">
+            </a>
+            <figcaption>Transit Dark</figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/android-maplibre-explore.webp">
+              <img src="screenshots/android-maplibre-explore.webp" width="828" height="1657" loading="lazy"
+                alt="Explore basemap showing Amsterdam canal crossings, footpaths and mapped landmarks near portals">
+            </a>
+            <figcaption>Explore</figcaption>
+          </figure>
+        </div>
+        <p class="note screenshot-credit">Maps by <a href="https://openfreemap.org/">OpenFreeMap</a> ©
+          <a href="https://www.openmaptiles.org/">OpenMapTiles</a> · Data ©
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
+          <a href="https://commons.wikimedia.org/wiki/File:Westerkerk_(Amsterdam).jpg">Westerkerk photo by A,Ocram (CC0)</a>.</p>
+      </section>
       <section class="screenshots" aria-labelledby="screenshots-heading">
         <h2 id="screenshots-heading">IRIS in a mobile browser</h2>
         <p class="note">These previews use sample Intel data. Open an image for a closer look.</p>
@@ -289,6 +336,8 @@
       </section>
       <p class="note">IRIS reuses fresh cached map data, shares public COMM requests with player tracking, and
         pauses automatic map and COMM refreshes while hidden.</p>
+      <p class="note">IRIS starts in Leaflet. Choose MapLibre GL under System → Customize → Map engine to try 3D
+        buildings, tilt and rotation.</p>
       <p class="note">IRIS means Ingress Reconnaissance &amp; Intelligence System. It uses IITC-CE core and relevant
         plugins as its behavioral reference, with an independent mobile interface. It is not affiliated with or
         endorsed by Niantic or IITC.</p>

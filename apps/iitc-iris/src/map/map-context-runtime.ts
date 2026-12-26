@@ -1,4 +1,4 @@
-import L, {type Map as LeafletMap, type Point as LeafletPoint} from 'leaflet';
+import type {MapScreenPoint} from './map-backend';
 import {createIitcMapContextPayload, type IitcMapContextPayloadOptions} from '@iris/iitc-core';
 import {IITC_IRIS_MESSAGES, type IitcIrisMessage} from '../messages';
 
@@ -6,7 +6,7 @@ export interface IitcIrisContextGestureOptions {
   longPressMs: number;
   moveTolerancePx: number;
   onLongPressStarted: () => void;
-  onContextPoint: (point: LeafletPoint) => void;
+  onContextPoint: (point: MapScreenPoint) => void;
   getLastContextPostAt: () => number;
 }
 
@@ -17,8 +17,7 @@ export function createIitcIrisMapContextMessage(options: IitcMapContextPayloadOp
   };
 }
 
-export function installIitcIrisContextGestures(map: LeafletMap, options: IitcIrisContextGestureOptions): () => void {
-  const container = map.getContainer();
+export function installIitcIrisContextGestures(container: HTMLElement, options: IitcIrisContextGestureOptions): () => void {
   const contextTimers = new Set<number>();
   let timer: number | null = null;
   let start: {x: number; y: number} | null = null;
@@ -31,9 +30,12 @@ export function installIitcIrisContextGestures(map: LeafletMap, options: IitcIri
     start = null;
   };
 
+  const fromButton = (event: Event): boolean => event.composedPath()
+    .some(target => 'tagName' in target && target.tagName === 'BUTTON');
+
   const onTouchStart = (event: TouchEvent): void => {
     clear();
-    if (event.touches.length !== 1) return;
+    if (event.touches.length !== 1 || fromButton(event)) return;
 
     const touch = event.touches[0];
     const rect = container.getBoundingClientRect();
@@ -41,7 +43,7 @@ export function installIitcIrisContextGestures(map: LeafletMap, options: IitcIri
     timer = window.setTimeout(() => {
       if (!start) return;
       options.onLongPressStarted();
-      options.onContextPoint(L.point(start.x, start.y));
+      options.onContextPoint(start);
       clear();
     }, options.longPressMs);
   };
@@ -56,13 +58,14 @@ export function installIitcIrisContextGestures(map: LeafletMap, options: IitcIri
   };
 
   const onContextMenu = (event: MouseEvent): void => {
+    if (fromButton(event)) return;
     event.preventDefault();
     const startedAt = performance.now();
     const contextTimer = window.setTimeout(() => {
       contextTimers.delete(contextTimer);
       if (options.getLastContextPostAt() >= startedAt) return;
       const rect = container.getBoundingClientRect();
-      options.onContextPoint(L.point(event.clientX - rect.left, event.clientY - rect.top));
+      options.onContextPoint({x: event.clientX - rect.left, y: event.clientY - rect.top});
     }, 0);
     contextTimers.add(contextTimer);
   };

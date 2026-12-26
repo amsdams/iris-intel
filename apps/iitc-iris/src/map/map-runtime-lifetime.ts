@@ -1,4 +1,4 @@
-import type {Map as LeafletMap} from 'leaflet';
+import type {MapBackend} from './map-backend';
 
 export interface IitcIrisMapLifetime {
   readonly signal: AbortSignal;
@@ -8,10 +8,20 @@ export interface IitcIrisMapLifetime {
   fetchText: (url: string, init?: RequestInit) => Promise<{response: Response; text: string}>;
   dispose: () => void;
 }
+/** Finish every cleanup even if an earlier resource failed to release. */
+export function disposeMapResources(...cleanups: (() => void)[]): void {
+  const failures: unknown[] = [];
+  for (const cleanup of cleanups) {
+    try { cleanup(); }
+    catch (failure) { failures.push(failure); }
+  }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length > 1) throw new AggregateError(failures, 'Multiple map resources could not be released.');
+}
 
 /** Own resources that must end together when this particular map is removed. */
 export function createIitcIrisMapLifetime(
-  map: Pick<LeafletMap, 'on' | 'off' | 'remove'>,
+  map: Pick<MapBackend, 'onRemove' | 'remove'>,
   onDispose: () => void,
 ): IitcIrisMapLifetime {
   const controller = new AbortController();
@@ -25,15 +35,11 @@ export function createIitcIrisMapLifetime(
     for (const frame of frames) window.cancelAnimationFrame(frame);
     timers.clear();
     frames.clear();
-    map.off('unload', onUnload);
-    try {
-      onDispose();
-    } finally {
+    disposeMapResources(unsubscribe, onDispose, () => {
       if (removeMap) map.remove();
-    }
+    });
   };
-  const onUnload = (): void => stop(false);
-  map.on('unload', onUnload);
+  const unsubscribe = map.onRemove(() => stop(false));
 
   return {
     signal: controller.signal,

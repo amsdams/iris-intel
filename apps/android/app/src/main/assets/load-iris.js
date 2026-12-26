@@ -33,7 +33,8 @@
     (document.head || document.documentElement).appendChild(element);
   });
   const isReady = () => Boolean(document.getElementById('iitc-iris-root')
-    && document.getElementById('iitc-iris-map') && window.__iitcIrisPageRuntimeInitialized && window.__iitcIrisMap);
+    && document.getElementById('iitc-iris-map') && window.__iitcIrisPageRuntimeInitialized
+    && (window.__iitcIrisMap || window.__iitcIrisMapLibre));
   const waitForMap = () => new Promise((resolve) => {
     if (isReady()) { resolve(); return; }
     const listener = (event) => {
@@ -81,7 +82,7 @@
     const onReply = (event) => {
       if (event.source !== window || event.origin !== location.origin || !isReady()) return;
       if (event.data?.type === 'IITC_IRIS_DRAW_TOOLS_STATUS' && Array.isArray(event.data.drawToolsItems)) {
-        finish('PASS: bundled IRIS UI, Leaflet runtime, and message round trip confirmed.');
+        finish('PASS: bundled IRIS UI, map runtime, and message round trip confirmed.');
       }
     };
     window.addEventListener('message', onReply);

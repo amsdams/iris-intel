@@ -58,6 +58,8 @@ Extension packages are under `apps/iitc-iris/builds/`. The Firefox review comman
 Standard packaging commands replace the directory.
 Unpacked output is under `apps/iitc-iris/dist/`.
 Android output paths, SDK/signing setup and update constraints are in [the Android guide](apps/android/README.md).
+The standard browser and Android builds include both map engines. Use the isolated Android fixture for scripted
+renderer verification that resets drawings or settings. [Map renderer test commands](docs/iitc-iris/plans/map-renderer-comparison.md#running-the-map-engine-tests)
 Browser builds, extension packaging and Android asset preparation share outputs: run them sequentially.
 After a successful build with unchanged production inputs, avoid rebuilding:
 
@@ -148,6 +150,12 @@ debug APK on the specified emulator. Use a dedicated English-language emulator w
 `adb -s emulator-5554 shell wm size 1080x2160` and `adb -s emulator-5554 shell wm density 440` if needed.
 The emulator can stay offline because the script fetches public OpenFreeMap tiles on the host.
 Pass `--apk /path/to/app-debug.apk` with `--android` to capture an existing debug build.
+
+To capture the map comparison gallery, install the separate **IRIS Map Fixture** APK using the
+[Map fixture device instructions](docs/iitc-iris/plans/map-renderer-comparison.md#running-the-map-engine-tests). Unlock the device and run
+`npm run screenshots -- --android-map-fixture SERIAL`. The capture uses synthetic Intel responses and public map tiles,
+resets layer and drawing preferences in the fixture profile, and crops to the fixture WebView. Pass `--out` to review
+the images before updating the gallery.
 
 Both hosts render the sample Intel responses in [the screenshot fixture](scripts/screenshot-fixture.mjs).
 The Westerkerk photo is by [A,Ocram (CC0)](https://commons.wikimedia.org/wiki/File:Westerkerk_(Amsterdam).jpg).

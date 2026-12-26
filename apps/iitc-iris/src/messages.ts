@@ -97,6 +97,7 @@ export const IITC_IRIS_MESSAGES = {
   searchCancelOnline: 'IITC_IRIS_SEARCH_CANCEL_ONLINE',
   drawTools: 'IITC_IRIS_DRAW_TOOLS',
   drawToolsStatus: 'IITC_IRIS_DRAW_TOOLS_STATUS',
+  drawToolsEditing: 'IITC_IRIS_DRAW_TOOLS_EDITING',
 } as const;
 
 export type IitcIrisMessageType = typeof IITC_IRIS_MESSAGES[keyof typeof IITC_IRIS_MESSAGES];
@@ -190,6 +191,7 @@ interface IitcIrisMessageFields {
   baseLayerRequestedId?: IitcIrisBaseLayerId;
   baseLayerError?: IitcIrisBaseLayerError;
   dataSource?: IitcIrisDataSourceSettings;
+  refreshMapData?: boolean;
   lifecycleSettings?: IitcIrisLifecycleSettings;
   renderPolicy?: IitcIrisRenderPolicy;
   selectedPortal?: IitcIrisSelectedPortal | null;
@@ -212,6 +214,7 @@ interface IitcIrisMessageFields {
   searchResult?: IitcIrisSearchResult;
   drawToolsItems?: IitcIrisDrawToolsItem[];
   drawToolsError?: string;
+  drawToolsEditing?: boolean;
   drawToolsStatusText?: string;
   userLat?: number;
   userLng?: number;

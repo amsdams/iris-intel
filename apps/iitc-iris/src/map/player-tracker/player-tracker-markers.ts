@@ -1,5 +1,14 @@
-import type {Marker} from 'leaflet';
 import {getIitcPlayerTrackerLatLng, getIitcPlayerTrackerEventOpacity, type IitcPlayerTrackerStored} from '@iris/iitc-core';
+
+interface TrackerMarker {
+  remove: () => void;
+  bindPopup: (content: () => HTMLElement, options: {className: string}) => void;
+  on: (event: 'popupclose', listener: () => void) => void;
+  getPopup: () => {update: () => void} | undefined;
+  getLatLng: () => {equals: (position: [number, number]) => boolean};
+  setLatLng: (position: [number, number]) => void;
+  setOpacity: (opacity: number) => void;
+}
 
 export interface PlayerTrackerMarkerGroup {
   key: string;
@@ -31,7 +40,7 @@ export function groupPlayerTrackerMarkers(players: IitcPlayerTrackerStored): Pla
 }
 
 /** Retain marker identity and selected agent through COMM refreshes and popup auto-pan. */
-export function createPlayerTrackerMarkers(options: {
+export function createPlayerTrackerMarkers<Marker extends TrackerMarker>(options: {
   createMarker: (group: PlayerTrackerMarkerGroup, now: number) => Marker;
   createPopup: (group: PlayerTrackerMarkerGroup, selectedName: string | undefined, select: (name?: string) => void) => HTMLElement;
   updateMarker: (marker: Marker, group: PlayerTrackerMarkerGroup, previous: PlayerTrackerMarkerGroup) => void;

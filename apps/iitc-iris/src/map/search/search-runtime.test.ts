@@ -1,10 +1,9 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import type {Map as LeafletMap} from 'leaflet';
+import type {IitcBounds} from '@iris/iitc-core';
+import type {SearchMap} from './search-map';
 import {IITC_IRIS_MESSAGES, type IitcIrisMessage, type IitcIrisRenderPortal, type IitcIrisSearchResult} from '../../messages';
 import type {IitcIrisMapLifetime} from '../map-runtime-lifetime';
 import {createSearchRuntime} from './search-runtime';
-
-vi.mock('leaflet', () => ({default: {}}));
 
 function deferred<T>(): {promise: Promise<T>; resolve: (value: T) => void; reject: (reason: Error) => void} {
   let resolve!: (value: T) => void;
@@ -28,10 +27,10 @@ describe('Search runtime request ownership', () => {
     fetchText.mockReset();
     vi.stubGlobal('window', {postMessage});
     runtime = createSearchRuntime({
-      getMap: () => ({getBounds: () => ({getWest: (): number => 3, getSouth: (): number => 51, getEast: (): number => 5, getNorth: (): number => 53})}) as unknown as LeafletMap,
+      getMap: () => ({getBounds: (): IitcBounds => ({west: 3, south: 51, east: 5, north: 53})}) as SearchMap,
       getLifetime: () => ({fetchText}) as unknown as IitcIrisMapLifetime,
       getPortals: () => [], getPortalRadius: () => 7, selectPortal: vi.fn(),
-      clearLayers, addLayer: vi.fn(), pane: 'iitc-iris-search',
+      overlay: {clear: clearLayers, drawPoint: vi.fn(), drawResult: vi.fn()},
     });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -125,7 +124,7 @@ describe('Search navigation during zoom', () => {
 
   function setup(): {
     runtime: ReturnType<typeof createSearchRuntime>;
-    map: LeafletMap;
+    map: SearchMap;
     setView: ReturnType<typeof vi.fn>;
     selectPortal: ReturnType<typeof vi.fn>;
     controller: AbortController;
@@ -144,14 +143,14 @@ describe('Search navigation during zoom', () => {
         listeners.get(event)?.add(listener);
       },
       off: (event: string, listener: () => void): void => { listeners.get(event)?.delete(listener); },
-    } as unknown as LeafletMap;
+    } as unknown as SearchMap;
     const lifetime = {
       signal: controller.signal,
       requestFrame: (callback: FrameRequestCallback): number => frames.push(callback),
     } as unknown as IitcIrisMapLifetime;
     const runtime = createSearchRuntime({
       getMap: () => map, getLifetime: () => lifetime, getPortals: () => portals,
-      getPortalRadius: () => 7, selectPortal, clearLayers: vi.fn(), addLayer: vi.fn(), pane: 'search',
+      getPortalRadius: () => 7, selectPortal, overlay: {clear: vi.fn(), drawPoint: vi.fn(), drawResult: vi.fn()},
     });
     runtime.bindMap(map);
     return {runtime, map, setView, selectPortal, controller,
@@ -173,7 +172,7 @@ describe('Search navigation during zoom', () => {
     emit('zoomend');
     expect(setView).not.toHaveBeenCalled();
     flushFrames();
-    expect(setView).toHaveBeenCalledExactlyOnceWith([52.001, 4.001], 15);
+    expect(setView).toHaveBeenCalledExactlyOnceWith({lat: 52.001, lng: 4.001}, 15);
     expect(selectPortal).toHaveBeenCalledExactlyOnceWith(portals[1]);
   });
 
@@ -182,7 +181,7 @@ describe('Search navigation during zoom', () => {
     runtime.selectSearchResult(result('a'));
     runtime.selectSearchResult(result('b'));
     flushFrames();
-    expect(setView).toHaveBeenCalledExactlyOnceWith([52.001, 4.001], 15);
+    expect(setView).toHaveBeenCalledExactlyOnceWith({lat: 52.001, lng: 4.001}, 15);
   });
 
   for (const cancel of ['clear', 'invalidate', 'dispose'] as const) {
@@ -207,7 +206,7 @@ describe('Search navigation during zoom', () => {
   it('detaches old-map zoom events and discards frames when the map is replaced', () => {
     const {runtime, setView, emit, flushFrames} = setup();
     runtime.selectSearchResult(result('a'));
-    runtime.bindMap({on: vi.fn(), off: vi.fn()} as unknown as LeafletMap);
+    runtime.bindMap({on: vi.fn(), off: vi.fn()} as unknown as SearchMap);
     emit('zoomstart');
     emit('zoomend');
     flushFrames();

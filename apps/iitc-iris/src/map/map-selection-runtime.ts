@@ -1,8 +1,6 @@
-import L, {type Layer as LeafletLayer, type Map as LeafletMap} from 'leaflet';
+import type {MapBackend, MapSelectionOverlay} from './map-backend';
 import type {IitcIrisRenderEntities, IitcIrisRenderPortal, IitcIrisRenderLink, IitcIrisRenderField,
   IitcIrisSelectedPortal, IitcIrisMissionWaypoint, IitcIrisPortalDetailsState} from '../messages';
-import {getLayerPane, type IitcIrisMapLayers} from './map-layers';
-import {createIitcGeodesicPolygon, createIitcGeodesicPolyline, createIitcGeodesicCircle} from './leaflet-geodesic';
 import {
   findIitcPortalByGuidOrLatLng,
   getIitcMapContextLinkDistanceMeters,
@@ -13,15 +11,12 @@ import {
 
 interface MapSelectionOptions {
   getPortalDetails?: () => IitcIrisPortalDetailsState | null;
-  getMap: () => LeafletMap | undefined;
+  getCamera: () => Pick<MapBackend, 'getZoom' | 'setView'> | undefined;
+  overlay: MapSelectionOverlay;
   getEntities: () => IitcIrisRenderEntities | undefined;
-  getPortalRadius: (level: number | undefined, placeholder: boolean) => number;
   isPortalVisible: (portal: IitcIrisRenderPortal) => boolean;
   isLinkVisible: (link: IitcIrisRenderLink) => boolean;
   isFieldVisible: (field: IitcIrisRenderField) => boolean;
-  ensureLayers: () => IitcIrisMapLayers;
-  clearRenderedLayers: (layers: LeafletLayer[]) => void;
-  addRenderedLayer: (layers: LeafletLayer[], layer: LeafletLayer) => void;
   renderEntities: (entities: IitcIrisRenderEntities) => void;
   selectedPortalChanged: () => void;
   refreshSelectedPortalDetails: (guid: string) => Promise<void>;
@@ -49,17 +44,13 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
   selectMissionWaypoint: typeof selectMissionWaypoint;
   clearPortalSelection: typeof clearPortalSelection;
 } {
-  const {getMap, getEntities, getPortalRadius, isPortalVisible, isLinkVisible, isFieldVisible,
-    ensureLayers, clearRenderedLayers, addRenderedLayer, renderEntities, selectedPortalChanged,
+  const {getCamera, overlay, getEntities, isPortalVisible, isLinkVisible, isFieldVisible,
+    renderEntities, selectedPortalChanged,
     refreshSelectedPortalDetails, clearPortalDetails, cancelActivePortalDetailsFetch, repostLatestEntityStatus} = options;
   let selectedPortalGuid: string | undefined;
   let selectedPortal: IitcIrisSelectedPortal | null = null;
   let selectedMapObject: {type: 'link' | 'field'; guid: string; preview?: boolean} | null = null;
   let pendingPortalSelection: {guid?: string; lat?: number; lng?: number} | null = null;
-
-  function toLatLng(latE6: number, lngE6: number): [number, number] {
-    return [latE6 / 1e6, lngE6 / 1e6];
-  }
 
   function toSelectedPortal(portal: IitcIrisRenderPortal): IitcIrisSelectedPortal {
     const latestEntities = getEntities();
@@ -118,44 +109,9 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
     };
   }
 
-  function createSelectedPortalMarker(portal: IitcIrisRenderPortal): LeafletLayer {
-    const radius = Math.max(10, getPortalRadius(portal.level, portal.isPlaceholder) + 5);
-    return L.circleMarker(toLatLng(portal.latE6, portal.lngE6), {
-      radius,
-      color: '#ff9900',
-      fill: false,
-      opacity: 1,
-      pane: getLayerPane('selectedPortal'),
-      weight: 4,
-      interactive: false,
-    });
-  }
-
-  function createSelectedLinkMarker(link: IitcIrisRenderLink): L.Polyline {
-    return createIitcGeodesicPolyline([toLatLng(link.oLatE6, link.oLngE6), toLatLng(link.dLatE6, link.dLngE6)], {
-      color: '#ff9900',
-      opacity: 0.95,
-      pane: getLayerPane('selectedMapObject'),
-      weight: 5,
-      interactive: false,
-    });
-  }
-
-  function createSelectedFieldMarker(field: IitcIrisRenderField): LeafletLayer {
-    return createIitcGeodesicPolygon(field.points.map((point) => toLatLng(point.latE6, point.lngE6)), {
-      color: '#ff9900',
-      fill: false,
-      opacity: 0.95,
-      pane: getLayerPane('selectedMapObject'),
-      weight: 4,
-      interactive: false,
-    });
-  }
-
   function renderSelectedPortal(): void {
     const latestEntities = getEntities();
-    const layers = ensureLayers();
-    clearRenderedLayers(layers.selectedPortal);
+    overlay.clearPortal();
     if (!selectedPortalGuid) {
       selectedPortal = null;
       return;
@@ -175,55 +131,42 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
 
     selectedPortal = toSelectedPortal(portal);
     if (!isPortalVisible(portal)) return;
-    addRenderedLayer(layers.selectedPortal, createSelectedPortalMarker(portal));
-    const center = toLatLng(portal.latE6, portal.lngE6);
-    const style = {pane: getLayerPane('selectedPortal'), fill: false, interactive: false};
-    addRenderedLayer(layers.selectedPortal, L.circle(center, {...style, radius: 40, color: 'orange', weight: 2,
-      className: 'iitc-iris-portal-access-range'}));
     const details = options.getPortalDetails?.();
     const range = details?.status === 'ready' && details.guid === portal.guid ? details.statistics?.range : undefined;
-    if (range && range.range > 0) addRenderedLayer(layers.selectedPortal,
-      createIitcGeodesicCircle(center, range.range, {...style, color: 'red', weight: 3,
-        dashArray: range.isLinkable ? undefined : '10,10', className: 'iitc-iris-portal-link-range'}));
+    overlay.drawPortal(portal, range);
   }
 
   function renderSelectedMapObject(): void {
     const latestEntities = getEntities();
-    const layers = ensureLayers();
-    clearRenderedLayers(layers.selectedMapObject);
+    overlay.clearObject();
     if (!selectedMapObject || !latestEntities) return;
 
     if (selectedMapObject.type === 'link') {
       const link = latestEntities.links.find((candidate) => candidate.guid === selectedMapObject?.guid);
-      if (link && (selectedMapObject.preview || isLinkVisible(link))) addRenderedLayer(layers.selectedMapObject, createSelectedLinkMarker(link));
+      if (link && (selectedMapObject.preview || isLinkVisible(link))) overlay.drawLink(link);
       return;
     }
 
     const field = latestEntities.fields.find((candidate) => candidate.guid === selectedMapObject?.guid);
-    if (field && isFieldVisible(field) && field.points.length >= 3) addRenderedLayer(layers.selectedMapObject, createSelectedFieldMarker(field));
+    if (field && isFieldVisible(field) && field.points.length >= 3) overlay.drawField(field);
   }
 
   function zoomSelectedPortalRange(): void {
-    const map = getMap();
+    const camera = getCamera();
     const details = options.getPortalDetails?.();
     const range = details?.status === 'ready' && details.guid === selectedPortalGuid ? details.statistics?.range.range : undefined;
-    if (!map || !selectedPortal || !range) return;
-    const circle = createIitcGeodesicCircle(toLatLng(selectedPortal.latE6, selectedPortal.lngE6), range);
-    map.fitBounds(circle.getBounds(), {padding: [20, 20], maxZoom: 17});
+    if (!camera || !selectedPortal || !range) return;
+    overlay.fitPortalRange(selectedPortal, range);
   }
 
   function showSelectedPortalLink(guid: string): void {
-    const map = getMap();
-    if (!map || !selectedPortalGuid) return;
+    const camera = getCamera();
+    if (!camera || !selectedPortalGuid) return;
     const link = getEntities()?.links.find(item => item.guid === guid &&
       (item.oGuid === selectedPortalGuid || item.dGuid === selectedPortalGuid));
     if (!link) return;
-    const marker = createSelectedLinkMarker(link);
-    const layers = ensureLayers();
     selectedMapObject = {type: 'link', guid, preview: true};
-    clearRenderedLayers(layers.selectedMapObject);
-    addRenderedLayer(layers.selectedMapObject, marker);
-    map.fitBounds(marker.getBounds(), {padding: [24, 24], maxZoom: 17});
+    overlay.previewLink(link);
   }
   function selectMapObject(type: 'link' | 'field', guid: string): void {
     selectedMapObject = {type, guid};
@@ -232,7 +175,7 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
 
   function clearSelectedMapObject(): void {
     selectedMapObject = null;
-    clearRenderedLayers(ensureLayers().selectedMapObject);
+    overlay.clearObject();
   }
 
   function selectPortal(portal: IitcIrisRenderPortal, rerender = true): void {
@@ -265,17 +208,16 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
 
   function zoomToAndShowPortal(guid: string | undefined, lat: number | undefined, lng: number | undefined, zoom: number | undefined): void {
     const latestEntities = getEntities();
-    const map = getMap();
-    if (!map) return;
+    const camera = getCamera();
+    if (!camera) return;
     const selectedPortal = guid ? undefined : selectPortalByLatLng(lat, lng);
     if (selectedPortal) {
-      map.setView(toLatLng(selectedPortal.latE6, selectedPortal.lngE6), zoom ?? Math.max(map.getZoom(), 15));
+      camera.setView({lat: selectedPortal.latE6 / 1e6, lng: selectedPortal.lngE6 / 1e6}, zoom ?? Math.max(camera.getZoom(), 15));
       return;
     }
     const plan = planIitcPortalLinkNavigation(latestEntities?.portals ?? [], {guid, lat, lng, zoom});
     if (plan.portal) {
-      const latLng = toLatLng(plan.portal.latE6, plan.portal.lngE6);
-      map.setView(latLng, plan.focus?.zoom ?? Math.max(map.getZoom(), 15));
+      camera.setView({lat: plan.portal.latE6 / 1e6, lng: plan.portal.lngE6 / 1e6}, plan.focus?.zoom ?? Math.max(camera.getZoom(), 15));
       selectPortal(plan.portal);
       return;
     }
@@ -283,17 +225,17 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
     if (!plan.focus) {
       return;
     }
-    map.setView([plan.focus.lat, plan.focus.lng], plan.focus.zoom ?? Math.max(map.getZoom(), 15));
+    camera.setView({lat: plan.focus.lat, lng: plan.focus.lng}, plan.focus.zoom ?? Math.max(camera.getZoom(), 15));
   }
 
   function selectMissionWaypoint(waypoint: IitcIrisMissionWaypoint): void {
-    const map = getMap();
-    if (!map || waypoint.latE6 === undefined || waypoint.lngE6 === undefined) return;
+    const camera = getCamera();
+    if (!camera || waypoint.latE6 === undefined || waypoint.lngE6 === undefined) return;
     zoomToAndShowPortal(
       waypoint.portalGuid,
       waypoint.latE6 / 1_000_000,
       waypoint.lngE6 / 1_000_000,
-      Math.max(map.getZoom(), 15),
+      Math.max(camera.getZoom(), 15),
     );
   }
 
@@ -305,7 +247,7 @@ export function createMapSelectionRuntime(options: MapSelectionOptions): {
     clearPortalDetails();
     selectedPortalChanged();
     cancelActivePortalDetailsFetch();
-    clearRenderedLayers(ensureLayers().selectedPortal);
+    overlay.clearPortal();
     repostLatestEntityStatus();
   }
 

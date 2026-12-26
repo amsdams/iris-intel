@@ -1,4 +1,4 @@
-import L, {type Layer as LeafletLayer, type LeafletMouseEvent, type Map as LeafletMap} from 'leaflet';
+import L, {type Layer as LeafletLayer, type Map as LeafletMap} from 'leaflet';
 import {IITC_MISSION_ORDER} from '@iris/iitc-core';
 import type {IitcIrisMissionDetails, IitcIrisMissionWaypoint, IitcIrisRenderPortal} from '../../messages';
 
@@ -12,7 +12,7 @@ interface MissionOverlayOptions {
   getPortalRadius: (level: number | undefined, isPlaceholder: boolean) => number;
   isPortalClickSuppressed: () => boolean;
   selectMissionWaypoint: (waypoint: IitcIrisMissionWaypoint) => void;
-  openMissionWaypointContext: (waypoint: IitcIrisMissionWaypoint, event?: LeafletMouseEvent) => void;
+  openMissionWaypointContext: (waypoint: IitcIrisMissionWaypoint) => void;
   clearLayers: () => void;
   addLayer: (layer: LeafletLayer) => void;
   pane: string;
@@ -76,7 +76,10 @@ export function createMissionOverlay({
         if (isPortalClickSuppressed()) return;
         selectMissionWaypoint(waypoint);
       });
-      marker.on('contextmenu', (event) => openMissionWaypointContext(waypoint, event));
+      marker.on('contextmenu', (event) => {
+        L.DomEvent.stop(event);
+        openMissionWaypointContext(waypoint);
+      });
       addLayer(marker);
 
       const label = L.marker(latLng, {

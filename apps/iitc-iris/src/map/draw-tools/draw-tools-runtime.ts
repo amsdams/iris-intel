@@ -1,28 +1,20 @@
-import L, {type Layer as LeafletLayer, type Map as LeafletMap} from 'leaflet';
 import {
   IITC_DRAW_TOOLS_DEFAULT_COLOR, IITC_DRAW_TOOLS_KEY_STORAGE,
   parseIitcDrawToolsLayer, serializeIitcDrawToolsLayer, importIitcDrawToolsItems, normalizeIitcDrawToolsLabel, testPolyLine,
-  type IitcDrawToolsItem, type IitcDrawToolsMarker, type IitcDrawToolsPolyline,
+  type IitcDrawToolsItem, type IitcDrawToolsPolyline,
 } from '@iris/iitc-core';
 import {IITC_IRIS_MESSAGES, type IitcIrisMessage, type IitcIrisLayerSettings, type IitcIrisRenderEntities, type IitcIrisRenderLink} from '../../messages';
 import type {DrawToolsCommand, IitcIrisDrawToolsItem} from '../../messages/draw-tools';
-import {createIitcGeodesicPolyline} from '../leaflet-geodesic';
 import {isSameDrawToolsPoint} from './draw-tools';
-
-const DRAW_TOOLS_LINE_WEIGHT = 4;
-const DRAW_TOOLS_LINE_OPACITY = 0.5;
-const DRAW_TOOLS_CROSSING_COLOR = '#ff4d4d';
-const DRAW_TOOLS_HIGHLIGHT_COLOR = '#ffd84d';
+import type {DrawToolsMap, DrawToolsOverlay} from '../map-backend';
 
 interface DrawToolsRuntimeOptions {
-  getMap: () => LeafletMap | undefined;
+  getMap: () => DrawToolsMap | undefined;
   getEntities: () => IitcIrisRenderEntities | undefined;
   getLayerSettings: () => IitcIrisLayerSettings;
   hasIncompletePortalData: () => boolean;
   isLinkVisible: (link: IitcIrisRenderLink) => boolean;
-  clearLayers: () => void;
-  addLayer: (layer: LeafletLayer) => void;
-  pane: string;
+  overlay: DrawToolsOverlay;
 }
 
 interface DrawToolsRuntime {
@@ -33,12 +25,11 @@ interface DrawToolsRuntime {
 
 /** Own Draw Tools persistence, mutations, highlighting and rendering together. */
 export function createDrawToolsRuntime({
-  getMap, getEntities, getLayerSettings, hasIncompletePortalData, isLinkVisible, clearLayers, addLayer, pane,
+  getMap, getEntities, getLayerSettings, hasIncompletePortalData, isLinkVisible, overlay,
 }: DrawToolsRuntimeOptions): DrawToolsRuntime {
   let highlightedDrawToolsIndex: number | undefined;
   let preview: {index: number; item: string} | undefined;
   let previewTimeout: ReturnType<typeof setTimeout> | undefined;
-  const toLatLng = (latE6: number, lngE6: number): [number, number] => [latE6 / 1_000_000, lngE6 / 1_000_000];
 
   function loadIitcDrawToolsItems(): IitcDrawToolsItem[] {
     try {
@@ -81,11 +72,6 @@ export function createDrawToolsRuntime({
     } satisfies IitcIrisMessage, '*');
   }
 
-  function getIitcDrawToolsRenderColor(color: string | undefined): string {
-    if (!color) return IITC_DRAW_TOOLS_DEFAULT_COLOR;
-    return /^#[0-9a-f]{3,8}$/i.test(color) ? color : IITC_DRAW_TOOLS_DEFAULT_COLOR;
-  }
-
   function clearPreview(): void {
     clearTimeout(previewTimeout);
     previewTimeout = undefined;
@@ -100,16 +86,15 @@ export function createDrawToolsRuntime({
   ): number {
     const map = getMap();
     if (!map) return Infinity;
-    const zoom = map.getZoom();
-    const pointLayer = map.project([point.lat, point.lng], zoom);
-    const startLayer = map.project([start.lat, start.lng], zoom);
-    const endLayer = map.project([end.lat, end.lng], zoom);
+    const pointLayer = map.project(point);
+    const startLayer = map.project(start);
+    const endLayer = map.project(end);
     const segmentX = endLayer.x - startLayer.x;
     const segmentY = endLayer.y - startLayer.y;
     const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
     const t = segmentLengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((pointLayer.x - startLayer.x) * segmentX + (pointLayer.y - startLayer.y) * segmentY) / segmentLengthSquared));
-    const closest = map.unproject([startLayer.x + segmentX * t, startLayer.y + segmentY * t], zoom);
-    return map.distance([point.lat, point.lng], closest);
+    const closest = map.unproject({x: startLayer.x + segmentX * t, y: startLayer.y + segmentY * t});
+    return map.distance(point, closest);
   }
 
   function getIitcDrawToolsItemDistanceMeters(item: IitcDrawToolsItem, lat: number, lng: number): number {
@@ -117,7 +102,7 @@ export function createDrawToolsRuntime({
     if (!map) return Infinity;
     const point = {lat, lng};
 
-    if (item.type === 'marker') return map.distance([lat, lng], [item.latLng.lat, item.latLng.lng]);
+    if (item.type === 'marker') return map.distance(point, item.latLng);
     if (item.type !== 'polyline') return Infinity;
 
     let closest = Infinity;
@@ -135,14 +120,11 @@ export function createDrawToolsRuntime({
       return;
     }
 
-    const visibleBounds = map.getBounds();
     const visiblePortals = latestEntities.portals
       .filter((portal) => !portal.isPlaceholder)
-      .map((portal) => ({
-        latLng: {lat: portal.latE6 / 1_000_000, lng: portal.lngE6 / 1_000_000},
-        point: map.project(toLatLng(portal.latE6, portal.lngE6)),
-      }))
-      .filter((portal) => visibleBounds.contains(portal.latLng));
+      .map((portal) => ({lat: portal.latE6 / 1_000_000, lng: portal.lngE6 / 1_000_000}))
+      .filter((latLng) => map.contains(latLng))
+      .map((latLng) => ({latLng, point: map.project(latLng)}));
 
     if (visiblePortals.length === 0) {
       postIitcDrawToolsStatus('snap tested 0, moved 0', 'no visible portals');
@@ -150,12 +132,12 @@ export function createDrawToolsRuntime({
     }
 
     const findClosestPortalLatLng = (latLng: {lat: number; lng: number}): {lat: number; lng: number} | undefined => {
-      const point = map.project([latLng.lat, latLng.lng]);
+      const point = map.project(latLng);
       let bestPortal: typeof visiblePortals[number] | undefined;
       let bestDistanceSquared = Infinity;
 
       for (const portal of visiblePortals) {
-        const distanceSquared = point.distanceTo(portal.point) ** 2;
+        const distanceSquared = Math.hypot(point.x - portal.point.x, point.y - portal.point.y) ** 2;
         if (distanceSquared < bestDistanceSquared) {
           bestDistanceSquared = distanceSquared;
           bestPortal = portal;
@@ -171,7 +153,7 @@ export function createDrawToolsRuntime({
     let anyChanged = false;
 
     const snapLatLng = (latLng: {lat: number; lng: number}): {lat: number; lng: number} => {
-      if (!visibleBounds.contains(latLng)) return latLng;
+      if (!map.contains(latLng)) return latLng;
       testedCount += 1;
       const snapped = findClosestPortalLatLng(latLng);
       if (!snapped) return latLng;
@@ -355,56 +337,6 @@ export function createDrawToolsRuntime({
     }
   }
 
-  function createIitcDrawToolsMarkerIcon(color = IITC_DRAW_TOOLS_DEFAULT_COLOR): L.DivIcon {
-    const markerColor = getIitcDrawToolsRenderColor(color);
-    return L.divIcon({
-      className: 'iitc-iris-draw-tools-marker',
-      html: [
-        `<svg viewBox="0 0 25 41" style="fill:${markerColor}" aria-hidden="true" focusable="false">`,
-        '<path d="M1.36241844765,18.67488124675 A12.5,12.5 0 1,1 23.63758155235,18.67488124675 L12.5,40.5336158073 Z" style="stroke:none;" />',
-        '<path d="M1.80792170975,18.44788599685 A12,12 0 1,1 23.19207829025,18.44788599685 L12.5,39.432271175 Z" style="stroke:#000000; stroke-width:1px; stroke-opacity:0.15; fill:none;" />',
-        '<path d="M2.921679865,17.8803978722 A10.75,10.75 0 1,1 22.078320135,17.8803978722 L12.5,36.6789095943 Z" style="stroke:#ffffff; stroke-width:1.5px; stroke-opacity:0.35; fill:none;" />',
-        '<path d="M19.86121593215,17.25 L12.5,21.5 L5.13878406785,17.25 L5.13878406785,8.75 L12.5,4.5 L19.86121593215,8.75 Z M7.7368602792,10.25 L17.2631397208,10.25 L12.5,18.5 Z M12.5,13 L7.7368602792,10.25 M12.5,13 L17.2631397208,10.25 M12.5,13 L12.5,18.5 M19.86121593215,17.25 L16.39711431705,15.25 M5.13878406785,17.25 L8.60288568295,15.25 M12.5,4.5 L12.5,8.5" style="stroke:#ffffff; stroke-width:1.25px; stroke-opacity:1; fill:none;" />',
-        '</svg>',
-      ].join(''),
-      iconSize: [25, 41],
-      iconAnchor: [12, 41],
-    });
-  }
-
-  function createIitcDrawToolsPolyline(item: IitcDrawToolsPolyline): LeafletLayer {
-    return createIitcGeodesicPolyline(item.latLngs.map((latLng) => [latLng.lat, latLng.lng]), {
-      pane,
-      color: getIitcDrawToolsRenderColor(item.color),
-      weight: DRAW_TOOLS_LINE_WEIGHT,
-      opacity: DRAW_TOOLS_LINE_OPACITY,
-      fill: false,
-      interactive: false,
-    });
-  }
-
-  function createHighlightedIitcDrawToolsPolyline(item: IitcDrawToolsPolyline): LeafletLayer {
-    return createIitcGeodesicPolyline(item.latLngs.map((latLng) => [latLng.lat, latLng.lng]), {
-      pane,
-      color: DRAW_TOOLS_HIGHLIGHT_COLOR,
-      weight: DRAW_TOOLS_LINE_WEIGHT + 5,
-      opacity: 0.95,
-      fill: false,
-      interactive: false,
-    });
-  }
-
-  function createIitcDrawToolsCrossingLink(link: IitcIrisRenderLink): LeafletLayer {
-    return createIitcGeodesicPolyline([toLatLng(link.oLatE6, link.oLngE6), toLatLng(link.dLatE6, link.dLngE6)], {
-      pane,
-      color: DRAW_TOOLS_CROSSING_COLOR,
-      opacity: 0.95,
-      weight: 4,
-      dashArray: '4,4',
-      interactive: false,
-    });
-  }
-
   function renderIitcDrawToolsCrossings(items: readonly IitcDrawToolsItem[]): void {
     const latestEntities = getEntities();
     const layerSettings = getLayerSettings();
@@ -425,35 +357,13 @@ export function createDrawToolsRuntime({
     }
 
     for (const link of latestEntities.links) {
-      if (crossingLinkGuids.has(link.guid)) addLayer(createIitcDrawToolsCrossingLink(link));
+      if (crossingLinkGuids.has(link.guid)) overlay.drawCrossing(link);
     }
-  }
-
-  function createIitcDrawToolsMarker(item: IitcDrawToolsMarker): LeafletLayer {
-    return L.marker([item.latLng.lat, item.latLng.lng], {
-      pane,
-      icon: createIitcDrawToolsMarkerIcon(item.color),
-      interactive: false,
-      keyboard: false,
-      zIndexOffset: 2000,
-    });
-  }
-
-  function createHighlightedIitcDrawToolsMarker(item: IitcDrawToolsMarker): LeafletLayer {
-    return L.circleMarker([item.latLng.lat, item.latLng.lng], {
-      pane,
-      radius: 16,
-      color: DRAW_TOOLS_HIGHLIGHT_COLOR,
-      weight: 3,
-      opacity: 0.95,
-      fill: false,
-      interactive: false,
-    });
   }
 
   function renderIitcDrawTools(): void {
     const layerSettings = getLayerSettings();
-    clearLayers();
+    overlay.clear();
     const items = loadIitcDrawToolsItems();
     let highlightedItem: IitcDrawToolsItem | undefined;
     let previewedItem: IitcDrawToolsItem | undefined;
@@ -461,20 +371,19 @@ export function createDrawToolsRuntime({
       if (highlightedDrawToolsIndex === index) highlightedItem = item;
       if (preview?.index === index && preview.item === JSON.stringify(item)) previewedItem = item;
       if (item.type === 'polyline' && layerSettings.drawnLinks) {
-        addLayer(createIitcDrawToolsPolyline(item));
+        overlay.drawLine(item);
       } else if (item.type === 'marker' && layerSettings.drawnMarkers) {
-        addLayer(createIitcDrawToolsMarker(item));
+        overlay.drawMarker(item);
       }
     }
     renderIitcDrawToolsCrossings(items);
-    if (previewedItem?.type === 'polyline') addLayer(createHighlightedIitcDrawToolsPolyline(previewedItem));
-    if (previewedItem?.type === 'marker') addLayer(createHighlightedIitcDrawToolsMarker(previewedItem));
-    if (previewedItem === highlightedItem) return;
-    if (highlightedItem?.type === 'polyline' && layerSettings.drawnLinks) {
-      addLayer(createHighlightedIitcDrawToolsPolyline(highlightedItem));
-    } else if (highlightedItem?.type === 'marker' && layerSettings.drawnMarkers) {
-      addLayer(createHighlightedIitcDrawToolsMarker(highlightedItem));
+    if (previewedItem?.type === 'polyline') overlay.highlightLine(previewedItem);
+    if (previewedItem?.type === 'marker') overlay.highlightMarker(previewedItem);
+    if (previewedItem !== highlightedItem) {
+      if (highlightedItem?.type === 'polyline' && layerSettings.drawnLinks) overlay.highlightLine(highlightedItem);
+      if (highlightedItem?.type === 'marker' && layerSettings.drawnMarkers) overlay.highlightMarker(highlightedItem);
     }
+    overlay.finish?.();
   }
 
   return {applyIitcDrawToolsAction, renderIitcDrawTools, postIitcDrawToolsStatus};

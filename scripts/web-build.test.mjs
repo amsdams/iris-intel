@@ -20,7 +20,8 @@ function fixture(t) {
     'apps/iitc-iris/src/content.tsx', 'apps/iitc-iris/assets/images/test.png',
     'packages/iitc-core/package.json', 'packages/iitc-core/tsconfig.json', 'packages/iitc-core/src/comm.ts',
   ]) write(path);
-  for (const path of ['content.js', 'page-map-runtime.js', 'maplibre-worker.cjs', 'iitc-iris.css',
+  for (const path of ['content.js', 'page-map-runtime.js', 'leaflet-runtime.js', 'maplibre-runtime.js',
+    'maplibre-worker.cjs', 'iitc-iris.css',
     'leaflet.css', 'manifest.json', 'images/test.png', 'licenses/test.txt']) write(`apps/iitc-iris/dist/${path}`);
   recordWebBuild(directory);
   return {directory, write};
@@ -90,13 +91,17 @@ test('watch starts with complete output and rebuilds edits to both browser entry
   const {directory, write} = fixture(t);
   const app = 'apps/iitc-iris';
   write(`${app}/src/page-map-runtime.ts`, 'initial page runtime');
+  write(`${app}/src/page-map-engine.ts`, 'initial engine selector');
+  write(`${app}/src/page-maplibre-runtime.ts`, 'initial MapLibre runtime');
   write('node_modules/vite/bin/vite.js', `
     const fs = require('node:fs');
-    const runtime = process.argv.includes('vite.page-map.config.ts');
-    fs.mkdirSync('dist', {recursive: true});
-    fs.copyFileSync(runtime ? 'src/page-map-runtime.ts' : 'src/content.tsx',
-      runtime ? 'dist/page-map-runtime.js' : 'dist/content.js');
-    fs.writeFileSync(runtime ? 'dist/maplibre-worker.cjs' : 'dist/iitc-iris.css', 'output');
+    const mode = process.argv.includes('--mode') ? process.argv.at(-1) : undefined;
+    const entries = {'leaflet-runtime': 'page-map-runtime.ts', 'maplibre-runtime': 'page-maplibre-runtime.ts',
+      'map-engine': 'page-map-engine.ts'};
+    const out = mode ? 'build/' + mode : 'dist';
+    fs.mkdirSync(out, {recursive: true});
+    fs.copyFileSync('src/' + (mode ? entries[mode] : 'content.tsx'), out + '/' + (mode ? 'page-map-runtime.js' : 'content.js'));
+    fs.writeFileSync(out + '/' + (mode ? 'maplibre-worker.cjs' : 'iitc-iris.css'), 'output');
   `);
   write(`${app}/copy-assets.cjs`, `
     const fs = require('node:fs');
@@ -107,7 +112,8 @@ test('watch starts with complete output and rebuilds edits to both browser entry
   const close = watchWeb(directory);
   t.after(close);
   verifyWebBuild(directory);
-  for (const [source, output] of [['content.tsx', 'content.js'], ['page-map-runtime.ts', 'page-map-runtime.js']]) {
+  for (const [source, output] of [['content.tsx', 'content.js'], ['page-map-runtime.ts', 'leaflet-runtime.js'],
+    ['page-map-engine.ts', 'page-map-runtime.js'], ['page-maplibre-runtime.ts', 'maplibre-runtime.js']]) {
     const edited = `edited ${source}`;
     write(`${app}/src/${source}`, edited);
     const deadline = performance.now() + 5000;

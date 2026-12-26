@@ -1,0 +1,28 @@
+// Keep tests that reset application data in a separate Android profile.
+def mode = System.getenv('IRIS_ANDROID_MAP_FIXTURE_MODE') ?: 'compare'
+def modes = ['leaflet', 'maplibre', 'compare']
+if (!modes.contains(mode) || gradle.startParameter.taskNames != [':app:assembleDebug']) {
+    throw new GradleException('Choose leaflet, maplibre or compare in IRIS_ANDROID_MAP_FIXTURE_MODE and run :app:assembleDebug.')
+}
+
+gradle.beforeProject { project ->
+    project.plugins.withId('com.android.application') {
+        project.android.buildTypes.debug.applicationIdSuffix = '.mapfixture'
+        project.android.buildTypes.debug.resValue('string', 'app_name', 'IRIS Map Fixture')
+        if (mode != 'compare') project.afterEvaluate {
+            def buildDirectory = new File(project.rootProject.projectDir.parentFile, 'iitc-iris/build')
+            def selected = new File(buildDirectory, mode == 'leaflet' ? 'leaflet-raster' : 'maplibre-runtime')
+            project.tasks.named('prepareIrisAssets').configure {
+                inputs.property('mapFixtureMode', mode)
+                inputs.dir(selected)
+                doLast {
+                    def destination = new File(assetDirectory.get().asFile, 'iris')
+                    project.copy {
+                        from selected
+                        into destination
+                    }
+                }
+            }
+        }
+    }
+}

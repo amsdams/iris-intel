@@ -1,4 +1,5 @@
 // Illustrative Intel data over Amsterdam. These accounts, events, missions, and scores are synthetic.
+export const fixtureAppId = 'io.github.amsdams.iris.mapfixture';
 export const view = {lat: 52.3745, lng: 4.8851, zoom: 16};
 export const demoTime = Date.UTC(2026, 11, 9, 19, 30);
 export const photoPath = '/__iris_preview__/westerkerk.jpg';

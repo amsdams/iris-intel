@@ -1,8 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import type {Map as LeafletMap} from 'leaflet';
 import {installIitcIrisContextGestures} from './map-context-runtime';
-
-vi.mock('leaflet', () => ({default: {point: (x: number, y: number): {x: number; y: number} => ({x, y})}}));
 
 function touch(type: string, x = 120, y = 230): Event {
   const event = new Event(type);
@@ -24,15 +21,13 @@ describe('map context gesture lifecycle', () => {
     onContextPoint: vi.fn(),
     getLastContextPostAt: (): number => -Infinity,
   };
-  let container: EventTarget;
-  let map: LeafletMap;
+  let container: HTMLElement;
 
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
     vi.stubGlobal('window', {setTimeout, clearTimeout});
-    container = Object.assign(new EventTarget(), {getBoundingClientRect: () => ({left: 100, top: 200})});
-    map = {getContainer: () => container} as unknown as LeafletMap;
+    container = Object.assign(new EventTarget(), {getBoundingClientRect: () => ({left: 100, top: 200})}) as HTMLElement;
   });
 
   afterEach(() => {
@@ -41,7 +36,7 @@ describe('map context gesture lifecycle', () => {
   });
 
   it('fires one long press at container coordinates and cancels on movement or release', () => {
-    const dispose = installIitcIrisContextGestures(map, options);
+    const dispose = installIitcIrisContextGestures(container, options);
     container.dispatchEvent(touch('touchstart'));
     vi.advanceTimersByTime(600);
     expect(options.onLongPressStarted).toHaveBeenCalledOnce();
@@ -57,7 +52,7 @@ describe('map context gesture lifecycle', () => {
   });
 
   it('cancels both pending gesture timers and removes handlers before reinstalling on the same container', () => {
-    const dispose = installIitcIrisContextGestures(map, options);
+    const dispose = installIitcIrisContextGestures(container, options);
     container.dispatchEvent(touch('touchstart'));
     const oldMenu = contextMenu();
     container.dispatchEvent(oldMenu);
@@ -69,7 +64,7 @@ describe('map context gesture lifecycle', () => {
     const detachedMenu = contextMenu();
     container.dispatchEvent(detachedMenu);
     expect(detachedMenu.defaultPrevented).toBe(false);
-    const next = installIitcIrisContextGestures(map, options);
+    const next = installIitcIrisContextGestures(container, options);
     container.dispatchEvent(touch('touchstart'));
     vi.advanceTimersByTime(600);
     expect(options.onLongPressStarted).toHaveBeenCalledOnce();
@@ -79,13 +74,13 @@ describe('map context gesture lifecycle', () => {
   });
 
   it('preserves the delayed context-menu fallback and suppresses duplicate Leaflet handling', () => {
-    const dispose = installIitcIrisContextGestures(map, options);
+    const dispose = installIitcIrisContextGestures(container, options);
     container.dispatchEvent(contextMenu());
     expect(options.onContextPoint).not.toHaveBeenCalled();
     vi.runAllTimers();
     expect(options.onContextPoint).toHaveBeenCalledWith({x: 40, y: 50});
     dispose();
-    const next = installIitcIrisContextGestures(map, {...options, getLastContextPostAt: () => Infinity});
+    const next = installIitcIrisContextGestures(container, {...options, getLastContextPostAt: () => Infinity});
     container.dispatchEvent(contextMenu());
     vi.runAllTimers();
     expect(options.onContextPoint).toHaveBeenCalledOnce();

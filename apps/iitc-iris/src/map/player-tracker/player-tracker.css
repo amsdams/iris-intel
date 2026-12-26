@@ -49,12 +49,31 @@
     pointer-events: auto;
 }
 
-.iitc-iris-player-tracker-leaflet-popup .leaflet-popup-content-wrapper {
+.iitc-iris-player-tracker-leaflet-popup .leaflet-popup-content-wrapper,
+.iitc-iris-player-tracker-maplibre-popup .maplibregl-popup-content {
     border: 1px solid rgb(var(--iitc-iris-border-rgb) / 34%);
     border-radius: 6px;
     background: rgb(var(--iitc-iris-panel-rgb) / 94%);
     box-shadow: 0 8px 24px rgb(0 0 0 / 38%);
     color: var(--iitc-iris-color-text);
+}
+
+.iitc-iris-maplibre-player-tracker-marker {
+    cursor: pointer;
+}
+
+.iitc-iris-maplibre-player-tracker-marker img,
+.iitc-iris-maplibre-player-tracker-marker .iitc-iris-player-tracker-marker {
+    display: block;
+}
+
+.iitc-iris-maplibre-player-tracker-marker .iitc-iris-player-tracker-count {
+    width: 34px;
+    height: 34px;
+}
+
+.iitc-iris-player-tracker-maplibre-popup .maplibregl-popup-close-button {
+    color: var(--iitc-iris-color-link);
 }
 
 .iitc-iris-player-tracker-leaflet-popup .leaflet-popup-content {

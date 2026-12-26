@@ -462,7 +462,7 @@ function App(): h.JSX.Element {
         redeemPasscodeAction(passcodeState, passcode, setPasscodeDraft, postIitcMessage);
       },
       retryMapFetch: (): void => {
-        postIitcMessage(buildDataSourceSettingsMessage(dataSource));
+        postIitcMessage({...buildDataSourceSettingsMessage(dataSource), refreshMapData: true});
       },
     });
   };
@@ -538,6 +538,17 @@ function App(): h.JSX.Element {
   useEffect(() => {
     postIitcMessage({type: IITC_IRIS_MESSAGES.drawTools, drawToolsAction: 'clearPreview'});
   }, [drawLinksEnabled, drawMarkersEnabled, postIitcMessage]);
+
+  const drawToolsEditing = drawToolsLinkStart !== null || editingDrawToolsMarkerIndex !== null;
+  useEffect(() => {
+    const sync = (): void => postIitcMessage({type: IITC_IRIS_MESSAGES.drawToolsEditing, drawToolsEditing});
+    const onPageReady = (event: MessageEvent<IitcIrisMessage>): void => {
+      if (event.source === window && event.data?.type === IITC_IRIS_MESSAGES.pageReady) sync();
+    };
+    window.addEventListener('message', onPageReady);
+    sync();
+    return (): void => window.removeEventListener('message', onPageReady);
+  }, [drawToolsEditing, postIitcMessage]);
 
   const setPortalSectionOpen = (section: PortalSectionId, open: boolean): void => {
     setPortalSectionOpenAction(portalSections, section, open, setPortalSections);

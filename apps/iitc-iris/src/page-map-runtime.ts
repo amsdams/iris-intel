@@ -2,33 +2,41 @@ import {createMapDiagnostics} from './map/map-diagnostics';
 import {createMapSettingsRuntime} from './map/map-settings-runtime';
 import {createAgentRuntime} from './agent/agent-runtime';
 import {DEFAULT_ZOOM} from './map/map-view-settings';
-import {loadStoredMapView, loadUrlMapView, storeMapView, loadStoredBaseLayerId,
-  storeBaseLayerId, syncIntelMapCookies, syncUrlMapView} from './map/map-view';
+import {loadStoredMapView, loadUrlMapView, loadStoredBaseLayerId, storeBaseLayerId} from './map/map-view';
 import {createMapSelectionRuntime} from './map/map-selection-runtime';
+import {createLeafletSelectionOverlay} from './map/leaflet/leaflet-selection-overlay';
 import {createMapContextActions} from './map/map-context-actions';
+import {createLeafletContextHitTest} from './map/leaflet/leaflet-map-context';
 import {createPortalDetailsRuntime} from './portals/portal-details-runtime';
-import {createCommRuntime, normalizeCommTab} from './comm/comm-runtime';
+import {createCommRuntime, normalizeCommTab, type CommRuntime, type CommRuntimeOptions} from './comm/comm-runtime';
 import {createScoresRuntime} from './map/scores/scores-runtime';
 import {createPasscodeRuntime} from './agent/passcode/passcode-runtime';
 import {createInventoryRuntime} from './agent/inventory/inventory-runtime';
 import {createMissionsRuntime} from './map/missions/missions-runtime';
 import {createPlayerTrackerRuntime} from './map/player-tracker/player-tracker-runtime';
+import {createMapViewportSync} from './map/map-viewport-sync';
 import {createMapRequest} from './map/map-request';
 import {createIntelRequest} from './intel/intel-request';
 import {createMapRenderer} from './map/entities/map-renderer';
-import {getLayerPane, type IitcIrisCoreLayerKey, type IitcIrisLayerPaneKey, type IitcIrisMapLayers} from './map/map-layers';
+import {getLayerPane, type IitcIrisCoreLayerKey, type IitcIrisMapLayers} from './map/leaflet/map-layers';
 import {createSearchRuntime} from './map/search/search-runtime';
+import {createLeafletSearchMap, createLeafletSearchOverlay} from './map/leaflet/leaflet-search-map';
+import type {SearchMap} from './map/search/search-map';
 import {createDrawToolsRuntime} from './map/draw-tools/draw-tools-runtime';
+import {createLeafletDrawToolsOverlay, getLeafletDrawToolsMap} from './map/leaflet/leaflet-draw-tools-overlay';
 import {createMissionOverlay} from './map/missions/mission-overlay';
 import {createBaseLayerController} from './map/layers/base-layer-controller';
 import {DEFAULT_BASE_LAYER_ID, normalizeBaseLayerId} from './map/layers/base-layer-settings';
-import {createIitcIrisMapLifetime, type IitcIrisMapLifetime} from './map/map-runtime-lifetime';
+import {createIitcIrisMapLifetime, disposeMapResources, type IitcIrisMapLifetime} from './map/map-runtime-lifetime';
 import {createMapRefreshActivity} from './map/map-refresh-activity';
 import {isIitcPlayerTrackerVisibleForZoom} from '@iris/iitc-core';
-import {IitcIrisCanvasMap} from './map/map-canvas';
+import {createLeafletBackend} from './map/leaflet/leaflet-map-backend';
+import {getViewportCenterE6, type MapBackend} from './map/map-backend';
+import {sameMapDataSource, startOrRegisterMapEngine, type MapEngineSnapshot} from './map/map-engine-session';
 import L, {type Layer as LeafletLayer, type Map as LeafletMap} from 'leaflet';
 import {IITC_IRIS_MESSAGES, type IitcIrisBaseLayerId, type IitcIrisDataSourceSettings, type IitcIrisLifecycleSettings, type IitcIrisMessage, type IitcIrisRenderEntities, type IitcIrisRenderPortal} from './messages';
 import {createUserLocationOverlay} from './map/user-location-overlay';
+import {readUserLocation, type UserLocation} from './map/user-location';
 import {createTileDebugOverlay} from './map/tile-debug-overlay';
 import {isDrawToolsCommand} from './messages/draw-tools';
 
@@ -37,6 +45,10 @@ const IITC_IRIS_ASSET_BASE_URL = ((): string => {
   return script ? new URL('.', script).toString() : '';
 })();
 let mapLifetime: IitcIrisMapLifetime | undefined;
+let mapBackend: MapBackend | undefined;
+let searchMap: SearchMap | undefined;
+let engineRestore: MapEngineSnapshot | undefined;
+let userLocation: UserLocation | undefined;
 let bootRetryTimer: number | undefined;
 let refreshActivity: ReturnType<typeof createMapRefreshActivity> | undefined;
 let activityPortalGuid: string | undefined;
@@ -83,7 +95,7 @@ const diagnostics = createMapDiagnostics({
 const {postEntityStatus, repostLatestEntityStatus, getIitcRequestDiagnostics, beginIitcRequest,
   recordStaleGenerationCacheWarmTileKeys} = diagnostics;
 const {postAgentState, getIitcAgentState, getPlayerTeam} = createAgentRuntime(() => inventory.getSubscriptionState());
-const {fetchIitcEndpointText, postIntelEndpoint} = createIntelRequest({getLifetime: () => mapLifetime, beginRequest: beginIitcRequest});
+const {fetchIitcEndpointText, fetchPageEndpointText, postIntelEndpoint} = createIntelRequest({getLifetime: () => mapLifetime, beginRequest: beginIitcRequest});
 const portalDetails = createPortalDetailsRuntime({
   getPlayer: getIitcAgentState,
   getSelectedPortalGuid: () => selection.getSelectedPortalGuid(),
@@ -94,13 +106,16 @@ const portalDetails = createPortalDetailsRuntime({
 const {cancelActivePortalDetailsFetch} = portalDetails;
 const selection = createMapSelectionRuntime({
   getPortalDetails: portalDetails.getState,
-  getMap: () => window.__iitcIrisMap,
+  getCamera: () => mapBackend,
+  overlay: createLeafletSelectionOverlay({
+    getMap: () => window.__iitcIrisMap,
+    getPortalRadius: (level, placeholder) => getPortalRadius(level, placeholder),
+    ensureLayers, clearRenderedLayers, addRenderedLayer,
+  }),
   getEntities: () => latestEntities,
-  getPortalRadius: (level, placeholder) => getPortalRadius(level, placeholder),
   isPortalVisible: (portal) => isPortalVisible(portal),
   isLinkVisible: (link) => isLinkVisible(link),
   isFieldVisible: (field) => isFieldVisible(field),
-  ensureLayers, clearRenderedLayers, addRenderedLayer,
   renderEntities: (entities) => renderEntities(entities),
   selectedPortalChanged: () => inventory.selectedPortalChanged(),
   refreshSelectedPortalDetails: portalDetails.refreshSelectedPortalDetails,
@@ -110,12 +125,16 @@ const {selectPortal, renderSelectedPortal, renderSelectedMapObject, zoomToAndSho
   selectMissionWaypoint, clearPortalSelection} = selection;
 const {openPortalContext, openMapContextAtPoint, openMissionWaypointContext, installContextLongPress,
   isPortalClickSuppressed} = createMapContextActions({
-  getMap: () => window.__iitcIrisMap,
+  getZoom: () => mapBackend?.getZoom(),
+  hitTest: createLeafletContextHitTest({
+    getMap: () => window.__iitcIrisMap,
+    getEntities: () => latestEntities,
+    getPortalRadius: (level, placeholder) => getPortalRadius(level, placeholder),
+    isPortalVisible: (portal) => isPortalVisible(portal),
+    isLinkVisible: (link) => isLinkVisible(link),
+    isFieldVisible: (field) => isFieldVisible(field),
+  }),
   getEntities: () => latestEntities,
-  getPortalRadius: (level, placeholder) => getPortalRadius(level, placeholder),
-  isPortalVisible: (portal) => isPortalVisible(portal),
-  isLinkVisible: (link) => isLinkVisible(link),
-  isFieldVisible: (field) => isFieldVisible(field),
   selectPortal, selectMapObject: selection.selectMapObject, clearSelectedMapObject: selection.clearSelectedMapObject,
   zoomToAndShowPortal, findPortalByGuidOrLatLng: selection.findPortalByGuidOrLatLng,
 });
@@ -159,25 +178,28 @@ const {
 });
 
 const {bindMap: bindSearchMap, runSearch, clearSearch, cancelOnlineSearch, previewSearchResult, selectSearchResult, invalidateSearch} = createSearchRuntime({
-  getMap: () => window.__iitcIrisMap,
+  getMap: () => searchMap,
   getLifetime: () => mapLifetime,
   getPortals: () => latestEntities?.portals ?? [],
   getPortalRadius,
   selectPortal,
-  clearLayers: () => clearRenderedLayers(ensureLayers().search),
-  addLayer: (layer) => addRenderedLayer(ensureLayers().search, layer),
-  pane: getLayerPane('search'),
+  overlay: createLeafletSearchOverlay(getLayerPane('search'),
+    () => clearRenderedLayers(ensureLayers().search),
+    (layer) => addRenderedLayer(ensureLayers().search, layer)),
 });
 
 const {applyIitcDrawToolsAction, renderIitcDrawTools, postIitcDrawToolsStatus} = createDrawToolsRuntime({
-  getMap: () => window.__iitcIrisMap,
+  getMap: () => {
+    const map = window.__iitcIrisMap;
+    return map ? getLeafletDrawToolsMap(map) : undefined;
+  },
   getEntities: () => latestEntities,
   getLayerSettings: mapSettings.getLayerSettings,
   hasIncompletePortalData: () => mapRequests.getSnapshot().plan?.tileParams.hasPortals === false,
   isLinkVisible,
-  clearLayers: () => clearRenderedLayers(ensureLayers().drawnItems),
-  addLayer: (layer) => addRenderedLayer(ensureLayers().drawnItems, layer),
-  pane: getLayerPane('drawnItems'),
+  overlay: createLeafletDrawToolsOverlay(getLayerPane('drawnItems'),
+    () => clearRenderedLayers(ensureLayers().drawnItems),
+    (layer) => addRenderedLayer(ensureLayers().drawnItems, layer)),
 });
 
 const {clearMissionOverlay, renderMissionOverlay, panToMissionStart, zoomToSelectedMission} = createMissionOverlay({
@@ -194,16 +216,17 @@ const {clearMissionOverlay, renderMissionOverlay, panToMissionStart, zoomToSelec
 });
 
 const missions = createMissionsRuntime({
-  getMap: () => window.__iitcIrisMap,
+  getBounds: () => mapBackend?.getViewport().bounds,
   getSelectedPortal: () => ({guid: selection.getSelectedPortalGuid(), title: selection.getSelectedPortal()?.title}),
   postIntelEndpoint, getIitcRequestDiagnostics, clearMissionOverlay, renderMissionOverlay, panToMissionStart,
 });
 const {refreshMissions, refreshMissionDetails} = missions;
 
-const comm = createCommRuntime({
-  getMap: () => window.__iitcIrisMap,
+let comm: CommRuntime;
+const commOptions: CommRuntimeOptions = {
+  getViewport: () => mapBackend?.getViewport(),
   getLifetime: () => mapLifetime,
-  getMapCenterE6, fetchIitcEndpointText, getIitcRequestDiagnostics,
+  fetchIitcEndpointText, fetchPageEndpointText, getIitcRequestDiagnostics,
   isIdle: () => refreshActivity?.isIdle() ?? false,
   isAuthRecoveryActive: () => authRecoveryActive,
   isPublicChannelInterested: () => isIitcPlayerTrackerVisibleForZoom(mapSettings.getLayerSettings(), window.__iitcIrisMap?.getZoom()),
@@ -212,8 +235,7 @@ const comm = createCommRuntime({
     renderPlayerTracker();
     postPortalActivity();
   },
-});
-const {refreshComm, sendComm, cancelActiveCommFetch} = comm;
+};
 
 function postPortalActivity(): void {
   const portal = selection.getSelectedPortal();
@@ -245,7 +267,8 @@ const renderTileDebug = createTileDebugOverlay(
   (layer) => addRenderedLayer(ensureLayers().tiles, layer),
 );
 const mapRequests = createMapRequest({
-  getMap: () => window.__iitcIrisMap,
+  getViewport: () => mapBackend?.getViewport(),
+  getZoom: () => mapBackend?.getZoom(),
   getLifetime: () => mapLifetime,
   getDataSource: () => dataSource,
   getLifecycleSettings: () => lifecycleSettings,
@@ -259,51 +282,18 @@ const mapRequests = createMapRequest({
   },
   recordStaleGenerationCacheWarmTileKeys,
 });
-const {scheduleEntityRefresh, getMoveRefreshDelayMs, cancelActiveEntityFetch} = mapRequests;
+const {scheduleEntityRefresh} = mapRequests;
 
 function setBaseLayer(nextBaseLayerId: IitcIrisBaseLayerId): void {
   baseLayerController?.select(normalizeBaseLayerId(nextBaseLayerId));
 }
 
 function cancelActivePanelRequests(): void {
-  cancelActivePortalDetailsFetch();
-  cancelActiveCommFetch();
-  cancelActiveScoresFetch();
-  cancelActivePasscodeFetch();
-  cancelActiveInventoryFetch();
-  missions.cancelRequests();
+  disposeMapResources(cancelActivePortalDetailsFetch, comm.cancelActiveCommFetch, cancelActiveScoresFetch,
+    cancelActivePasscodeFetch, cancelActiveInventoryFetch, missions.cancelRequests);
 }
 
-function postMapMoveStarted(): void {
-  mapRequests.mapMoveStart();
-}
-
-function postMapMoved(): void {
-  const map = window.__iitcIrisMap;
-  if (!map) return;
-  mapRequests.mapMoveEnd();
-  const center = map.getCenter();
-  const bounds = map.getBounds();
-  const zoom = map.getZoom();
-  const view = {lat: center.lat, lng: center.lng, zoom};
-  storeMapView(view);
-  syncIntelMapCookies(view);
-  syncUrlMapView(view);
-  window.postMessage({
-    type: IITC_IRIS_MESSAGES.mapMoved,
-    lat: center.lat,
-    lng: center.lng,
-    zoom,
-    bounds: {
-      south: bounds.getSouth(),
-      west: bounds.getWest(),
-      north: bounds.getNorth(),
-      east: bounds.getEast(),
-    },
-  }, '*');
-  scheduleEntityRefresh(getMoveRefreshDelayMs());
-  comm.mapMoved();
-}
+const postMapMoved = createMapViewportSync({getCamera: () => mapBackend, requests: mapRequests, onMoved: () => comm.mapMoved()});
 
 declare global {
   interface Window {
@@ -382,6 +372,7 @@ function clearAllRenderedLayers(): void {
   playerTracker.clearMarkers();
   clearRenderedLayers(layers.missions);
   clearRenderedLayers(layers.userLocation);
+  userLocation = undefined;
   clearEntityLayerIndexes(layers);
   resetRenderDiagnostics();
 }
@@ -398,18 +389,17 @@ function renderLatestTileDebug(): void {
 function handleMessage(event: MessageEvent<IitcIrisMessage>): void {
   if (event.source !== window) return;
   if (event.data?.type === IITC_IRIS_MESSAGES.setView) {
-    const map = window.__iitcIrisMap;
-    if (!map || typeof event.data.lat !== 'number' || typeof event.data.lng !== 'number') return;
-    const zoom = typeof event.data.zoom === 'number' ? event.data.zoom : map.getZoom();
-    map.setView([event.data.lat, event.data.lng], zoom);
+    if (!mapBackend || typeof event.data.lat !== 'number' || typeof event.data.lng !== 'number') return;
+    const zoom = typeof event.data.zoom === 'number' ? event.data.zoom : undefined;
+    mapBackend.setView({lat: event.data.lat, lng: event.data.lng}, zoom);
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.panBy) {
-    const map = window.__iitcIrisMap;
-    if (!map || typeof event.data.panX !== 'number' || typeof event.data.panY !== 'number') return;
-    map.panBy([event.data.panX, event.data.panY]);
+    if (!mapBackend || typeof event.data.panX !== 'number' || typeof event.data.panY !== 'number') return;
+    mapBackend.panBy(event.data.panX, event.data.panY);
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.setUserLocation) {
-    renderUserLocation(event.data.userLat, event.data.userLng, event.data.userAccuracy);
+    userLocation = readUserLocation(event.data);
+    renderUserLocation(userLocation);
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.zoomToAndShowPortal) {
     zoomToAndShowPortal(event.data.portalGuid, event.data.portalLat, event.data.portalLng, event.data.zoom);
@@ -427,7 +417,7 @@ function handleMessage(event: MessageEvent<IitcIrisMessage>): void {
     cancelActivePanelRequests();
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.requestComm) {
-    void refreshComm(normalizeCommTab(event.data.commTab), event.data.commOlder === true);
+    void comm.refreshComm(normalizeCommTab(event.data.commTab), event.data.commOlder === true);
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.commVisibility) {
     comm.setPanelVisibility(event.data.commVisible === true);
@@ -441,7 +431,7 @@ function handleMessage(event: MessageEvent<IitcIrisMessage>): void {
     }
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.sendComm) {
-    void sendComm(normalizeCommTab(event.data.commTab), event.data.commMessage);
+    void comm.sendComm(normalizeCommTab(event.data.commTab), event.data.commMessage);
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.requestScores) {
     void refreshScores();
@@ -498,6 +488,8 @@ function handleMessage(event: MessageEvent<IitcIrisMessage>): void {
     setBaseLayer(event.data.baseLayerId);
   }
   if (event.data?.type === IITC_IRIS_MESSAGES.dataSourceSettings && event.data.dataSource) {
+    if (!event.data.refreshMapData && import.meta.env.MODE === 'leaflet-runtime' && window.__registerIrisMapEngine &&
+        sameMapDataSource(dataSource, event.data.dataSource)) return;
     dataSource = event.data.dataSource;
     mapRequests.resetForDataSourceChange();
     setAuthRecoveryActive(false);
@@ -516,126 +508,133 @@ function setAuthRecoveryActive(active: boolean): void {
   comm.authRecoveryChanged(active);
 }
 
-function getMapCenterE6(): {latE6: number; lngE6: number} | undefined {
-  const map = window.__iitcIrisMap;
-  if (!map) return undefined;
-  const center = map.getCenter();
-  return {
-    latE6: Math.round(center.lat * 1_000_000),
-    lngE6: Math.round(center.lng * 1_000_000),
-  };
+function getMapCenterE6(): ReturnType<typeof getViewportCenterE6> {
+  return getViewportCenterE6(mapBackend?.getViewport());
 }
 
-function boot(): void {
+function boot(): boolean {
   window.clearTimeout(bootRetryTimer);
   bootRetryTimer = undefined;
   const container = document.getElementById('iitc-iris-map');
   if (!container) {
     bootRetryTimer = window.setTimeout(boot, 50);
-    return;
+    return false;
   }
-  if (mapLifetime && window.__iitcIrisPageRuntimeInitialized && window.__iitcIrisMapContainer === container && window.__iitcIrisMap) return;
+  if (mapLifetime && window.__iitcIrisPageRuntimeInitialized && window.__iitcIrisMapContainer === container && window.__iitcIrisMap) return true;
 
   // Dispose the old map before creating resources for its replacement.
   if (mapLifetime) mapLifetime.dispose();
   else window.__iitcIrisMap?.remove();
 
-  const storedView = loadUrlMapView() ?? loadStoredMapView();
-  const map = new IitcIrisCanvasMap(container, {
-    zoomControl: false,
-    preferCanvas: true,
-    tapHold: true,
-  }).setView([storedView.lat, storedView.lng], storedView.zoom);
+  const restore = engineRestore;
+  engineRestore = undefined;
+  if (restore?.dataSource) dataSource = restore.dataSource;
+  if (restore?.authRequired !== undefined) authRecoveryActive = restore.authRequired;
+  let restoringViewport = Boolean(restore?.entities);
+  const storedView = restore?.view ?? loadUrlMapView() ?? loadStoredMapView();
+  const backend = createLeafletBackend(container, storedView);
+  const {map} = backend;
+  mapBackend = backend;
 
   window.__iitcIrisMap = map;
-  window.__iitcIrisPageRuntimeInitialized = true;
-  const removeGestures = installContextLongPress(map);
-  mapLifetime = createIitcIrisMapLifetime(map, () => {
-    removeGestures();
-    cancelActiveEntityFetch();
-    cancelActivePanelRequests();
-    playerTracker.dispose();
-    comm.dispose();
-    refreshActivity = undefined;
-    activityPortalGuid = undefined;
-    inventory.dispose();
-    mapRequests.dispose();
-    invalidateSearch();
-    baseLayerController?.dispose();
-    baseLayerController = undefined;
-    latestEntities = undefined;
-    invalidateRenderContext();
-    window.__iitcIrisLayers = undefined;
-    window.__iitcIrisMap = undefined;
-    window.__iitcIrisMapContainer = undefined;
-    window.__iitcIrisPageRuntimeInitialized = false;
-    mapLifetime = undefined;
+  let removeGestures = (): void => undefined;
+  let disconnectViewport = (): void => undefined;
+  mapLifetime = createIitcIrisMapLifetime(backend, () => {
+    try {
+      disposeMapResources(
+        () => removeGestures(), () => disconnectViewport(), cancelActivePanelRequests, playerTracker.dispose, comm.dispose, inventory.dispose,
+        mapRequests.dispose, invalidateSearch, () => baseLayerController?.dispose(), invalidateRenderContext,
+      );
+    } finally {
+      refreshActivity = undefined;
+      activityPortalGuid = undefined;
+      searchMap = undefined;
+      baseLayerController = undefined;
+      latestEntities = undefined;
+      userLocation = undefined;
+      window.__iitcIrisLayers = undefined;
+      window.__iitcIrisMap = undefined;
+      window.__iitcIrisMapContainer = undefined;
+      window.__iitcIrisPageRuntimeInitialized = false;
+      mapBackend = undefined;
+      mapLifetime = undefined;
+    }
   });
+  removeGestures = installContextLongPress(container);
   window.__iitcIrisMapContainer = container;
-  bindSearchMap(map);
+  searchMap = createLeafletSearchMap(map);
+  bindSearchMap(searchMap);
   refreshActivity = createMapRefreshActivity(mapLifetime.signal, () => {
     mapRequests.resumeRefresh();
     comm.scheduleRefresh(1000);
   });
-  createIitcIrisPanes(map);
+  backend.initializePanes();
 
   baseLayerController = createBaseLayerController(map, IITC_IRIS_ASSET_BASE_URL, (status) => {
     baseLayerId = status.baseLayerId;
-    storeBaseLayerId(baseLayerId);
+    if (import.meta.env.MODE !== 'leaflet-raster') {
+      storeBaseLayerId(baseLayerId);
+    }
     window.postMessage({type: IITC_IRIS_MESSAGES.baseLayerStatus, ...status}, '*');
   });
-  setBaseLayer(loadStoredBaseLayerId());
-  L.control.zoom({position: 'topright'}).addTo(map);
-
-  map.on('movestart', postMapMoveStarted);
-  map.on('moveend', postMapMoved);
-  map.on('contextmenu', (event) => {
-    L.DomEvent.stop(event);
-    openMapContextAtPoint(event.containerPoint);
+  setBaseLayer(restore?.baseLayerId ?? loadStoredBaseLayerId());
+  backend.bindControlsAndContext(openMapContextAtPoint);
+  disconnectViewport = backend.subscribeViewport({
+    onMoveStart: mapRequests.mapMoveStart,
+    onMoveEnd: () => postMapMoved(!restoringViewport),
+    onZoomEnd: () => {
+      renderIitcDrawTools();
+      renderPlayerTracker();
+      comm.mapMoved();
+    },
   });
-  map.on('zoomend', () => {
-    renderIitcDrawTools();
-    renderPlayerTracker();
-    comm.mapMoved();
-  });
+  if (restore) {
+    if (restore.mapRequest) mapRequests.restoreSnapshot(restore.mapRequest);
+    if (restore.inventory) inventory.restore(restore.inventory);
+    if (restore.playerTracker) playerTracker.restore(restore.playerTracker);
+    if (restore.portal) selectPortal(restore.portal, false);
+    else if (selection.getSelectedPortal()) clearPortalSelection();
+    if (restore.entities) renderEntities(restore.entities);
+    renderLatestTileDebug();
+    if (restore.mapStatus) postEntityStatus(restore.mapStatus.status, restore.entities, restore.mapStatus.diagnostics);
+    userLocation = restore.userLocation;
+    renderUserLocation(userLocation);
+  }
   mapLifetime.schedule(() => {
-    map.invalidateSize();
-    postMapMoved();
+    backend.resize();
+    postMapMoved(!restoringViewport);
+    if (restoringViewport && restore?.mapRequest) mapRequests.resumeSnapshotRefresh(restore.mapRequest);
+    restoringViewport = false;
     postAgentState();
     renderIitcDrawTools();
+    renderPlayerTracker();
     postIitcDrawToolsStatus();
     void refreshSubscriptionStatus();
     window.postMessage({type: IITC_IRIS_MESSAGES.pageReady}, '*');
   }, 0);
+  window.__iitcIrisPageRuntimeInitialized = true;
+  return true;
 }
 
-function createIitcIrisPanes(map: LeafletMap): void {
-  const panes: [IitcIrisLayerPaneKey, number, string?][] = [
-    ['tiles', 405],
-    ['fields', 410],
-    ['links', 420],
-    ['portals', 430, 'auto'],
-    ['ornaments', 440],
-    ['artifacts', 445],
-    ['selectedPortal', 448],
-    ['selectedMapObject', 448],
-    ['drawnItems', 449],
-    ['playerTracker', 449],
-    ['missions', 449],
-    ['search', 451],
-    ['userLocation', 452],
-    ['labels', 450],
-  ];
-
-  for (const [key, zIndex, pointerEvents = 'none'] of panes) {
-    const paneName = getLayerPane(key);
-    const pane = map.getPane(paneName) ?? map.createPane(paneName);
-    pane.style.zIndex = String(zIndex);
-    pane.style.pointerEvents = pointerEvents;
-  }
-}
-
-// The page bridge survives map replacement; map-specific resources belong to mapLifetime.
-window.addEventListener('IITC_IRIS_CONTAINER_READY', boot);
-window.addEventListener('message', handleMessage);
-boot();
+// The bridge survives map replacement. The comparison build can also stop the whole backend.
+startOrRegisterMapEngine('leaflet', {
+  start(restore, bindComm): boolean {
+    engineRestore = restore;
+    if (bindComm) comm = bindComm(commOptions);
+    else comm ??= createCommRuntime(commOptions);
+    window.addEventListener('IITC_IRIS_CONTAINER_READY', boot);
+    window.addEventListener('message', handleMessage);
+    return boot();
+  },
+  snapshot: () => ({view: mapBackend?.getViewport(), baseLayerId, entities: latestEntities,
+    portal: selection.getSelectedPortal() ?? undefined, dataSource, userLocation, authRequired: authRecoveryActive,
+    inventory: inventory.snapshot(), playerTracker: playerTracker.snapshot(),
+    mapRequest: mapRequests.getSnapshot(), mapStatus: diagnostics.snapshot()}),
+  stop(): void {
+    window.removeEventListener('IITC_IRIS_CONTAINER_READY', boot);
+    window.removeEventListener('message', handleMessage);
+    window.clearTimeout(bootRetryTimer);
+    engineRestore = undefined;
+    mapLifetime?.dispose();
+  },
+});

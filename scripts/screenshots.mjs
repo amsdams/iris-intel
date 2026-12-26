@@ -7,7 +7,7 @@ import {parseArgs, promisify} from 'node:util';
 import {_android, chromium, expect} from '@playwright/test';
 import {openPanel, waitForMapFrames} from '../tests/browser/navigation-fixture.mjs';
 import {buildWeb} from './web-build.mjs';
-import {demoTime, featuredPortal, intelPage, intelResponses, missionBadge, missionMetrics, photoPath, portalCount}
+import {demoTime, featuredPortal, fixtureAppId, intelPage, intelResponses, missionBadge, missionMetrics, photoPath, portalCount}
   from './screenshot-fixture.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -32,26 +32,38 @@ const shots = [
   {name: 'system-diagnostics', theme: 'dark', menu: 'System', panel: 'Diagnostics'},
   {name: menuName, theme: 'dark'},
 ];
+const mapLibreShots = [
+  {name: 'maplibre-map', theme: 'dark'},
+  {name: 'maplibre-portal', theme: 'light', menu: 'Portal', panel: 'Details'},
+  {name: 'maplibre-engine', theme: 'dark', menu: 'System', panel: 'Customize'},
+  {name: 'maplibre-transit', theme: 'dark', basemap: 'Transit Dark', center: [4.9006, 52.38], layers: ['transit-rail', 'transit-ferry']},
+  {name: 'maplibre-explore', theme: 'light', basemap: 'Explore', center: [4.887, 52.373], layers: ['explore-paths', 'explore-landmarks']},
+];
 
 const {values} = parseArgs({options: {
-  android: {type: 'string'}, apk: {type: 'string'}, out: {type: 'string'},
+  android: {type: 'string'}, 'android-map-fixture': {type: 'string'}, apk: {type: 'string'}, out: {type: 'string'},
   shot: {type: 'string', multiple: true}, help: {type: 'boolean'},
 }});
 if (values.help) {
   console.log('npm run screenshots -- [--android emulator-5554 [--apk debug.apk]] [--shot name] [--out directory]');
+  console.log('npm run screenshots -- --android-map-fixture SERIAL [--shot name] [--out directory]');
   console.log('Screens: ' + shots.map(shot => shot.name).join(', '));
+  console.log('MapLibre screenshots: ' + mapLibreShots.map(shot => shot.name).join(', '));
   process.exit(0);
 }
 if (values.android !== undefined && !/^emulator-\d+$/.test(values.android)) {
   throw new Error('--android requires the serial of a dedicated local emulator, such as emulator-5554.');
 }
 if (values.apk && !values.android) throw new Error('--apk requires --android.');
+const mapFixtureSerial = values['android-map-fixture'];
+if (mapFixtureSerial && values.android) throw new Error('Choose either --android or --android-map-fixture.');
+const available = mapFixtureSerial ? mapLibreShots : shots;
 for (const name of values.shot ?? []) {
-  if (!shots.some(shot => shot.name === name) || (name === menuName && !values.android)) {
+  if (!available.some(shot => shot.name === name) || (name === menuName && !values.android)) {
     throw new Error(`Unknown screenshot for the selected platforms: ${name}. See --help.`);
   }
 }
-const selected = shots.filter(shot => !values.shot || values.shot.includes(shot.name));
+const selected = available.filter(shot => !values.shot || values.shot.includes(shot.name));
 const output = values.out ? resolve(values.out) : join(root, 'site/screenshots');
 
 const assets = new Map();
@@ -70,12 +82,19 @@ function externalAsset(url) {
   return assets.get(url);
 }
 
-async function capturePage(page, android, list, takeScreenshot, stage) {
+async function capturePage(page, android, list, takeScreenshot, stage, mapFixture = false) {
   const origin = android ? androidOrigin : browserOrigin;
   const responses = intelResponses(origin);
   const failures = [];
   page.on('pageerror', error => failures.push(error.message));
   await page.clock.setFixedTime(new Date(demoTime));
+  if (mapFixture) {
+    await page.addInitScript(() => {
+      localStorage.removeItem('iitc-iris:layer-settings');
+      localStorage.removeItem('plugin-draw-tools-layer');
+      localStorage.removeItem('iitc-iris:map-engine');
+    });
+  }
   await page.addInitScript(() => {
     globalThis.addEventListener('message', ({data}) => {
       if (data.type === 'IITC_IRIS_ENTITY_STATUS' && data.portalDetails) globalThis.previewPortal = data.portalDetails;
@@ -102,11 +121,15 @@ async function capturePage(page, android, list, takeScreenshot, stage) {
           return await route.fulfill({json: {result: responses[rpc](route.request().postDataJSON() ?? {})}});
         }
         if (android && pathname.startsWith('/__iris_android__/')) return await route.continue();
-        if (!android && /^\/(content\.js|page-map-runtime\.js|maplibre-worker\.cjs|iitc-iris\.css|leaflet\.css|images\/[a-z0-9-]+\.png)$/.test(pathname)) {
+        if (!android && /^\/(content\.js|page-map-runtime\.js|(?:leaflet|maplibre)-runtime\.js|maplibre-worker\.cjs|iitc-iris\.css|leaflet\.css|images\/[a-z0-9-]+\.png)$/.test(pathname)) {
           return await route.fulfill({path: join(dist, pathname)});
         }
       }
-      if (url.origin === 'https://tiles.openfreemap.org') return await route.fulfill(await externalAsset(url.href));
+      if (url.origin === 'https://tiles.openfreemap.org') {
+        if (mapFixture) return await route.continue();
+        return await route.fulfill(await externalAsset(url.href));
+      }
+      if (mapFixture && url.origin === 'https://tile.openstreetmap.org') return await route.continue();
       const metric = pathname.match(/^\/ingress\.com\/img\/tm_icons\/([a-z]+\.png)$/)?.[1];
       if (url.origin === 'https://commondatastorage.googleapis.com' && Object.hasOwn(missionMetrics, metric)) {
         return await route.fulfill({contentType: 'image/svg+xml',
@@ -125,8 +148,12 @@ async function capturePage(page, android, list, takeScreenshot, stage) {
     await page.goto(`${origin}/?preview=${shot.name}`);
     await expect.poll(() => page.evaluate(() => globalThis.__iitcIrisLayers?.entityLayerIndex.portals.size),
       {timeout: 20_000}).toBe(portalCount);
-    await showPanel(page, shot, android);
+    if (mapFixture) await showMapLibrePanel(page, shot);
+    else await showPanel(page, shot, android);
     await expect.poll(() => page.evaluate(() => {
+      const mapLibre = globalThis.__iitcIrisMapLibre;
+      if (mapLibre) return mapLibre.loaded() && mapLibre.areTilesLoaded() && Boolean(mapLibre.getLayer('portals')) &&
+        Object.values(mapLibre.getStyle().sources).some(source => source.type === 'vector');
       let ready = false;
       globalThis.__iitcIrisMap.eachLayer(layer => {
         const vectorMap = layer.getMaplibreMap?.();
@@ -140,21 +167,58 @@ async function capturePage(page, android, list, takeScreenshot, stage) {
 
     const androidNames = {'intel-map': 'map', 'system-appearance': 'appearance'};
     const name = android ? `android-${androidNames[shot.name] ?? shot.name}` : shot.name;
-    const png = await takeScreenshot(shot);
-    const height = android ? 1656 : 1688;
-    if (png.length < 24 || png.toString('hex', 0, 8) !== '89504e470d0a1a0a'
-      || png.readUInt32BE(16) * height !== png.readUInt32BE(20) * 828) {
+    const capture = await takeScreenshot(shot);
+    const {png, crop} = Buffer.isBuffer(capture) ? {png: capture} : capture;
+    const width = 828;
+    if (png.length < 24 || png.toString('hex', 0, 8) !== '89504e470d0a1a0a') throw new Error(`${name} is not a PNG screenshot.`);
+    const height = crop ? Math.round(width * crop.height / crop.width) : android ? 1656 : 1688;
+    if (!crop && png.readUInt32BE(16) * height !== png.readUInt32BE(20) * width) {
       const expected = android ? '1080 × 2160 emulator display' : '414 × 844 browser viewport';
       throw new Error(`${name} has an unexpected aspect ratio. Use the ${expected}.`);
     }
     const source = join(stage, `${name}.png`);
     const file = `${name}.webp`;
     await writeFile(source, png);
-    await run('cwebp', ['-quiet', '-q', '88', '-m', '6', '-sharp_yuv', '-resize', '828', String(height),
+    const cropArgs = crop ? ['-crop', ...[crop.x, crop.y, crop.width, crop.height].map(String)] : [];
+    await run('cwebp', ['-quiet', '-q', '88', '-m', '6', '-sharp_yuv', ...cropArgs, '-resize', String(width), String(height),
       source, '-o', join(stage, file)]);
     files.push(file);
   }
   return files;
+}
+
+async function showMapLibrePanel(page, shot) {
+  await openPanel(page, 'System', 'Customize');
+  await page.getByRole('combobox', {name: 'Map engine'}).selectOption('maplibre');
+  await expect.poll(() => page.evaluate(() => !!globalThis.__iitcIrisMapLibre && !globalThis.__iitcIrisMap)).toBe(true);
+  await openPanel(page, 'System', 'Appearance');
+  await page.getByRole('button', {
+    name: shot.basemap ?? (shot.theme === 'light' ? 'OpenFreeMap Light' : 'OpenFreeMap Dark'), exact: true,
+  }).click();
+  await page.getByRole('button', {name: 'Close appearance', exact: true}).click();
+
+  if (shot.center) {
+    await page.evaluate(center => globalThis.__iitcIrisMapLibre.jumpTo({center, zoom: 15}), shot.center);
+    await expect.poll(() => page.evaluate(ids => {
+      const map = globalThis.__iitcIrisMapLibre;
+      return ids.every(id => map.getLayer(id) && map.queryRenderedFeatures({layers: [id]}).length);
+    }, shot.layers)).toBe(true);
+  } else if (shot.name === 'maplibre-map') {
+    await openPanel(page, 'Map', 'Layers');
+    await page.locator('summary').filter({hasText: /^Detail overlays$/}).click();
+    await page.getByRole('checkbox', {name: 'Level labels', exact: true}).check();
+    await page.getByRole('button', {name: 'Close Layers', exact: true}).click();
+    await expect.poll(() => page.evaluate(() => {
+      const map = globalThis.__iitcIrisMapLibre;
+      return Boolean(map?.getLayer('level-labels') && map.queryRenderedFeatures({layers: ['level-labels']}).length);
+    })).toBe(true);
+  } else if (shot.name === 'maplibre-portal') {
+    await showPanel(page, {...shot, name: 'portal-details'}, true);
+  } else {
+    const panel = await openPanel(page, shot.menu, shot.panel);
+    await expect(panel.getByRole('combobox', {name: 'Map engine'})).toHaveValue('maplibre');
+    await panel.getByRole('combobox', {name: 'Map engine'}).scrollIntoViewIfNeeded();
+  }
 }
 
 async function showPanel(page, shot, android) {
@@ -276,10 +340,43 @@ async function androidScreenshots(stage, reuseWebBuild) {
   }
 }
 
+async function mapLibreScreenshots(stage, serial) {
+  const devices = await _android.devices();
+  const device = devices.find(candidate => candidate.serial() === serial);
+  let started = false;
+  try {
+    if (!device) throw new Error(`Connect and authorize the Android device ${serial}.`);
+    const packages = await device.shell(`pm list packages --user 0 ${fixtureAppId}`);
+    if (!packages.toString().split(/\r?\n/).includes(`package:${fixtureAppId}`)) {
+      throw new Error('Install the Android map comparison fixture APK first.');
+    }
+    const windows = await device.shell('dumpsys window');
+    if (/isKeyguardShowing=true/.test(windows.toString())) throw new Error('Unlock the Android device for screenshot capture.');
+    await device.shell(`am force-stop ${fixtureAppId}`);
+    await device.shell(`am start -n ${fixtureAppId}/${appId}.MainActivity`);
+    started = true;
+    const webView = await device.webView({pkg: fixtureAppId}, {timeout: 20_000});
+    const page = await webView.page();
+    return await capturePage(page, true, selected, async () => {
+      // Android WebView screenshots of the page alone can omit its WebGL surface.
+      const hierarchy = await device.shell('uiautomator dump /dev/tty');
+      const nodes = hierarchy.toString().match(/<node(?=[^>]*\bclass="android\.webkit\.WebView")[^>]*>/g);
+      const fixtureNode = nodes?.find(node => node.includes(` package="${fixtureAppId}"`));
+      const bounds = fixtureNode?.match(/\bbounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+      if (!bounds) throw new Error('Could not find the fixture WebView in the Android window.');
+      const [left, top, right, bottom] = bounds.slice(1).map(Number);
+      return {png: await device.screenshot(), crop: {x: left, y: top, width: right - left, height: bottom - top}};
+    }, stage, true);
+  } finally {
+    try { if (started) await device.shell(`am force-stop ${fixtureAppId}`); }
+    finally { await Promise.all(devices.map(candidate => candidate.close())); }
+  }
+}
+
 const stage = await mkdtemp(join(tmpdir(), 'iris-screenshots-'));
 try {
   await run('cwebp', ['-version']);
-  const files = await browserScreenshots(stage);
+  const files = mapFixtureSerial ? await mapLibreScreenshots(stage, mapFixtureSerial) : await browserScreenshots(stage);
   if (values.android) files.push(...await androidScreenshots(stage, files.length > 0));
   await mkdir(output, {recursive: true});
   for (const file of files) await copyFile(join(stage, file), join(output, file));

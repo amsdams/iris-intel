@@ -1,14 +1,15 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {createMapSelectionRuntime} from './map-selection-runtime';
+import {createLeafletSelectionOverlay} from './leaflet/leaflet-selection-overlay';
 import type {Map as LeafletMap} from 'leaflet';
 import type {IitcIrisRenderEntities, IitcIrisRenderPortal} from '../messages';
 import type {IitcIrisPortalDetailsState} from '../messages';
-import type {IitcIrisMapLayers} from './map-layers';
+import type {IitcIrisMapLayers} from './leaflet/map-layers';
 import type {IitcPortalDetails} from '@iris/iitc-core';
 
 const markers = vi.hoisted(() => ({circleMarker: vi.fn(), circle: vi.fn(), range: vi.fn(), line: vi.fn(), polygon: vi.fn()}));
 vi.mock('leaflet', () => ({default: {circleMarker: markers.circleMarker, circle: markers.circle}}));
-vi.mock('./leaflet-geodesic', () => ({createIitcGeodesicPolyline: markers.line, createIitcGeodesicPolygon: markers.polygon,
+vi.mock('./leaflet/leaflet-geodesic', () => ({createIitcGeodesicPolyline: markers.line, createIitcGeodesicPolygon: markers.polygon,
   createIitcGeodesicCircle: markers.range}));
 type Options = Parameters<typeof createMapSelectionRuntime>[0];
 const portal: IitcIrisRenderPortal = {guid: 'portal', title: 'Portal', team: 'R', latE6: 52000000, lngE6: 4000000, isPlaceholder: true};
@@ -17,7 +18,10 @@ describe('map selection ownership', () => {
   let entities: IitcIrisRenderEntities;
   let options: Options;
   let runtime: ReturnType<typeof createMapSelectionRuntime>;
-  let setView: ReturnType<typeof vi.fn>;
+  const setView = vi.fn<NonNullable<ReturnType<Options['getCamera']>>['setView']>();
+  const fitBounds = vi.fn();
+  const clearRenderedLayers = vi.fn<Parameters<typeof createLeafletSelectionOverlay>[0]['clearRenderedLayers']>();
+  const addRenderedLayer = vi.fn<Parameters<typeof createLeafletSelectionOverlay>[0]['addRenderedLayer']>();
   let layers: IitcIrisMapLayers;
   beforeEach(() => {
     vi.clearAllMocks();
@@ -25,11 +29,14 @@ describe('map selection ownership', () => {
       {guid: 'out', team: 'R', oGuid: 'portal', dGuid: 'other', oLatE6: 52000000, oLngE6: 4000000, dLatE6: 52001000, dLngE6: 4001000},
     ], fields: []};
     layers = {selectedPortal: [], selectedMapObject: []} as unknown as IitcIrisMapLayers;
-    setView = vi.fn();
-    options = {getMap: (): LeafletMap => ({getZoom: (): number => 11, setView}) as unknown as LeafletMap,
-      getEntities: (): IitcIrisRenderEntities => entities, getPortalRadius: (): number => 5,
+    options = {getCamera: (): ReturnType<Options['getCamera']> => ({getZoom: (): number => 11, setView}),
+      overlay: createLeafletSelectionOverlay({
+        getMap: () => ({fitBounds}) as unknown as LeafletMap,
+        ensureLayers: () => layers, getPortalRadius: () => 5, clearRenderedLayers, addRenderedLayer,
+      }),
+      getEntities: (): IitcIrisRenderEntities => entities,
       isPortalVisible: (): boolean => true, isLinkVisible: (): boolean => true, isFieldVisible: (): boolean => true,
-      ensureLayers: (): IitcIrisMapLayers => layers, clearRenderedLayers: vi.fn(), addRenderedLayer: vi.fn(), renderEntities: vi.fn(),
+      renderEntities: vi.fn(),
       selectedPortalChanged: vi.fn(), refreshSelectedPortalDetails: vi.fn().mockResolvedValue(undefined),
       clearPortalDetails: vi.fn(), cancelActivePortalDetailsFetch: vi.fn(), repostLatestEntityStatus: vi.fn()};
     runtime = createMapSelectionRuntime(options);
@@ -67,7 +74,7 @@ describe('map selection ownership', () => {
 
   it('resolves pending GUID navigation when the entity arrives without recursively rendering', () => {
     runtime.zoomToAndShowPortal('pending', 53, 5, undefined);
-    expect(setView).toHaveBeenCalledWith([53, 5], 15);
+    expect(setView).toHaveBeenCalledWith({lat: 53, lng: 5}, 15);
     expect(runtime.hasPendingPortalSelection()).toBe(true);
     entities.portals.push({...portal, guid: 'pending', latE6: 53000000, lngE6: 5000000});
     runtime.resolvePendingPortalSelection(entities);
@@ -80,27 +87,25 @@ describe('map selection ownership', () => {
   it('fits a connected link even when its layer is off and keeps the portal selected', () => {
     const bounds = {};
     const overlay = {getBounds: (): object => bounds};
-    const fitBounds = vi.fn();
     markers.line.mockReturnValue(overlay);
-    runtime = createMapSelectionRuntime({...options, isLinkVisible: (): boolean => false,
-      getMap: (): LeafletMap => ({fitBounds}) as unknown as LeafletMap});
+    runtime = createMapSelectionRuntime({...options, isLinkVisible: (): boolean => false});
     runtime.selectPortal(portal);
     runtime.showSelectedPortalLink('unrelated');
     expect(fitBounds).not.toHaveBeenCalled();
     runtime.showSelectedPortalLink('out');
     expect(fitBounds).toHaveBeenCalledWith(bounds, {padding: [24, 24], maxZoom: 17});
-    expect(options.addRenderedLayer).toHaveBeenCalledWith(layers.selectedMapObject, overlay);
+    expect(addRenderedLayer).toHaveBeenCalledWith(layers.selectedMapObject, overlay);
     expect(runtime.getSelectedPortalGuid()).toBe('portal');
   });
 
   it('navigates loaded GUID and coordinate targets at their existing default or explicit zoom', () => {
     runtime.zoomToAndShowPortal('portal', 0, 0, 16);
-    expect(setView).toHaveBeenLastCalledWith([52, 4], 16);
+    expect(setView).toHaveBeenLastCalledWith({lat: 52, lng: 4}, 16);
     runtime.zoomToAndShowPortal(undefined, 52, 4, undefined);
-    expect(setView).toHaveBeenLastCalledWith([52, 4], 15);
+    expect(setView).toHaveBeenLastCalledWith({lat: 52, lng: 4}, 15);
     expect(runtime.getSelectedPortalGuid()).toBe('portal');
     runtime.selectMissionWaypoint({index: 0, hidden: false, guid: 'waypoint', title: 'Waypoint', typeNum: 1, type: 'portal', objectiveNum: 1, objective: 'hack', latE6: 52000000, lngE6: 4000000, portalGuid: 'portal'});
-    expect(setView).toHaveBeenLastCalledWith([52, 4], 15);
+    expect(setView).toHaveBeenLastCalledWith({lat: 52, lng: 4}, 15);
   });
 
   it('promotes detail fields in the shared entity and re-renders while retaining selection', () => {
@@ -122,7 +127,7 @@ describe('map selection ownership', () => {
     entities = {...entities, portals: [{...portal, title: 'Replacement'}]};
     runtime.renderSelectedPortal();
     expect(runtime.getSelectedPortal()?.title).toBe('Replacement');
-    expect(options.clearRenderedLayers).toHaveBeenLastCalledWith(layers.selectedPortal);
+    expect(clearRenderedLayers).toHaveBeenLastCalledWith(layers.selectedPortal);
     entities.portals = [];
     runtime.renderSelectedPortal();
     expect(runtime.getSelectedPortal()).toMatchObject({guid: 'portal', title: 'Replacement'});
@@ -134,7 +139,7 @@ describe('map selection ownership', () => {
     runtime.selectMapObject('link', 'out');
     expect(markers.line).toHaveBeenCalledOnce();
     runtime.clearSelectedMapObject();
-    expect(options.clearRenderedLayers).toHaveBeenLastCalledWith(layers.selectedMapObject);
+    expect(clearRenderedLayers).toHaveBeenLastCalledWith(layers.selectedMapObject);
     runtime.clearPortalSelection();
     expect(runtime.getSelectedPortal()).toBeNull();
     expect(runtime.getSelectedPortalGuid()).toBeUndefined();
@@ -142,9 +147,9 @@ describe('map selection ownership', () => {
     expect(options.cancelActivePortalDetailsFetch).toHaveBeenCalledOnce();
     const hidden = createMapSelectionRuntime({...options, isPortalVisible: (): boolean => false});
     hidden.selectPortal(portal, false);
-    vi.mocked(options.addRenderedLayer).mockClear();
+    addRenderedLayer.mockClear();
     hidden.renderSelectedPortal();
-    expect(options.addRenderedLayer).not.toHaveBeenCalled();
+    expect(addRenderedLayer).not.toHaveBeenCalled();
   });
 
   it('shows access range without details and only uses matching ready link ranges', () => {

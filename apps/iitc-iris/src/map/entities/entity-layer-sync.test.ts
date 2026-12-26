@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest';
 import type L from 'leaflet';
 import {clearUnindexedLayers, createEntityLayerSync} from './entity-layer-sync';
-import type {IitcIrisEntityLayerIndex} from '../map-layers';
+import type {IitcIrisEntityLayerIndex} from '../leaflet/map-layers';
 
 const layer = (): L.Layer => ({remove: vi.fn()}) as unknown as L.Layer;
 const row = (guid: string, value: number): {guid: string; value: number} => ({guid, value});

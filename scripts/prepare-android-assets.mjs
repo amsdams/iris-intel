@@ -10,7 +10,8 @@ const build = spawnSync(process.execPath, ['scripts/web-build.mjs', process.env.
 if (build.status !== 0) process.exit(build.status ?? 1);
 const source = join(root, 'apps/iitc-iris/dist');
 const output = join(assetDirectory, 'iris');
-const files = ['content.js', 'page-map-runtime.js', 'maplibre-worker.cjs', 'iitc-iris.css', 'leaflet.css', 'images', 'licenses'];
+const files = ['content.js', 'page-map-runtime.js', 'leaflet-runtime.js', 'maplibre-runtime.js',
+  'maplibre-worker.cjs', 'iitc-iris.css', 'leaflet.css', 'images', 'licenses'];
 // Fail before replacing generated assets if the web build is incomplete.
 for (const file of files) statSync(join(source, file));
 rmSync(output, {recursive: true, force: true});

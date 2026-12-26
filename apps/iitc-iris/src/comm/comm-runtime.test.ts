@@ -1,9 +1,13 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {createCommRuntime, normalizeCommTab} from './comm-runtime';
-import type {LatLngBounds} from 'leaflet';
+import {createPageCommBinding} from './comm-map-binding';
+import type {MapViewport} from '../map/map-backend';
 import type {IitcIrisRequestDiagnostics} from '../messages';
 
 type Options = Parameters<typeof createCommRuntime>[0];
+function viewport(bounds: MapViewport['bounds'] = {south: 51, west: 3, north: 53, east: 5}): MapViewport {
+  return {lat: 52, lng: 4, zoom: 16, bounds};
+}
 function message(guid = 'new', time = 2000): unknown[] {
   return [guid, time, {plext: {text: guid, categories: 1, team: 'RESISTANCE', plextType: 'SYSTEM_BROADCAST',
     markup: [['PLAYER', {plain: 'Agent', team: 'RESISTANCE'}], ['TEXT', {plain: ' captured '}],
@@ -30,10 +34,9 @@ describe('COMM runtime ownership', () => {
     vi.stubGlobal('document', {cookie: 'csrftoken=token', querySelectorAll: () => []});
     fetchText = vi.fn<Options['fetchIitcEndpointText']>().mockImplementation(async (endpoint) =>
       reply({result: endpoint === 'sendPlext' ? true : [message()]}));
-    options = {getMap: (): ReturnType<Options['getMap']> => ({getBounds: (): LatLngBounds => ({getSouth: (): number => 51, getWest: (): number => 3,
-      getNorth: (): number => 53, getEast: (): number => 5}) as LatLngBounds}) as ReturnType<Options['getMap']>,
+    options = {getViewport: (): MapViewport => viewport(),
       getLifetime: (): ReturnType<Options['getLifetime']> => ({signal: lifetime.signal,
-        schedule: (callback, delay) => Number(setTimeout(callback, delay)), cancelScheduled: timer => clearTimeout(timer)}), getMapCenterE6: (): ReturnType<Options['getMapCenterE6']> => ({latE6: 52000000, lngE6: 4000000}),
+        schedule: (callback, delay) => Number(setTimeout(callback, delay)), cancelScheduled: timer => clearTimeout(timer)}),
       fetchIitcEndpointText: fetchText, getIitcRequestDiagnostics: (): IitcIrisRequestDiagnostics => ({}) as IitcIrisRequestDiagnostics,
       onPublicMessages: vi.fn()};
     runtime = createCommRuntime(options);
@@ -92,8 +95,8 @@ describe('COMM runtime ownership', () => {
   });
 
   it('bounds portal activity to the latest 100 public system events and clears it after changing areas', async () => {
-    const getMap = vi.fn(options.getMap);
-    runtime = createCommRuntime({...options, getMap});
+    const getViewport = vi.fn(options.getViewport);
+    runtime = createCommRuntime({...options, getViewport});
     const rows = Array.from({length: 105}, (_, index) => message(`event-${index}`, 1000 + index)).reverse();
     const privateRow = message('secure', 3000);
     (privateRow[2] as {plext: {categories: number}}).plext.categories = 3;
@@ -107,9 +110,7 @@ describe('COMM runtime ownership', () => {
     expect(activity.recent).toHaveLength(100);
     expect(activity.recent[0].id).toBe('event-5');
     expect(activity.recent[99].id).toBe('event-104');
-    getMap.mockReturnValue({getBounds: (): LatLngBounds => ({
-      getSouth: (): number => 10, getWest: (): number => 10, getNorth: (): number => 11, getEast: (): number => 11,
-    }) as LatLngBounds});
+    getViewport.mockReturnValue(viewport({south: 50, west: 2, north: 54, east: 6}));
     runtime.mapMoved();
     expect(runtime.getPortalActivity(portal)).toEqual({total: 0, recent: []});
   });
@@ -194,8 +195,7 @@ describe('COMM runtime ownership', () => {
 
   it('drops late old-area responses, preserves alerts, and requests initial public/faction data in a new area', async () => {
     let bounds = {south: 51, west: 3, north: 53, east: 5};
-    options.getMap = (): ReturnType<Options['getMap']> => ({getBounds: (): LatLngBounds => ({getSouth: () => bounds.south, getWest: () => bounds.west,
-      getNorth: () => bounds.north, getEast: () => bounds.east}) as LatLngBounds});
+    options.getViewport = (): MapViewport => viewport(bounds);
     runtime = createCommRuntime(options);
     await runtime.refreshComm('faction');
     await runtime.refreshComm('alerts');
@@ -333,13 +333,12 @@ describe('COMM runtime ownership', () => {
   });
 
   it('resets local history when map replacement changes the area', async () => {
-    let currentMap = options.getMap();
-    runtime = createCommRuntime({...options, getMap: () => currentMap});
+    let currentMap = options.getViewport();
+    runtime = createCommRuntime({...options, getViewport: () => currentMap});
     await runtime.refreshComm('all');
     currentMap = undefined;
     runtime.mapMoved();
-    currentMap = {getBounds: (): LatLngBounds => ({getSouth: (): number => 50, getWest: (): number => 2,
-      getNorth: (): number => 54, getEast: (): number => 6}) as LatLngBounds} as ReturnType<Options['getMap']>;
+    currentMap = viewport({south: 50, west: 2, north: 54, east: 6});
     lifetime.abort();
     lifetime = new AbortController();
     await runtime.refreshComm('all');
@@ -399,6 +398,32 @@ describe('COMM runtime ownership', () => {
     await sending;
     expect(fetchText).toHaveBeenCalledOnce();
     expect(runtime.getState()).toMatchObject({sendStatus: 'error', sendText: 'hello'});
+  });
+
+  it('finishes an in-flight send across an engine switch and keeps send IDs unique', async () => {
+    let finish!: (response: Awaited<ReturnType<Options['fetchIitcEndpointText']>>) => void;
+    const write = vi.fn<Options['fetchIitcEndpointText']>();
+    write.mockReturnValueOnce(new Promise(resolve => {finish = resolve;})).mockResolvedValue(reply({result: true}));
+    const bindComm = createPageCommBinding();
+    const original = bindComm({...options, fetchPageEndpointText: write});
+    const sending = original.sendComm('all', 'first draft');
+    expect(original.getState()).toMatchObject({sendStatus: 'sending', sendId: 1});
+
+    lifetime.abort();
+    original.dispose();
+    lifetime = new AbortController();
+    const replacement = bindComm({...options, fetchPageEndpointText: write});
+    expect(replacement).toBe(original);
+    await replacement.sendComm('all', 'duplicate attempt');
+    expect(write).toHaveBeenCalledOnce();
+    expect(write.mock.calls[0][1].signal?.aborted).toBe(false);
+    finish(reply({result: true}));
+    await sending;
+    expect(replacement.getState()).toMatchObject({sendStatus: 'sent', sendId: 1, sendText: 'first draft'});
+    await replacement.sendComm('all', 'second draft');
+    expect(replacement.getState()).toMatchObject({sendStatus: 'sent', sendId: 2, sendText: 'second draft'});
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(fetchText.mock.calls.every(([endpoint]) => endpoint === 'getPlexts')).toBe(true);
   });
   it('preserves the draft and requires a version before attempting a send', async () => {
     params.CURRENT_VERSION = '';

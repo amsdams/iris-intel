@@ -1,5 +1,5 @@
 import type {IitcIrisLayerSettings, IitcIrisRenderField, IitcIrisRenderLink, IitcIrisRenderPortal} from '../../messages';
-import type {IitcIrisCoreLayerKey} from '../map-layers';
+export type IitcIrisCoreLayerKey = 'fields' | 'links' | 'portals';
 
 export interface IitcIrisSecondaryEntityRenderUpdate {
   readonly portalOverlays: boolean;

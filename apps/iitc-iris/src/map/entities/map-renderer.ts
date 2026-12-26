@@ -11,7 +11,7 @@ import {
   getWholeCoreOverlayToggleKey, ALL_CORE_ENTITY_RENDER_SCOPE, ALL_SECONDARY_ENTITY_RENDER_UPDATE,
   type IitcIrisSecondaryEntityRenderUpdate, type IitcIrisCoreEntityRenderScope,
 } from './entity-visibility';
-import L, {type Layer as LeafletLayer, type LeafletMouseEvent, type Map as LeafletMap} from 'leaflet';
+import L, {type Layer as LeafletLayer, type Map as LeafletMap} from 'leaflet';
 import type {
   IitcIrisHighlighterSettings, IitcIrisLayerSettings, IitcIrisLayerUpdateTimingDiagnostics,
   IitcIrisRenderEntities, IitcIrisRenderField, IitcIrisRenderLink,
@@ -20,10 +20,10 @@ import type {
 import {IITC_TEAM_COLORS} from '../../iitc-colors';
 import {getPortalRadius as getPortalRadiusForZoom,
   getPortalMarkerStyle as getPortalBaseMarkerStyle} from './portal-marker-style';
-import {IitcIrisCanvas} from '../map-canvas';
+import {IitcIrisCanvas} from '../leaflet/map-canvas';
 import {getPortalHighlighter} from '../layers/highlighter-registry';
-import {createIitcGeodesicPolygon, createIitcGeodesicPolyline} from '../leaflet-geodesic';
-import {getLayerPane, type IitcIrisCoreLayerKey, type IitcIrisEntityLayerIndex, type IitcIrisMapLayers} from '../map-layers';
+import {createIitcGeodesicPolygon, createIitcGeodesicPolyline} from '../leaflet/leaflet-geodesic';
+import {getLayerPane, type IitcIrisCoreLayerKey, type IitcIrisEntityLayerIndex, type IitcIrisMapLayers} from '../leaflet/map-layers';
 
 const TEAM_COLORS = IITC_TEAM_COLORS;
 
@@ -44,7 +44,7 @@ interface MapRendererOptions {
   getPlayerTeam: () => IitcIrisRenderPortal['team'] | undefined;
   isPortalClickSuppressed: () => boolean;
   selectPortal: (portal: IitcIrisRenderPortal) => void;
-  openPortalContext: (portal: IitcIrisRenderPortal, event?: LeafletMouseEvent) => void;
+  openPortalContext: (portal: IitcIrisRenderPortal) => void;
   renderSelectedPortal: () => void;
   renderSelectedMapObject: () => void;
   renderIitcDrawTools: () => void;
@@ -325,7 +325,10 @@ export function createMapRenderer({
       if (isPortalClickSuppressed()) return;
       selectPortal(portal);
     });
-    marker.on('contextmenu', (event) => openPortalContext(portal, event));
+    marker.on('contextmenu', (event) => {
+      L.DomEvent.stop(event);
+      openPortalContext(portal);
+    });
     return marker;
   }
 

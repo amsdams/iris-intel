@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "IITC IRIS",
-  "version": "0.7.1",
-  "description": "IITC-parity IRIS track with Leaflet rendering",
+  "version": "0.8.0",
+  "description": "Ingress Intel map with Leaflet and MapLibre",
   "host_permissions": [
     "https://intel.ingress.com/*",
     "https://tiles.openfreemap.org/*",
-    "https://tile.openstreetmap.org/*"
+    "https://tile.openstreetmap.org/*",
+    "https://tile.openmaps.fr/*"
   ],
   "content_scripts": [
     {
@@ -27,6 +28,8 @@
     {
       "resources": [
         "page-map-runtime.js",
+        "leaflet-runtime.js",
+        "maplibre-runtime.js",
         "maplibre-worker.cjs",
         "leaflet.css",
         "images/*.png"

@@ -10,6 +10,7 @@ import {Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle} from '../../ui/p
 import {Section} from '../../ui/section';
 import {StatusText} from '../../ui/status-text';
 import {SettingsBackupControls} from './settings-backup-controls';
+import {MapEngineSelector} from './map-engine-selector';
 import type {SettingsBackup} from './settings-backup';
 
 interface CustomizePanelProps {
@@ -54,6 +55,7 @@ export function CustomizePanel({pinnedTools, optionalTools, toggleOptionalTool, 
         </span>
       </PanelHeader>
       <PanelBody>
+        <MapEngineSelector />
         <Section titleHeading="Pin presets">
           <ControlRow>
             <ActionButton aria-pressed={compact} onClick={() => applyPinPreset('compact')}>Compact</ActionButton>

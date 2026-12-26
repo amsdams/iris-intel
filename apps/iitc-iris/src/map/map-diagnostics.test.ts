@@ -25,13 +25,14 @@ describe('Map diagnostic snapshots and lifetime', () => {
     vi.stubGlobal('window', {postMessage: vi.fn(), clearTimeout: vi.fn(),
       requestAnimationFrame: vi.fn((callback: FrameRequestCallback) => {frames.set(++frameId, callback); return frameId;}),
       cancelAnimationFrame: vi.fn((id: number) => frames.delete(id))});
-    lifetime = createIitcIrisMapLifetime({on: vi.fn(), off: vi.fn(), remove: vi.fn()}, vi.fn());
+    lifetime = createIitcIrisMapLifetime({onRemove: () => vi.fn(), remove: vi.fn()}, vi.fn());
     entities = {generation: 3, portals, links: [
       {guid: 'one-end', team: 'R', oLatE6: 52000000, oLngE6: 4000000, dLatE6: 55000000, dLngE6: 5000000},
       {guid: 'crossing', team: 'R', oLatE6: 50000000, oLngE6: 4000000, dLatE6: 55000000, dLngE6: 4000000},
     ], fields: []};
     options = {getLifetime: (): ReturnType<Options['getLifetime']> => lifetime, getEntities: (): ReturnType<Options['getEntities']> => entities,
-      getRequestSnapshot: vi.fn(() => ({plan: undefined, response: undefined, artifacts: {status: 'ready', portalCount: 2, types: ['shard']}})),
+      getRequestSnapshot: vi.fn(() => ({plan: undefined, response: undefined, restartRefresh: false,
+        artifacts: {status: 'ready', portalCount: 2, types: ['shard']}})),
       getRenderDiagnostics: vi.fn(() => ({ornaments: {drawnMarkers: 2, hiddenMarkers: 0, types: {one: 1, two: 1}},
         mutation: null})),
       getRenderPolicy: (): ReturnType<Options['getRenderPolicy']> => ({artifacts: true, optionalOverlayMinZoom: 14, detailedPortals: true, activeHighlighter: 'none', levelFill: false, healthFill: false, ornaments: true, labels: false}),

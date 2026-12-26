@@ -63,7 +63,7 @@ try {
       }
       return original(url, init);
     };
-    window.postMessage({type: 'IITC_IRIS_DATA_SOURCE_SETTINGS', dataSource: {mode: 'live'}}, '*');
+    window.postMessage({type: 'IITC_IRIS_DATA_SOURCE_SETTINGS', dataSource: {mode: 'live'}, refreshMapData: true}, '*');
     window.postMessage({type: 'IITC_IRIS_LAYER_SETTINGS', layerSettings: {...defaultSettings, playerTrackerResistance: true}}, '*');
     window.postMessage({type: 'IITC_IRIS_REQUEST_COMM', commTab: 'all'}, '*');
   }, defaultSettings);
